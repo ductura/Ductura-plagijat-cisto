@@ -1,0 +1,78 @@
+{
+  "skup": "podudarnost-hr, dev",
+  "najviseLaznih": 0.05,
+  "rezultati": [
+    {
+      "nacin": "pravila",
+      "prag": 0.286,
+      "parafraza": "7/17",
+      "prijevod": "1/14",
+      "lazna": "3/77",
+      "krivi": 0,
+      "unakrsno par.": "8/17",
+      "unakrsno pri.": "1/14",
+      "unakrsno lazna": "3/77",
+      "ms/recenici": "-"
+    },
+    {
+      "nacin": "Xenova/bge-m3",
+      "prag": 0.739,
+      "parafraza": "17/17",
+      "prijevod": "12/14",
+      "lazna": "3/77",
+      "krivi": 1,
+      "unakrsno par.": "17/17",
+      "unakrsno pri.": "13/14",
+      "unakrsno lazna": "4/77",
+      "ms/recenici": 13.1
+    },
+    {
+      "nacin": "Xenova/multilingual-e5-base",
+      "prag": 0.893,
+      "parafraza": "16/17",
+      "prijevod": "0/14",
+      "lazna": "3/77",
+      "krivi": 2,
+      "unakrsno par.": "16/17",
+      "unakrsno pri.": "0/14",
+      "unakrsno lazna": "4/77",
+      "ms/recenici": 6.7
+    },
+    {
+      "nacin": "Xenova/multilingual-e5-small",
+      "prag": 0.925,
+      "parafraza": "15/17",
+      "prijevod": "0/14",
+      "lazna": "3/77",
+      "krivi": 1,
+      "unakrsno par.": "15/17",
+      "unakrsno pri.": "0/14",
+      "unakrsno lazna": "3/77",
+      "ms/recenici": 3.1
+    },
+    {
+      "nacin": "Xenova/paraphrase-multilingual-MiniLM-L12-v2",
+      "prag": 0.731,
+      "parafraza": "16/17",
+      "prijevod": "13/14",
+      "lazna": "3/77",
+      "krivi": 3,
+      "unakrsno par.": "16/17",
+      "unakrsno pri.": "13/14",
+      "unakrsno lazna": "4/77",
+      "ms/recenici": 3
+    },
+    {
+      "nacin": "sentence-transformers/LaBSE",
+      "prag": 0.758,
+      "parafraza": "17/17",
+      "prijevod": "14/14",
+      "lazna": "3/77",
+      "krivi": 0,
+      "unakrsno par.": "17/17",
+      "unakrsno pri.": "14/14",
+      "unakrsno lazna": "4/77",
+      "ms/recenici": 15.7
+    }
+  ]
+}

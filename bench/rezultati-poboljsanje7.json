@@ -1,0 +1,312 @@
+{
+ "aiParafraza": {
+  "model": "NLLB distilled 600M povratni prijevod lokalno, detekcija mpnet",
+  "recenica": 80,
+  "tema": 8,
+  "kosinusProsjek": 0.861,
+  "kosinusMedijan": 0.94,
+  "kosinusNajmanji": 0.107,
+  "poStilu": {
+   "hr-en-hr": {
+    "n": 20,
+    "prosjek": 0.832,
+    "medijan": 0.954,
+    "najmanji": 0.107,
+    "otkrivenih075": "17/20"
+   },
+   "hr-de-hr": {
+    "n": 20,
+    "prosjek": 0.919,
+    "medijan": 0.953,
+    "najmanji": 0.443,
+    "otkrivenih075": "19/20"
+   },
+   "hr-fr-hr": {
+    "n": 20,
+    "prosjek": 0.882,
+    "medijan": 0.957,
+    "najmanji": 0.195,
+    "otkrivenih075": "18/20"
+   },
+   "hr-en-de-hr": {
+    "n": 20,
+    "prosjek": 0.81,
+    "medijan": 0.917,
+    "najmanji": 0.16,
+    "otkrivenih075": "17/20"
+   }
+  },
+  "poTemi": {
+   "pravila o umjetnoj inteligenciji": {
+    "n": 10,
+    "prosjek": 0.9,
+    "medijan": 0.942,
+    "najmanji": 0.605,
+    "otkrivenih075": "9/10"
+   },
+   "klimatske promjene i obala": {
+    "n": 10,
+    "prosjek": 0.866,
+    "medijan": 0.957,
+    "najmanji": 0.196,
+    "otkrivenih075": "9/10"
+   },
+   "javni prijevoz u Zagrebu": {
+    "n": 10,
+    "prosjek": 0.825,
+    "medijan": 0.93,
+    "najmanji": 0.107,
+    "otkrivenih075": "9/10"
+   },
+   "mentalno zdravlje studenata": {
+    "n": 10,
+    "prosjek": 0.924,
+    "medijan": 0.94,
+    "najmanji": 0.833,
+    "otkrivenih075": "10/10"
+   },
+   "obnovljivi izvori energije": {
+    "n": 10,
+    "prosjek": 0.948,
+    "medijan": 0.951,
+    "najmanji": 0.869,
+    "otkrivenih075": "10/10"
+   },
+   "turizam i stanovanje": {
+    "n": 10,
+    "prosjek": 0.941,
+    "medijan": 0.954,
+    "najmanji": 0.9,
+    "otkrivenih075": "10/10"
+   },
+   "ugovori i potrosaci": {
+    "n": 10,
+    "prosjek": 0.529,
+    "medijan": 0.443,
+    "najmanji": 0.16,
+    "otkrivenih075": "4/10"
+   },
+   "tjelesna aktivnost i zdravlje": {
+    "n": 10,
+    "prosjek": 0.953,
+    "medijan": 0.978,
+    "najmanji": 0.868,
+    "otkrivenih075": "10/10"
+   }
+  },
+  "primjeri": [
+   {
+    "stil": "hr-en-hr",
+    "izvor": "Istraživanje javnih pravila na 34 sastavnice Sveučilišta u Zagrebu pokazuje da samo 10 sastavnica ima formalna pravila o umjetnoj inteligenciji.",
+    "parafraza": "Studija javnih pravila na 34 tijela Sveučilišta u Zagrebu pokazuje da samo 10 država članica ima formalna pravila o umjetnoj inteligenciji.",
+    "kosinus": 0.876
+   },
+   {
+    "stil": "hr-en-hr",
+    "izvor": "Detektor umjetne inteligencije daje postotak, ali taj postotak nije dokaz i ne objašnjava kako je rad nastao.",
+    "parafraza": "Detektor AI daje procenat, ali taj procenat nije dokaz, i ne objašnjava kako je posao došao do toga.",
+    "kosinus": 0.942
+   }
+  ]
+ },
+ "kvalitetaParafraza": {
+  "pokvarenih": "5/80",
+  "pokvarenePoTemi": {
+   "pravila o umjetnoj inteligenciji": 0,
+   "klimatske promjene i obala": 0,
+   "javni prijevoz u Zagrebu": 1,
+   "mentalno zdravlje studenata": 0,
+   "obnovljivi izvori energije": 0,
+   "turizam i stanovanje": 0,
+   "ugovori i potrosaci": 4,
+   "tjelesna aktivnost i zdravlje": 0
+  },
+  "detekcijaBezPokvarenih075": "71/75",
+  "napomena": "pokvarena je parafraza s omjerom riječi iznad 2 ili više od 30 posto ponovljenih trigrama"
+ },
+ "laznoPozitivni": {
+  "recenicaDrugogRada": 88,
+  "najveciKosinusProsjek": 0.543,
+  "najveciKosinusMedijan": 0.537,
+  "najveciKosinusMaks": 0.845,
+  "najgori": [
+   {
+    "tema": "pravila o umjetnoj inteligenciji",
+    "najveciKosinus": 0.845
+   },
+   {
+    "tema": "mentalno zdravlje studenata",
+    "najveciKosinus": 0.804
+   },
+   {
+    "tema": "javni prijevoz u Zagrebu",
+    "najveciKosinus": 0.732
+   },
+   {
+    "tema": "klimatske promjene i obala",
+    "najveciKosinus": 0.7
+   },
+   {
+    "tema": "turizam i stanovanje",
+    "najveciKosinus": 0.695
+   }
+  ],
+  "dokumenti": [
+   {
+    "tema": "pravila o umjetnoj inteligenciji",
+    "procjenaPostotak": 7.7,
+    "otisciPostotak": 0,
+    "zastavica": false
+   },
+   {
+    "tema": "klimatske promjene i obala",
+    "procjenaPostotak": 4,
+    "otisciPostotak": 0,
+    "zastavica": false
+   },
+   {
+    "tema": "javni prijevoz u Zagrebu",
+    "procjenaPostotak": 6.7,
+    "otisciPostotak": 0,
+    "zastavica": false
+   },
+   {
+    "tema": "mentalno zdravlje studenata",
+    "procjenaPostotak": 4.5,
+    "otisciPostotak": 0,
+    "zastavica": false
+   },
+   {
+    "tema": "obnovljivi izvori energije",
+    "procjenaPostotak": 10,
+    "otisciPostotak": 0,
+    "zastavica": false
+   },
+   {
+    "tema": "turizam i stanovanje",
+    "procjenaPostotak": 10.5,
+    "otisciPostotak": 0,
+    "zastavica": false
+   },
+   {
+    "tema": "ugovori i potrosaci",
+    "procjenaPostotak": 0.8,
+    "otisciPostotak": 0,
+    "zastavica": false
+   },
+   {
+    "tema": "tjelesna aktivnost i zdravlje",
+    "procjenaPostotak": 1.4,
+    "otisciPostotak": 0,
+    "zastavica": false
+   }
+  ],
+  "zastavicaDokumenata": "0/8",
+  "pragovi": [
+   {
+    "prag": 0.65,
+    "otkrivenihParafraza": "71/80",
+    "laznopozitivnihRecenica": "12/88",
+    "preciznost": 0.855,
+    "odaziv": 0.888
+   },
+   {
+    "prag": 0.7,
+    "otkrivenihParafraza": "71/80",
+    "laznopozitivnihRecenica": "4/88",
+    "preciznost": 0.947,
+    "odaziv": 0.888
+   },
+   {
+    "prag": 0.75,
+    "otkrivenihParafraza": "71/80",
+    "laznopozitivnihRecenica": "2/88",
+    "preciznost": 0.973,
+    "odaziv": 0.888
+   },
+   {
+    "prag": 0.8,
+    "otkrivenihParafraza": "69/80",
+    "laznopozitivnihRecenica": "2/88",
+    "preciznost": 0.972,
+    "odaziv": 0.863
+   },
+   {
+    "prag": 0.85,
+    "otkrivenihParafraza": "66/80",
+    "laznopozitivnihRecenica": "0/88",
+    "preciznost": 1,
+    "odaziv": 0.825
+   }
+  ]
+ },
+ "viseIzvora": [
+  {
+   "naziv": "tri izvora i vlastiti dio",
+   "recenica": 40,
+   "rijeci": 530,
+   "istinaUdioPoIzvoru": {
+    "pravila o umjetnoj inteligenciji": 0.3,
+    "klimatske promjene i obala": 0.289,
+    "tjelesna aktivnost i zdravlje": 0.242
+   },
+   "istinaVlastiti": 0.17,
+   "procjenaUdioPoIzvoru": {
+    "pravila o umjetnoj inteligenciji": 0.279,
+    "klimatske promjene i obala": 0.289,
+    "tjelesna aktivnost i zdravlje": 0.242
+   },
+   "procjenaVlastiti": 0.191,
+   "udioDvosmislen": 0,
+   "najvecaGreskaUdijela": 0.021,
+   "greskaVlastitog": 0.021
+  },
+  {
+   "naziv": "jedan dominantan izvor",
+   "recenica": 33,
+   "rijeci": 409,
+   "istinaUdioPoIzvoru": {
+    "obnovljivi izvori energije": 0.626,
+    "turizam i stanovanje": 0.188
+   },
+   "istinaVlastiti": 0.186,
+   "procjenaUdioPoIzvoru": {
+    "obnovljivi izvori energije": 0.626,
+    "turizam i stanovanje": 0.188
+   },
+   "procjenaVlastiti": 0.186,
+   "udioDvosmislen": 0,
+   "najvecaGreskaUdijela": 0,
+   "greskaVlastitog": 0
+  },
+  {
+   "naziv": "samo vlastiti tekst, dva druga rada",
+   "recenica": 24,
+   "rijeci": 285,
+   "istinaUdioPoIzvoru": {},
+   "istinaVlastiti": 1,
+   "procjenaUdioPoIzvoru": {
+    "pravila o umjetnoj inteligenciji": 0.049
+   },
+   "procjenaVlastiti": 0.951,
+   "udioDvosmislen": 0,
+   "najvecaGreskaUdijela": 0,
+   "greskaVlastitog": 0.049
+  }
+ ],
+ "brzinaEmbeddinga": {
+  "recenica": 400,
+  "rijeci": 5539,
+  "mpnetMs": 32613,
+  "mpnetMsPoRecenici": 81.5,
+  "minilmMs": 7571,
+  "minilmMsPoRecenici": 18.9,
+  "napomena": "model već učitan, batch 32, CPU ovog stroja"
+ },
+ "izvjestajPrimjer": {
+  "datoteka": "docs/primjer-izvjestaja-nastavnik.html",
+  "udioSlicanPostotak": 80.9,
+  "odlomaka": 3,
+  "bajtova": 4949
+ }
+}

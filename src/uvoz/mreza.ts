@@ -1,0 +1,83 @@
+// Pristojan dohvat: robots.txt prije prvog zahtjeva, pauza izmedju zahtjeva na
+// isti host i trajno odustajanje od hosta koji odbije. Zastita se ne zaobilazi.
+import { parseRobots, type RobotsPravila } from "../baza-javnih.ts";
+
+export const NAJMANJA_PAUZA_S = 5;
+/** Host koji trazi duzu pauzu se ne koristi; pauza se nikad ne skracuje. */
+export const NAJVECA_PAUZA_S = 3600;
+const NAJVISE_BAJTOVA = 60_000_000;
+const AGENT = "podudarnost-uvoz";
+
+export class HostOdbio extends Error {}
+export class RobotsZabranjuje extends Error {}
+
+export interface OkolinaMreze {
+  fetch: (url: string, o: { headers: Record<string, string>; redirect: "manual"; signal: AbortSignal }) => Promise<Response>;
+  sada: () => number;
+  cekaj: (ms: number) => Promise<void>;
+}
+const stvarna: OkolinaMreze = { fetch: (u, o) => fetch(u, o), sada: Date.now, cekaj: (ms) => new Promise((r) => setTimeout(r, ms)) };
+
+export class PristojnaMreza {
+  #o: OkolinaMreze;
+  #hostovi = new Map<string, { pravila: RobotsPravila | null; slobodan: number; odbio: boolean }>();
+  #red: Promise<unknown> = Promise.resolve();
+  constructor(o: OkolinaMreze = stvarna) { this.#o = o; }
+
+  /** Jedan po jedan zahtjev, ukupno, da se pauza ne moze preskociti usporedno. */
+  dohvati(url: string): Promise<Uint8Array> {
+    const r = this.#red.then(() => this.#dohvati(url, 5));
+    this.#red = r.catch(() => {});
+    return r;
+  }
+
+  async #dohvati(url: string, skokova: number): Promise<Uint8Array> {
+    const u = new URL(url);
+    if (u.protocol !== "https:") throw new Error("dopusten je samo https");
+    let h = this.#hostovi.get(u.host);
+    if (!h) {
+      this.#hostovi.set(u.host, h = { pravila: null, slobodan: 0, odbio: false });
+      const r = await this.#zahtjev(`https://${u.host}/robots.txt`, h);
+      // Bez robots.txt nema zabrane; ako je nedostupan iz drugog razloga, ne zna se.
+      if (r.ok) h.pravila = parseRobots(new TextDecoder().decode(await tijelo(r)), AGENT);
+      else if (r.status === 404 || r.status === 410) h.pravila = parseRobots("");
+      else h.odbio = true;
+      const trazi = h.pravila?.crawlDelaySekunde ?? 0;
+      if (trazi > NAJVECA_PAUZA_S) h.odbio = true;
+      // Pauza vrijedi i za prvi zahtjev nakon robots.txt.
+      h.slobodan += Math.max(0, trazi - NAJMANJA_PAUZA_S) * 1000;
+    }
+    if (h.odbio || !h.pravila) throw new HostOdbio(u.host);
+    if (!h.pravila.dopusteno(u.pathname + u.search)) throw new RobotsZabranjuje(url);
+    const r = await this.#zahtjev(url, h);
+    const cilj = r.headers.get("location");
+    if (r.status >= 300 && r.status < 400 && cilj) {
+      if (skokova === 0) throw new Error("previse preusmjeravanja");
+      return this.#dohvati(new URL(cilj, url).href, skokova - 1);
+    }
+    if ([401, 403, 418, 429, 503].includes(r.status)) { h.odbio = true; throw new HostOdbio(`${u.host}: ${r.status}`); }
+    if (!r.ok) throw new Error(`odgovor ${r.status}`);
+    return tijelo(r);
+  }
+
+  async #zahtjev(url: string, h: { pravila: RobotsPravila | null; slobodan: number }): Promise<Response> {
+    const ms = h.slobodan - this.#o.sada();
+    if (ms > 0) await this.#o.cekaj(ms);
+    try {
+      return await this.#o.fetch(url, { headers: { "user-agent": `${AGENT}/0.1` }, redirect: "manual", signal: AbortSignal.timeout(60_000) });
+    } finally {
+      const pauza = Math.max(NAJMANJA_PAUZA_S, h.pravila?.crawlDelaySekunde ?? 0);
+      h.slobodan = this.#o.sada() + pauza * 1000;
+    }
+  }
+}
+
+async function tijelo(r: Response): Promise<Uint8Array> {
+  const dijelovi: Uint8Array[] = [];
+  let n = 0;
+  for await (const d of r.body ?? []) {
+    if ((n += d.length) > NAJVISE_BAJTOVA) throw new Error("prevelika datoteka");
+    dijelovi.push(d);
+  }
+  return Buffer.concat(dijelovi);
+}

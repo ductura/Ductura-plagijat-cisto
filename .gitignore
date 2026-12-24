@@ -1,0 +1,12 @@
+node_modules/
+*.log
+.DS_Store
+model/
+radovi/
+# Podaci o stvarnim radovima (naslovi, autori, otisci) ostaju lokalno
+podaci/
+bench/*-indeks.json
+bench/rezultati-isti-kolegij.json
+bench/rezultati-pravi-radovi.json
+bench/rezultati-veci-uzorak.json
+mjerni-skup/

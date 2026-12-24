@@ -1,0 +1,642 @@
+[
+ {
+  "tema": "pravila o umjetnoj inteligenciji",
+  "indeks": 0,
+  "stil": "hr-en-hr",
+  "izvor": "Istraživanje javnih pravila na 34 sastavnice Sveučilišta u Zagrebu pokazuje da samo 10 sastavnica ima formalna pravila o umjetnoj inteligenciji.",
+  "parafraza": "Studija javnih pravila na 34 tijela Sveučilišta u Zagrebu pokazuje da samo 10 država članica ima formalna pravila o umjetnoj inteligenciji.",
+  "posredniTekst": "A study of public rules on 34 constituents of the University of Zagreb shows that only 10 constituents have formal rules on artificial intelligence."
+ },
+ {
+  "tema": "pravila o umjetnoj inteligenciji",
+  "indeks": 4,
+  "stil": "hr-en-hr",
+  "izvor": "Detektor umjetne inteligencije daje postotak, ali taj postotak nije dokaz i ne objašnjava kako je rad nastao.",
+  "parafraza": "Detektor AI daje procenat, ali taj procenat nije dokaz, i ne objašnjava kako je posao došao do toga.",
+  "posredniTekst": "The AI detector gives a percentage, but that percentage is not evidence, and it doesn't explain how the work came about."
+ },
+ {
+  "tema": "pravila o umjetnoj inteligenciji",
+  "indeks": 8,
+  "stil": "hr-en-hr",
+  "izvor": "Dijete koje danas ulazi u školu za deset godina studirat će uz alate koji još ne postoje.",
+  "parafraza": "Djeca koja idu u školu za 10 godina će učiti pomoću alata koji još ne postoje.",
+  "posredniTekst": "Kids who go to school today in 10 years will be studying with tools that don't exist yet."
+ },
+ {
+  "tema": "klimatske promjene i obala",
+  "indeks": 3,
+  "stil": "hr-en-hr",
+  "izvor": "Vrijeme ljetnih vrućina produžilo se, a broj tropskih noći u Splitu porastao je na 47 godišnje.",
+  "parafraza": "Ljetna vrućina je produžena, a broj tropskih noći u Splitu je porastao na 47 godišnje.",
+  "posredniTekst": "Summer heat has been extended, and the number of tropical nights in Split has risen to 47 a year."
+ },
+ {
+  "tema": "klimatske promjene i obala",
+  "indeks": 7,
+  "stil": "hr-en-hr",
+  "izvor": "Poslije oluje u rujnu 2023. godine šteta na lukama procijenjena je na 12,6 milijuna eura.",
+  "parafraza": "Komisija još nije utvrdila nikakve dokaze o ozbiljnoj šteti brodovima do kraja razdoblja istraga.",
+  "posredniTekst": "The Commission has not yet established any evidence of any serious injury to shipping by the end of the investigation period."
+ },
+ {
+  "tema": "javni prijevoz u Zagrebu",
+  "indeks": 2,
+  "stil": "hr-en-hr",
+  "izvor": "Mjesto gdje se tramvajske pruge križaju često je i mjesto najvećih gužvi u gradu.",
+  "parafraza": "Mjesto gdje se tramvajske linije prekruče često je mjesto najveće zagušivanja u gradu.",
+  "posredniTekst": "The place where tram lines cross is often the place of the city's biggest congestion."
+ },
+ {
+  "tema": "javni prijevoz u Zagrebu",
+  "indeks": 6,
+  "stil": "hr-en-hr",
+  "izvor": "Poslije uvođenja novih tramvaja 2024. godine broj putnika porastao je za 9,3 posto.",
+  "parafraza": "U skladu s člankom 1. stavkom 1. stavkom 1. stavkom 1. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2.",
+  "posredniTekst": "Following the introduction of new trams in 2024, passenger numbers increased by 9.3%."
+ },
+ {
+  "tema": "mentalno zdravlje studenata",
+  "indeks": 1,
+  "stil": "hr-en-hr",
+  "izvor": "Vrijeme ispitnih rokova najteže je razdoblje, kada se san i prehrana studenata naglo pogoršavaju.",
+  "parafraza": "Vreme roka za ispit je najteži period, kada se učenicima dramatično pogoršava san i prehrana.",
+  "posredniTekst": "The time of the exam deadline is the most difficult period, when students' sleep and diet deteriorate dramatically."
+ },
+ {
+  "tema": "mentalno zdravlje studenata",
+  "indeks": 5,
+  "stil": "hr-en-hr",
+  "izvor": "Uvijek se nakon ispitnog roka vidi koliko je umor utjecao na rezultate i raspoloženje studenata.",
+  "parafraza": "Uvijek nakon roka za ispit vidite kako umor utječe na rezultate i raspoloženje učenika.",
+  "posredniTekst": "It's always after the exam deadline that you see how fatigue affected the students' results and mood."
+ },
+ {
+  "tema": "mentalno zdravlje studenata",
+  "indeks": 9,
+  "stil": "hr-en-hr",
+  "izvor": "Svijet društvenih mreža pojačava usporedbu s drugima i osjećaj da svi ostali uspijevaju.",
+  "parafraza": "Svijet društvenih medija povećava usporedbe i osjećaj uspjeha za sve ostale.",
+  "posredniTekst": "The world of social media is enhancing comparisons and a sense of success for everyone else."
+ },
+ {
+  "tema": "obnovljivi izvori energije",
+  "indeks": 0,
+  "stil": "hr-en-hr",
+  "izvor": "Istraživanje potencijala sunčeve energije pokazuje da Dalmacija ima više od 2.600 sunčanih sati godišnje.",
+  "parafraza": "Istraživanje o potencijalnoj solarnoj energiji pokazuje da Dalmacija godišnje ima više od 2.600 sati sunca.",
+  "posredniTekst": "Research into the potential of solar energy shows that Dalmatia has more than 2,600 hours of sunshine per year."
+ },
+ {
+  "tema": "obnovljivi izvori energije",
+  "indeks": 4,
+  "stil": "hr-en-hr",
+  "izvor": "Dijete koje u školi uči o energiji kod kuće podsjeća roditelje da gase svjetla.",
+  "parafraza": "Djeca koja u školi uče o energiji kod kuće podsjećaju roditelje da ugasnu svjetla.",
+  "posredniTekst": "Children who learn about energy at home in school remind parents to turn off the lights."
+ },
+ {
+  "tema": "obnovljivi izvori energije",
+  "indeks": 8,
+  "stil": "hr-en-hr",
+  "izvor": "Riječ tranzicija u energetici znači prijelaz s fosilnih goriva na obnovljive izvore.",
+  "parafraza": "Riječ tranzicija u energiji znači prelazak od fosilnih goriva na obnovljive izvore.",
+  "posredniTekst": "The word transition in energy means a transition from fossil fuels to renewable sources."
+ },
+ {
+  "tema": "turizam i stanovanje",
+  "indeks": 3,
+  "stil": "hr-en-hr",
+  "izvor": "Čovjek koji iznajmljuje stan turistima zarađuje više nego od dugoročnog najma studentima.",
+  "parafraza": "Čovjek koji iznajmljuje turistički stan zarade više od dugoročnog studenta.",
+  "posredniTekst": "A man who rents a tourist apartment makes more than a long-term student."
+ },
+ {
+  "tema": "turizam i stanovanje",
+  "indeks": 7,
+  "stil": "hr-en-hr",
+  "izvor": "Ovdje se ne radi o protivljenju turizmu, nego o ravnoteži između gostiju i stanovnika.",
+  "parafraza": "Ne radi se o tome da se suprotstavimo turizmu, nego o ravnoteži između gostiju i stanovnika.",
+  "posredniTekst": "This is not about opposing tourism, but about balancing between guests and residents."
+ },
+ {
+  "tema": "ugovori i potrosaci",
+  "indeks": 2,
+  "stil": "hr-en-hr",
+  "izvor": "Podaci o pravu na raskid moraju biti napisani razumljivim jezikom, a ne sitnim slovima na dnu stranice.",
+  "parafraza": "Podrobnosti o pravu na razvod moraju biti napisane na razumljivom jeziku, a ne na najmanjim slovima na dnu stranice.",
+  "posredniTekst": "The details of the right to divorce must be written in a language that is understandable, not in the smallest letters at the bottom of the page."
+ },
+ {
+  "tema": "ugovori i potrosaci",
+  "indeks": 6,
+  "stil": "hr-en-hr",
+  "izvor": "Sudska praksa pokazuje da nepoštene odredbe u općim uvjetima ne obvezuju potrošača.",
+  "parafraza": "Komisija je utvrdila da Komisija još nije utvrdila pravnu osnovu za procjenu povrede.",
+  "posredniTekst": "The Commission has established that the Commission has not yet established a legal basis for the assessment of the infringement."
+ },
+ {
+  "tema": "tjelesna aktivnost i zdravlje",
+  "indeks": 1,
+  "stil": "hr-en-hr",
+  "izvor": "Sjedenje dulje od osam sati dnevno povezano je s većim rizikom od bolova u leđima.",
+  "parafraza": "Sjedanje više od osam sati dnevno povezano je s većim rizikom od bolova u leđima.",
+  "posredniTekst": "Sitting for more than eight hours a day has been linked to a higher risk of back pain."
+ },
+ {
+  "tema": "tjelesna aktivnost i zdravlje",
+  "indeks": 5,
+  "stil": "hr-en-hr",
+  "izvor": "Fakulteti koji nude besplatne sportske programe bilježe veće sudjelovanje studenata prve godine.",
+  "parafraza": "Fakulteti koji nude besplatne sportske programe imaju veću prijavu prve godine.",
+  "posredniTekst": "Faculties offering free sports programs have higher first-year enrollment."
+ },
+ {
+  "tema": "tjelesna aktivnost i zdravlje",
+  "indeks": 9,
+  "stil": "hr-en-hr",
+  "izvor": "Aplikacije za brojanje koraka motiviraju dio studenata, ali učinak slabi nakon nekoliko mjeseci.",
+  "parafraza": "Aplikacije za brojanje koraka motiviraju neke učenike, ali efekat se slabi nakon nekoliko mjeseci.",
+  "posredniTekst": "Step-counting apps motivate some students, but the effect weakens after a few months."
+ },
+ {
+  "tema": "pravila o umjetnoj inteligenciji",
+  "indeks": 1,
+  "stil": "hr-de-hr",
+  "izvor": "Studenti zato često ne znaju gdje je granica dopuštene pomoći pri pisanju seminarskih radova.",
+  "parafraza": "Stoga studenti često ne znaju gdje je granica za pomoć u pisanju.",
+  "posredniTekst": "Daher wissen die Studierenden oft nicht, wo die Grenze für die Hilfe bei der Schreibarbeit liegt."
+ },
+ {
+  "tema": "pravila o umjetnoj inteligenciji",
+  "indeks": 5,
+  "stil": "hr-de-hr",
+  "izvor": "Vrijeme u kojem se pravila donose važno je jer se alati mijenjaju brže od propisa fakulteta.",
+  "parafraza": "Vrijeme u kojem se pravila donose je važno, jer se instrumenti mijenjaju brže od pravila na sveučilištu.",
+  "posredniTekst": "Die Zeit, in der die Regeln erlassen werden, ist wichtig, denn die Instrumente ändern sich schneller als die Regeln der Universität."
+ },
+ {
+  "tema": "pravila o umjetnoj inteligenciji",
+  "indeks": 9,
+  "stil": "hr-de-hr",
+  "izvor": "Čovjek koji ocjenjuje rad mora vidjeti verzije, komentare i izvore, a ne samo završni tekst.",
+  "parafraza": "Ako procjenjujete rad, morate vidjeti njegove verzije, komentare i izvore, ne samo završni tekst.",
+  "posredniTekst": "Wer ein Werk bewertet, muss die Versionen, die Kommentare und die Quellen sehen, nicht nur den Abschlusstext."
+ },
+ {
+  "tema": "klimatske promjene i obala",
+  "indeks": 0,
+  "stil": "hr-de-hr",
+  "izvor": "Istraživanje temperature mora na 18 postaja duž obale pokazuje rast od 1,4 stupnja u 40 godina.",
+  "parafraza": "Istraživanje temperature mora na 18 stanica na obalu pokazuje povećanje od 1,4 stupnjeva u 40 godina.",
+  "posredniTekst": "Die Untersuchung der Meerestemperatur an 18 Stationen am Ufer zeigt einen Anstieg von 1,4 Grad in 40 Jahren."
+ },
+ {
+  "tema": "klimatske promjene i obala",
+  "indeks": 4,
+  "stil": "hr-de-hr",
+  "izvor": "Čovjek koji živi od turizma vidi promjenu u sezoni prije nego što je vidi u statistikama.",
+  "parafraza": "Turista vidi promjene sezone prije nego što ih vidi u statistici.",
+  "posredniTekst": "Ein Touristen sieht die Jahreszeitveränderung, bevor er sie in den Statistiken sieht."
+ },
+ {
+  "tema": "klimatske promjene i obala",
+  "indeks": 8,
+  "stil": "hr-de-hr",
+  "izvor": "Ovdje se ne radi samo o temperaturi, nego o razini mora, eroziji i slanoj vodi u bunarima.",
+  "parafraza": "Ovdje se ne radi samo o temperaturi, već i o razini mora, eroziji i soli u bunarima.",
+  "posredniTekst": "Es geht hier nicht nur um Temperatur, sondern auch um Meeresspiegel, Erosion und Salzwasser in den Brunnen."
+ },
+ {
+  "tema": "javni prijevoz u Zagrebu",
+  "indeks": 3,
+  "stil": "hr-de-hr",
+  "izvor": "Čovjek koji svaki dan putuje sat vremena gubi u godini više od 200 sati slobodnog vremena.",
+  "parafraza": "Čovjek koji vozi sat vremena dnevno gubi više od 200 sati slobodne vremena u godini.",
+  "posredniTekst": "Ein Mensch, der jeden Tag eine Stunde fährt, verliert in einem Jahr mehr als 200 Stunden Freizeit."
+ },
+ {
+  "tema": "javni prijevoz u Zagrebu",
+  "indeks": 7,
+  "stil": "hr-de-hr",
+  "izvor": "Ovdje se ne radi samo o brzini, nego o dostupnosti prijevoza za starije i osobe s invaliditetom.",
+  "parafraza": "Ne samo brzina, nego i dostupnost prijevoza za starije osobe i osobe s invaliditetom.",
+  "posredniTekst": "Es geht hier nicht nur um Geschwindigkeit, sondern auch um die Verfügbarkeit von Verkehrsmitteln für ältere Menschen und Menschen mit Behinderungen."
+ },
+ {
+  "tema": "mentalno zdravlje studenata",
+  "indeks": 2,
+  "stil": "hr-de-hr",
+  "izvor": "Mjesto gdje student može potražiti pomoć često nije poznato onima kojima pomoć najviše treba.",
+  "parafraza": "Gdje se student može pozivati za pomoć često nije poznato onima koji su u najpotrebniji položaj.",
+  "posredniTekst": "Wo ein Student Hilfe anrufen kann, ist oft nicht bekannt für diejenigen, die Hilfe am meisten brauchen."
+ },
+ {
+  "tema": "mentalno zdravlje studenata",
+  "indeks": 6,
+  "stil": "hr-de-hr",
+  "izvor": "Poslije pandemije broj studenata koji traže savjetovanje porastao je za 52 posto.",
+  "parafraza": "Nakon pandemije, broj studenata koji se obraćaju savjetima porastao je za 52 posto.",
+  "posredniTekst": "Nach der Pandemie stieg die Zahl der Studenten, die sich um Beratung wenden, um 52 Prozent."
+ },
+ {
+  "tema": "obnovljivi izvori energije",
+  "indeks": 1,
+  "stil": "hr-de-hr",
+  "izvor": "Vrijeme u kojem se ulaganje u krovnu elektranu vraća skratilo se na šest do osam godina.",
+  "parafraza": "Vrijeme u kojem se ulaganje u krovnu elektranu smanjuje na šest do osam godina.",
+  "posredniTekst": "Die Zeit, in der die Investition in das Dachkraftwerk zurückgeht, wurde auf sechs bis acht Jahre verkürzt."
+ },
+ {
+  "tema": "obnovljivi izvori energije",
+  "indeks": 5,
+  "stil": "hr-de-hr",
+  "izvor": "Uvijek se u raspravi o energiji spominje cijena, a rjeđe ovisnost o uvozu plina.",
+  "parafraza": "U diskusiji o energiji uvijek se spominje cijena, rijetko ovisnost o plinu.",
+  "posredniTekst": "Bei der Energiediskussion wird immer der Preis erwähnt, selten die Abhängigkeit von Gas."
+ },
+ {
+  "tema": "obnovljivi izvori energije",
+  "indeks": 9,
+  "stil": "hr-de-hr",
+  "izvor": "Svijet ulaže u sunce i vjetar brže nego ikada, a cijene panela padaju svake godine.",
+  "parafraza": "Svijet se brže odvija u sunce i vjetru, a cijene ploča padaju svake godine.",
+  "posredniTekst": "Die Welt geht schneller in die Sonne und Wind und die Preise der Panels fallen jedes Jahr."
+ },
+ {
+  "tema": "turizam i stanovanje",
+  "indeks": 0,
+  "stil": "hr-de-hr",
+  "izvor": "Istraživanje tržišta najma u Splitu pokazuje da je broj oglasa za kratkoročni najam porastao na 8.400.",
+  "parafraza": "U istraživanju o tržištu najamnih kuća u Split-u pokazano je da je broj oglasa za kratkoročne najamne kuće porastao na 8.400.",
+  "posredniTekst": "Die Marktforschung für Miete in Split zeigt, dass die Anzahl der Anzeigen für kurzfristige Miete auf 8.400 gestiegen ist."
+ },
+ {
+  "tema": "turizam i stanovanje",
+  "indeks": 4,
+  "stil": "hr-de-hr",
+  "izvor": "Dijete koje odrasta u centru grada sve rjeđe ima vršnjake u istoj ulici.",
+  "parafraza": "Djeca koja odrastaju u središtu grada sve rijetko imaju kolegu na istoj ulici.",
+  "posredniTekst": "Kinder, die in der Innenstadt wachsen, haben immer seltener Kollegen auf der gleichen Straße."
+ },
+ {
+  "tema": "turizam i stanovanje",
+  "indeks": 8,
+  "stil": "hr-de-hr",
+  "izvor": "Riječ dom u gradu koji živi od turizma postaje sve skuplja za one koji u njemu rade.",
+  "parafraza": "Riječ \"Kuća u gradu koja živi od turizma sve skuplja za one koji tamo rade.",
+  "posredniTekst": "Das Wort \"Haus in einer Stadt, die vom Tourismus lebt, wird für die, die dort arbeiten, immer teurer."
+ },
+ {
+  "tema": "ugovori i potrosaci",
+  "indeks": 3,
+  "stil": "hr-de-hr",
+  "izvor": "Ako trgovac ne obavijesti potrošača o roku za raskid, rok se produljuje za dvanaest mjeseci.",
+  "parafraza": "Ako prodavač ne obavijesti potrošača o tom roku, rok se produžava za 12 mjeseci.",
+  "posredniTekst": "Wenn der Verkäufer den Verbraucher nicht über die Frist informiert, wird die Frist um 12 Monate verlängert."
+ },
+ {
+  "tema": "ugovori i potrosaci",
+  "indeks": 7,
+  "stil": "hr-de-hr",
+  "izvor": "Teret dokaza da je obavijest dana leži na trgovcu, a ne na potrošaču koji se žali.",
+  "parafraza": "U tom slučaju, u slučaju, ako je u pitanju određeni broj proizvoda, to je samo jedna od tih vrsta proizvoda.",
+  "posredniTekst": "Die Belastung für den Nachweis, dass die Tagesankündigung liegt, liegt beim Händler, nicht beim Klagen des Verbrauchers."
+ },
+ {
+  "tema": "tjelesna aktivnost i zdravlje",
+  "indeks": 2,
+  "stil": "hr-de-hr",
+  "izvor": "Kratke pauze za hodanje između predavanja poboljšavaju pažnju na sljedećem satu nastave.",
+  "parafraza": "Kratke pauze između predavanja poboljšavaju pažnju u sljedećem sat.",
+  "posredniTekst": "Kurze Spazierpausen zwischen den Unterrichtseinheiten verbessern das Aufmerksamkeit in der nächsten Stunde."
+ },
+ {
+  "tema": "tjelesna aktivnost i zdravlje",
+  "indeks": 6,
+  "stil": "hr-de-hr",
+  "izvor": "Vožnja biciklom do fakulteta ujedno je vježba i ušteda na troškovima prijevoza.",
+  "parafraza": "Vozi biciklom do koledža je istovremeno vježbanje i ušteda na prijevozu.",
+  "posredniTekst": "Das Fahren mit dem Fahrrad zum College ist gleichzeitig Übung und Transport-Sparungen."
+ },
+ {
+  "tema": "pravila o umjetnoj inteligenciji",
+  "indeks": 2,
+  "stil": "hr-fr-hr",
+  "izvor": "U 74,8 posto situacija, odnosno u 458 od 612 provjerenih slučajeva, javna pravila ne daju jasan odgovor.",
+  "parafraza": "U 74,8% slučajeva, odnosno u 458 od 612 ispitanika, javna pravila ne daju jasnu odgovor.",
+  "posredniTekst": "Dans 74,8% des situations, soit dans 458 des 612 cas examinés, les règles publiques ne donnent pas une réponse claire."
+ },
+ {
+  "tema": "pravila o umjetnoj inteligenciji",
+  "indeks": 6,
+  "stil": "hr-fr-hr",
+  "izvor": "Mjesto odluke trebalo bi biti kolegij, gdje nastavnik unaprijed određuje dopuštenu razinu pomoći.",
+  "parafraza": "U nastavku se u nastavku može utvrditi i učitelj i učitelj.",
+  "posredniTekst": "Le lieu de décision devrait être le collège, où l'enseignant détermine à l'avance le niveau d'aide admissible."
+ },
+ {
+  "tema": "klimatske promjene i obala",
+  "indeks": 1,
+  "stil": "hr-fr-hr",
+  "izvor": "Rijeka Cetina u sušnim mjesecima nosi manje vode nego prije, pa raste pritisak na vodoopskrbu.",
+  "parafraza": "Rijeka Cetina, koja donosi manje vode nego prije, povećava pritisak na vodu tijekom najsuših mjeseci.",
+  "posredniTekst": "Le fleuve Cetina, qui porte moins d'eau qu'avant, augmente la pression sur l'eau pendant les mois les plus secs."
+ },
+ {
+  "tema": "klimatske promjene i obala",
+  "indeks": 5,
+  "stil": "hr-fr-hr",
+  "izvor": "Dijete na plaži danas pliva u moru toplijem nego što je bilo more njegova djeda.",
+  "parafraza": "Djevojka na plaži danas pliva u toplije more od svog djeda.",
+  "posredniTekst": "Un enfant de la plage nage aujourd'hui dans une mer plus chaude que celle de son grand-père."
+ },
+ {
+  "tema": "klimatske promjene i obala",
+  "indeks": 9,
+  "stil": "hr-fr-hr",
+  "izvor": "Riječ prilagodba u strategijama često znači gradnju zidova, a rijetko povlačenje od obale.",
+  "parafraza": "Riječ adaptacija u strategijama često znači izgradnju zidova, a rijetko uklanjanje od obale.",
+  "posredniTekst": "Le mot adaptation dans les stratégies signifie souvent la construction de murs, et rarement le retrait de la côte."
+ },
+ {
+  "tema": "javni prijevoz u Zagrebu",
+  "indeks": 0,
+  "stil": "hr-fr-hr",
+  "izvor": "Istraživanje navika putovanja na uzorku od 2.150 građana pokazuje da 44 posto putuje automobilom.",
+  "parafraza": "Istraživanje o putničkim navikama 2.150 građana pokazuje da 44% putuje automobilom.",
+  "posredniTekst": "Une étude sur les habitudes de voyage de 2 150 citoyens montre que 44% voyagent en voiture."
+ },
+ {
+  "tema": "javni prijevoz u Zagrebu",
+  "indeks": 4,
+  "stil": "hr-fr-hr",
+  "izvor": "Dijete koje pješači do škole zdravije je od djeteta koje se vozi automobilom do vrata.",
+  "parafraza": "Djeca koja hoda do škole zdravije su od djece koja vozi automobil ispred vrata.",
+  "posredniTekst": "Un enfant qui marche jusqu'à l'école est plus en bonne santé qu'un enfant qui conduit la voiture à la porte."
+ },
+ {
+  "tema": "javni prijevoz u Zagrebu",
+  "indeks": 8,
+  "stil": "hr-fr-hr",
+  "izvor": "Riječ gužva u Zagrebu najčešće znači kolonu automobila na Slavonskoj aveniji ujutro.",
+  "parafraza": "Riječ \"mnogima\" u Zagrebu obično znači automobil na Slavone Avenue ujutro.",
+  "posredniTekst": "Le mot \"crowd\" à Zagreb signifie généralement une voiture sur la Slavone Avenue le matin."
+ },
+ {
+  "tema": "mentalno zdravlje studenata",
+  "indeks": 3,
+  "stil": "hr-fr-hr",
+  "izvor": "Čovjek koji se boji osude rijetko će sam potražiti psihološku pomoć na fakultetu.",
+  "parafraza": "Čovjek koji se boji suđenja neće ići na fakultet sam za pomoć u psihologiji.",
+  "posredniTekst": "Un homme qui a peur du jugement ne se rendra pas seul à l'université pour obtenir de l'aide psychologique."
+ },
+ {
+  "tema": "mentalno zdravlje studenata",
+  "indeks": 7,
+  "stil": "hr-fr-hr",
+  "izvor": "Ovdje se ne radi o slabosti pojedinca, nego o uvjetima studiranja i očekivanjima okoline.",
+  "parafraza": "Ne radi se o individualnim slabostima, već o uvjetima za proučavanje i očekivanjima okoliša.",
+  "posredniTekst": "Il ne s'agit pas de faiblesses individuelles, mais de conditions d'étude et d'attentes environnementales."
+ },
+ {
+  "tema": "obnovljivi izvori energije",
+  "indeks": 2,
+  "stil": "hr-fr-hr",
+  "izvor": "Mjesto na krovu gdje paneli dobivaju najviše sunca obično je okrenuto prema jugu.",
+  "parafraza": "Na krov se na kojoj se panelerima najviše sunce daje, obično okrenuta prema jugu.",
+  "posredniTekst": "Le point sur le toit où les panneaux obtiennent le plus de soleil est généralement tourné vers le sud."
+ },
+ {
+  "tema": "obnovljivi izvori energije",
+  "indeks": 6,
+  "stil": "hr-fr-hr",
+  "izvor": "Poslije 2022. godine broj kućnih solarnih elektrana u Hrvatskoj utrostručio se.",
+  "parafraza": "Nakon 2022. broj solarnih solarnih postrojenja u Hrvatskoj je utrostručen.",
+  "posredniTekst": "Après 2022, le nombre de centrales solaires domestiques en Croatie a triplé."
+ },
+ {
+  "tema": "turizam i stanovanje",
+  "indeks": 1,
+  "stil": "hr-fr-hr",
+  "izvor": "Vrijeme u kojem mladi par može uštedjeti za stan produžilo se na više od petnaest godina.",
+  "parafraza": "Vrijeme koje mladi parovi mogu uštedjeti za stan je povećano na više od 15 godina.",
+  "posredniTekst": "Le temps que les jeunes couples peuvent économiser pour un appartement est passé à plus de 15 ans."
+ },
+ {
+  "tema": "turizam i stanovanje",
+  "indeks": 5,
+  "stil": "hr-fr-hr",
+  "izvor": "Uvijek se u raspravi o turizmu spominje prihod, a rjeđe cijena koju plaćaju stanovnici.",
+  "parafraza": "Turizam se uvijek spominje u raspravama o prihodima, a manje često i cijeni koju stanovnici plaćaju.",
+  "posredniTekst": "Le tourisme est toujours mentionné dans les discussions sur les revenus, et moins souvent le prix que les habitants paient."
+ },
+ {
+  "tema": "turizam i stanovanje",
+  "indeks": 9,
+  "stil": "hr-fr-hr",
+  "izvor": "Svijet gradova poput Barcelone i Amsterdama pokazuje da se najam može regulirati.",
+  "parafraza": "Svijet Barcelone i Amsterdama pokazuje da se stanovišta mogu regulirati.",
+  "posredniTekst": "Le monde de Barcelone et Amsterdam montre que les loyers peuvent être réglementés."
+ },
+ {
+  "tema": "ugovori i potrosaci",
+  "indeks": 0,
+  "stil": "hr-fr-hr",
+  "izvor": "Ugovor sklopljen na daljinu potrošaču daje pravo na jednostrani raskid u roku od četrnaest dana.",
+  "parafraza": "U skladu s člankom 3. stavkom 1. stavkom 1. stavkom 1. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2.",
+  "posredniTekst": "Le contrat conclu à distance donne au consommateur le droit de se séparer unilatéralement dans un délai de 14 jours."
+ },
+ {
+  "tema": "ugovori i potrosaci",
+  "indeks": 4,
+  "stil": "hr-fr-hr",
+  "izvor": "Potrošač koji raskine ugovor vraća robu o svom trošku, osim ako je trgovac preuzeo taj trošak.",
+  "parafraza": "Potrošač koji prekida ugovor vraća robu na vlastitu cijenu, osim ako trgovac nije uzeo tu cijenu.",
+  "posredniTekst": "Le consommateur qui résiliera le contrat restituera la marchandise à son propre coût, sauf si le marchand a pris en charge ce coût."
+ },
+ {
+  "tema": "ugovori i potrosaci",
+  "indeks": 8,
+  "stil": "hr-fr-hr",
+  "izvor": "Platforme za prodaju trećih osoba moraju otkriti tko je stvarni prodavatelj robe.",
+  "parafraza": "Platforme za prodaju trećim stranama moraju identificirati pravog prodavača.",
+  "posredniTekst": "Les plateformes de vente à tiers doivent identifier le véritable vendeur."
+ },
+ {
+  "tema": "tjelesna aktivnost i zdravlje",
+  "indeks": 3,
+  "stil": "hr-fr-hr",
+  "izvor": "Istraživanje na 860 studenata pokazalo je da samo 31 posto zadovoljava preporuku Svjetske zdravstvene organizacije.",
+  "parafraza": "Istraživanje koje je provedeno na 860 studenata pokazalo je da samo 31 posto njih ispunjava preporuke Svjetske zdravstvene organizacije.",
+  "posredniTekst": "Un sondage mené sur 860 étudiants a révélé que seulement 31% de ces étudiants satisfaisaient aux recommandations de l'Organisation mondiale de la santé."
+ },
+ {
+  "tema": "tjelesna aktivnost i zdravlje",
+  "indeks": 7,
+  "stil": "hr-fr-hr",
+  "izvor": "Vježbe snage dvaput tjedno čuvaju mišićnu masu i gustoću kostiju u odrasloj dobi.",
+  "parafraza": "Dvaput tjedno vježbanje snage održava mišićnu masu i gustoću kostiju u odraslosti.",
+  "posredniTekst": "Les exercices de force deux fois par semaine maintiennent la masse musculaire et la densité osseuse dans l'âge adulte."
+ },
+ {
+  "tema": "pravila o umjetnoj inteligenciji",
+  "indeks": 3,
+  "stil": "hr-en-de-hr",
+  "izvor": "Nastavnici u takvim uvjetima teško ocjenjuju autorstvo jer nemaju dokaz o nastanku teksta.",
+  "parafraza": "U takvim okolnostima učiteljima je teško procjenjivati autorska prava jer nemaju dokaze o izvoru teksta.",
+  "posredniTekst": "Unter solchen Bedingungen fällt es Lehrern schwer, die Urheberrechte zu beurteilen, da sie keinen Beweis für den Ursprung des Textes haben."
+ },
+ {
+  "tema": "pravila o umjetnoj inteligenciji",
+  "indeks": 7,
+  "stil": "hr-en-de-hr",
+  "izvor": "Kada je razina jasna, student zna što smije, a nastavnik zna što provjerava i prema kojem kriteriju.",
+  "parafraza": "Ako je razina jasna, učenik zna na što se smije, a učitelj zna što provjeriti i koja kriterija slijediti.",
+  "posredniTekst": "Wenn das Niveau klar ist, weiß der Schüler, worauf er lachen soll, und der Lehrer weiß, was er überprüfen und welche Kriterien befolgen soll."
+ },
+ {
+  "tema": "klimatske promjene i obala",
+  "indeks": 2,
+  "stil": "hr-en-de-hr",
+  "izvor": "Mjesto na obali gdje se more diže najbrže često je i mjesto najgušće gradnje apartmana.",
+  "parafraza": "Mjesto na obali gdje se mora najbrže podižu često je mjesto gdje se najgloblje građevinske objekte grade.",
+  "posredniTekst": "Der Ort an der Küste, an dem das Meer am schnellsten steigt, ist oft der Ort, an dem die dichtesten Wohnungsbauten gebaut werden."
+ },
+ {
+  "tema": "klimatske promjene i obala",
+  "indeks": 6,
+  "stil": "hr-en-de-hr",
+  "izvor": "Uvijek se nakon jake bure vidi koliko je obala izložena valovima i posolici.",
+  "parafraza": "Nakon jake oluje uvijek možete vidjeti koliko je obalna područja izložena valovima i valovima.",
+  "posredniTekst": "Nach einem starken Sturm kann man immer sehen, wie viel die Küste Wellen und Gezeiten ausgesetzt ist."
+ },
+ {
+  "tema": "javni prijevoz u Zagrebu",
+  "indeks": 1,
+  "stil": "hr-en-de-hr",
+  "izvor": "Vrijeme putovanja tramvajem od Dubrave do centra iznosi u prosjeku 38 minuta u vršnom satu.",
+  "parafraza": "Prosječno vrijeme vožnje tramvom od Dubrovnika do centra grada u vrhunskim vremenima iznosi 38 minuta.",
+  "posredniTekst": "Die durchschnittliche Zeit für die Fahrt mit der Straßenbahn von Dubrovnik zum Stadtzentrum beträgt 38 Minuten in den Spitzenzeiten."
+ },
+ {
+  "tema": "javni prijevoz u Zagrebu",
+  "indeks": 5,
+  "stil": "hr-en-de-hr",
+  "izvor": "Uvijek se u raspravama o prometu spominje cijena karte, a rijetko pouzdanost voznog reda.",
+  "parafraza": "U razgovorima o prometu uvijek se spominje cijena karata i rijetko se spominje pouzdanost željezničke usluge.",
+  "posredniTekst": "Die Verkehrsgespräche erwähnen immer den Preis der Fahrkarten und selten die Zuverlässigkeit des Zugdienstes."
+ },
+ {
+  "tema": "javni prijevoz u Zagrebu",
+  "indeks": 9,
+  "stil": "hr-en-de-hr",
+  "izvor": "Svijet gradova koji ulažu u javni prijevoz pokazuje da se navike mogu promijeniti za deset godina.",
+  "parafraza": "Gradovi koji ulažu u javni prijevoz pokazuju da se navike mogu promijeniti za deset godina.",
+  "posredniTekst": "Die Welt der Städte, die in den öffentlichen Verkehrsmitteln investieren, zeigt, daß sich Gewohnheiten in zehn Jahren ändern können."
+ },
+ {
+  "tema": "mentalno zdravlje studenata",
+  "indeks": 0,
+  "stil": "hr-en-de-hr",
+  "izvor": "Istraživanje na 3.420 studenata pokazuje da 36 posto ispitanika osjeća tjeskobu barem jednom tjedno.",
+  "parafraza": "Istraživanje u kojem je sudjelovalo 3.420 studenata pokazalo je da je 36 posto ispitanika bilo bojeno najmanje jednom tjedno.",
+  "posredniTekst": "Eine Umfrage unter 3.420 Studenten zeigte, daß 36 Prozent der Befragten mindestens einmal pro Woche Angst hatten."
+ },
+ {
+  "tema": "mentalno zdravlje studenata",
+  "indeks": 4,
+  "stil": "hr-en-de-hr",
+  "izvor": "Dijete koje odraste uz podršku obitelji lakše podnosi pritisak studiranja u drugom gradu.",
+  "parafraza": "Djeca odrasta u jednoj obitelji su lakše od pritiska škole u drugom gradu.",
+  "posredniTekst": "Kinder, die in einer Familie aufgewachsen sind, werden eher dem Druck der Schule in einer anderen Stadt standhalten."
+ },
+ {
+  "tema": "mentalno zdravlje studenata",
+  "indeks": 8,
+  "stil": "hr-en-de-hr",
+  "izvor": "Riječ stres studenti koriste za sve, od treme prije ispita do dugotrajne iscrpljenosti.",
+  "parafraza": "Riječ stres koristi učenci za sve, od trovanja prije ispita do dugoročne iscrpljenosti.",
+  "posredniTekst": "Das Wort Stress wird von den Schülern für alles verwendet, von der Zittern vor den Prüfungen bis hin zur langfristigen Erschöpfung."
+ },
+ {
+  "tema": "obnovljivi izvori energije",
+  "indeks": 3,
+  "stil": "hr-en-de-hr",
+  "izvor": "Čovjek koji sam proizvodi struju drugačije razmišlja o potrošnji u kućanstvu.",
+  "parafraza": "Tko sam stvara struju, drugačije razmišlja o potrošnji struje u kući.",
+  "posredniTekst": "Wer selbst Strom erzeugt, denkt anders über den Verbrauch von Strom im Haus."
+ },
+ {
+  "tema": "obnovljivi izvori energije",
+  "indeks": 7,
+  "stil": "hr-en-de-hr",
+  "izvor": "Ovdje se ne radi samo o tehnologiji, nego o propisima i brzini izdavanja dozvola.",
+  "parafraza": "Ne radi se samo o tehnologiji, već i o propisivanju i brzini izdavanja licencija.",
+  "posredniTekst": "Es geht nicht nur um Technologie, es geht um Vorschriften und die Geschwindigkeit der Lizenzierung."
+ },
+ {
+  "tema": "turizam i stanovanje",
+  "indeks": 2,
+  "stil": "hr-en-de-hr",
+  "izvor": "Mjesto u staroj jezgri gdje su nekad živjele obitelji danas je apartman za turiste.",
+  "parafraza": "Mjesto u starom središtu gdje su nekada živele obitelji sada je turističko stanovanje.",
+  "posredniTekst": "Der Ort im alten Kern, wo Familien einst lebten, ist jetzt eine Touristenwohnung."
+ },
+ {
+  "tema": "turizam i stanovanje",
+  "indeks": 6,
+  "stil": "hr-en-de-hr",
+  "izvor": "Poslije 2015. godine cijene stanova u Dubrovniku porasle su za više od 90 posto.",
+  "parafraza": "Cijene stanova u Dubrovniku nakon 2015. godine porasle su za više od 90 posto.",
+  "posredniTekst": "Nach 2015 stiegen die Wohnungspreise in Dubrovnik um mehr als 90 Prozent."
+ },
+ {
+  "tema": "ugovori i potrosaci",
+  "indeks": 1,
+  "stil": "hr-en-de-hr",
+  "izvor": "Trgovac mora prije sklapanja ugovora jasno istaknuti ukupnu cijenu s porezom i troškovima dostave.",
+  "parafraza": "U skladu s člankom 4. stavkom 1. stavkom 1. stavkom 1. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2.",
+  "posredniTekst": "Der Händler muss den Gesamtpreis einschließlich Steuern und Lieferkosten vor dem Vertragsabschluss klar angeben."
+ },
+ {
+  "tema": "ugovori i potrosaci",
+  "indeks": 5,
+  "stil": "hr-en-de-hr",
+  "izvor": "Digitalni sadržaj koji se isporučuje odmah gubi pravo na raskid tek uz izričit pristanak potrošača.",
+  "parafraza": "U skladu s člankom 3. stavkom 1. stavkom 1. stavkom 1. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2. stavkom 2.",
+  "posredniTekst": "Die bereitgestellten digitalen Inhalte verlieren unverzüglich das Recht auf Beendigung nur mit der ausdrücklichen Zustimmung des Verbrauchers."
+ },
+ {
+  "tema": "ugovori i potrosaci",
+  "indeks": 9,
+  "stil": "hr-en-de-hr",
+  "izvor": "Cijena koja se prikazuje u oglasu ne smije se mijenjati tek na zadnjem koraku kupnje.",
+  "parafraza": "Prijedlog o isporuci proizvoda koji se nalazi u oznaki za isporučivanje proizvoda koji se nalazi u oznaki za isporučivanje proizvoda koji se nalazi u oznaki za isporučivanje proizvoda koji se nalazi u oznaki za isporučivanje proizvoda koji se nalazi u oznaki za isporučivanje proizvoda koji se nalazi u oznaki za isporučivanje proizvoda koji se nalazi u oznaki za isporučivanje proizvoda koji se nalazi u oznaki za isporučivanje proizvoda koji se nalazi u oznaki za isporučivanje proizvoda koji se nalazi u oznaki za isporučivanje proizvoda koji se nalazi u oznaki za isporučivanje proizvoda koji se nalazi u oznaki za isporučivanje.",
+  "posredniTekst": "Der in der Anzeige angegebene Preis wird erst beim letzten Kaufschritt geändert."
+ },
+ {
+  "tema": "tjelesna aktivnost i zdravlje",
+  "indeks": 0,
+  "stil": "hr-en-de-hr",
+  "izvor": "Studenti koji se kreću barem 150 minuta tjedno rjeđe prijavljuju simptome tjeskobe i nesanice.",
+  "parafraza": "Učenici koji trče najmanje 150 minuta tjedno imaju manje znakova straha i nespavanja.",
+  "posredniTekst": "Schüler, die mindestens 150 Minuten pro Woche laufen, haben weniger Anzeichen von Angst und Schlaflosigkeit."
+ },
+ {
+  "tema": "tjelesna aktivnost i zdravlje",
+  "indeks": 4,
+  "stil": "hr-en-de-hr",
+  "izvor": "Redovita aktivnost poboljšava kvalitetu sna, a bolji san poboljšava pamćenje gradiva.",
+  "parafraza": "Redovna aktivnost poboljšava kvalitet spavanja, a bolji san poboljšava pamćenje.",
+  "posredniTekst": "Regelmäßige Aktivität verbessert die Schlafqualität, und ein besserer Schlaf verbessert das Gedächtnis."
+ },
+ {
+  "tema": "tjelesna aktivnost i zdravlje",
+  "indeks": 8,
+  "stil": "hr-en-de-hr",
+  "izvor": "Stres prije ispita lakše se podnosi kada je tijelo naviknuto na redovito kretanje.",
+  "parafraza": "Stres pred testiranje lakše se može nositi kada se tijelo navikne na redovnu vježbanje.",
+  "posredniTekst": "Der Stress vor der Prüfung wird leichter bewältigt, wenn der Körper sich an regelmäßige Bewegung gewöhnt."
+ }
+]

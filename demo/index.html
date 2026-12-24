@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Provjera podudarnosti</title>
+<link rel="stylesheet" href="/prikaz/izvjestaj.css">
+</head>
+<body>
+<header class="traka"><a class="ime" href="/">Ductura</a><h1>Provjera podudarnosti</h1></header>
+<main>
+<form id="obrazac" class="poruka">
+  <h2>Učitajte rad</h2>
+  <p>Lokalni demo s izmišljenim izvorima. Rad ostaje na ovom računalu i briše se kad se demo ugasi.</p>
+  <label for="datoteka">DOCX, PDF ili tekst</label>
+  <input type="file" id="datoteka" accept=".docx,.pdf,.txt">
+  <label><input type="checkbox" id="predaj" checked> Predaj rad, da izvještaj vidi i nastavnik</label>
+  <div class="red" style="justify-content: center"><button class="gumb">Provjeri rad</button> <button type="button" class="gumb tihi" id="primjer">Provjeri primjer</button></div>
+  <p class="greska" id="greska" role="alert"></p>
+</form>
+</main>
+<script type="module">
+const el = (id) => document.getElementById(id);
+async function zovi(put, tijelo, vrsta) {
+  const r = await fetch(put, { method: "POST", body: tijelo, headers: { "x-demo-osoba": "student", ...(vrsta && { "content-type": vrsta }) } }).catch(() => null);
+  if (!r?.ok) throw new Error(r?.status === 413 ? "Datoteka je prevelika." : "Rad se nije učitao. Pokušajte ponovno.");
+  return r.json();
+}
+async function provjeri(datoteka) {
+  // Kartica se otvara odmah na klik, jer bi je preglednik poslije blokirao.
+  const kartica = open("", "_blank");
+  try {
+    const { radId } = await zovi("/demo/radovi", datoteka, "application/octet-stream");
+    if (el("predaj").checked) await zovi(`/demo/radovi/${radId}/predaj`);
+    const { id } = await zovi("/api/v1/podudarnost/provjere", JSON.stringify({ radId }), "application/json");
+    (kartica ?? window).location.href = `/prikaz/izvjestaj.html?id=${id}&osoba=student`;
+  } catch (g) { kartica?.close(); el("greska").textContent = g.message; }
+}
+el("obrazac").onsubmit = (e) => {
+  e.preventDefault();
+  const d = el("datoteka").files[0];
+  if (!d) el("greska").textContent = "Odaberite datoteku.";
+  else if (d.size === 0) el("greska").textContent = "Datoteka je prazna.";
+  else provjeri(d);
+};
+el("primjer").onclick = () => provjeri();
+</script>
+</body>
+</html>

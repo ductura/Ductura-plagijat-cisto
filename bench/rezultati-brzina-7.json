@@ -1,0 +1,62 @@
+{
+ "otisak8000": {
+  "stariMs": 215.7,
+  "stariBroj": 3188,
+  "brziMs": 7.3,
+  "brziBroj": 3219,
+  "ubrzanje": 29.5
+ },
+ "indeks100k": {
+  "dokumenata": 100000,
+  "otisakaPoDokumentu": 600,
+  "otisakaUkupno": 60000000,
+  "memorijaMB": 457.8,
+  "generiranjeMs": 5471,
+  "sortiranjeMs": 10012,
+  "otisakaUpita": 3157,
+  "upitMs": 6.5,
+  "najboljiKandidat": {
+   "docId": 4242,
+   "pogodaka": 600
+  },
+  "kandidataUkupno": 42,
+  "cistUpitMs": 6.6,
+  "cistKandidata": 39,
+  "heapMB": 14,
+  "rssMB": 1042
+ },
+ "stariIndeks200": {
+  "dokumenata": 200,
+  "gradnjaMs": 5700,
+  "provjera8000Ms": 107.7,
+  "napomena": "Map hex stringova; na 100.000 radova ne stane u memoriju, zato se ne mjeri izravno nego se ekstrapolira iz 200 dokumenata"
+ },
+ "centroidi384": {
+  "dokumenata": 100000,
+  "dimenzija": 384,
+  "memorijaMB": 146.5,
+  "upitMs": 86.9
+ },
+ "centroidi768": {
+  "dokumenata": 100000,
+  "dimenzija": 768,
+  "memorijaMB": 293,
+  "upitMs": 125.9
+ },
+ "potvrdaKandidata384": {
+  "recenicaRada": 400,
+  "kandidata": 20,
+  "recenicaPoKandidatu": 75,
+  "parova": 600000,
+  "dimenzija": 384,
+  "ms": 454.1
+ },
+ "potvrdaKandidata768": {
+  "recenicaRada": 400,
+  "kandidata": 20,
+  "recenicaPoKandidatu": 75,
+  "parova": 600000,
+  "dimenzija": 768,
+  "ms": 770.3
+ }
+}

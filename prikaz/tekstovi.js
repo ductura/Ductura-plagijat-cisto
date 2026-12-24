@@ -1,0 +1,76 @@
+// Svi tekstovi izvjestaja na jednom mjestu. Rijeci iz Rjecnika (Ducturin
+// popis nepozeljnih rijeci) ovdje ne smiju postojati; provjerava test.
+export const KATEGORIJE = {
+  "uncited": { naziv: "Bez navoda izvora", opis: "Riječi se podudaraju, a uz odlomak nema navoda.", broji: true },
+  "cited-without-quotes": { naziv: "Navod bez navodnika", opis: "Izvor je naveden, ali doslovan tekst nije u navodnicima.", broji: true },
+  "own-earlier": { naziv: "Vlastiti raniji rad", opis: "Podudara se s ranijim radom iste osobe.", broji: true },
+  "correctly-cited": { naziv: "Citat s navodom", opis: "U navodnicima je i ima izvor. Ne ulazi u postotak.", broji: false },
+};
+/** Stoji izvan kategorija podudaranja jer se ne broji ni u jedan zbroj. */
+export const ZNACENJE = { naziv: "Moguća sličnost po značenju", opis: "Rečenica govori slično kao izvor, drugim riječima ili na drugom jeziku. Ne ulazi u postotak." };
+/** Dijelovi rada koji se ne usporedjuju; mjesta se uvijek mogu otvoriti. */
+export const IZUZETO = { literatura: "Popis literature", biljeska: "Bilješke samo s podacima o izvoru", predlozak: "Predložak zadatka i stalne fraze" };
+export const RAZLOZI = {
+  "bez-teksta": "Datoteka nema čitljiv tekst. Skenirane stranice treba pretvoriti u tekst i učitati ponovno.",
+  "nepoznat-format": "Format datoteke nije podržan. Učitajte DOCX, PDF ili običan tekst.",
+  "zasticena-datoteka": "Datoteka je zaštićena lozinkom ili je u starom formatu DOC. Spremite je na uređaj kao DOCX ili PDF bez lozinke.",
+  "ostecena-datoteka": "Datoteka se ne može otvoriti. Izvezite je ponovno iz programa u kojem je napisana.",
+  "preslozena-datoteka": "Datoteka je presložena za provjeru. Spremite je ponovno kao DOCX ili PDF i pokušajte opet.",
+  "prevelika-datoteka": "Datoteka je prevelika za provjeru.",
+  "premalo-teksta": "U datoteci ima premalo teksta za usporedbu.",
+};
+export const GRESKE = {
+  401: "Prijavite se pa otvorite izvještaj ponovno.",
+  404: "Izvještaj nije pronađen ili nemate pristup.",
+};
+export const T = {
+  naslov: "Provjera podudarnosti",
+  nijeProvjeren: "Rad nije provjeren",
+  uTijeku: "Provjera je u tijeku. Izvještaj će se prikazati sam.",
+  nijeUspjelo: "Provjera nije uspjela. Pokrenite je ponovno.",
+  promijenjen: "Rad se promijenio nakon provjere. Pokrenite novu provjeru.",
+  raniji: "Zadnji izračun",
+  ranijiNapomena: "Vrijedi za inačicu rada koja je tada provjerena, ne nužno za sadašnju.",
+  greska: "Izvještaj se nije učitao. Provjerite vezu i pokušajte ponovno.",
+  prijePredaje: "Provjera prije predaje. Vidi je samo student.",
+  napomena: "Postotak pokazuje koliko se riječi podudara s pronađenim izvorima. Ne govori o autorstvu ni o namjeri. Zaključak donosi nastavnik.",
+  izuzetoNapomena: "Ovi dijelovi nisu uspoređeni s izvorima. U tekstu su sivi.",
+  bezPodudaranja: "U dostupnim izvorima nema podudaranja.",
+  znacenjeNapomena: "Dvoje ljudi može neovisno napisati istu misao. Usporedite oba teksta.",
+  znacenjeNijeProvedeno: "Usporedba po značenju nije provedena.",
+  bezZnacenja: "Nema rečenica sa sličnim značenjem.",
+  uzNavod: "uz rečenicu je navod",
+  bezNavoda: "uz rečenicu nema navoda",
+  drugiRad: "Drugi rad",
+  vlastitiRad: "Raniji rad iste osobe",
+  original: "Otvori originalni PDF",
+  sviIzvori: "Svi izvori",
+  prethodno: "Prethodno",
+  sljedece: "Sljedeće",
+  pokazi: "Pokaži u radu",
+  uRadu: "U radu",
+  uIzvoru: "U izvoru",
+  samoOdlomak: "Iz drugog rada vide se samo odlomak, kolegij i akademska godina.",
+  filtriNapomena: "Odabir mijenja samo prikaz. Postotak ostaje isti.",
+  bezOdlomka: "Odlomak izvora nije dostupan.",
+  iskljuci: "Isključi izvor",
+  vrati: "Vrati izvor",
+  razlog: "Razlog isključenja",
+  razlogPomoc: "Najmanje 5 znakova. Razlog vidi i student.",
+  potvrdi: "Isključi i izračunaj ponovno",
+  odustani: "Odustani",
+};
+
+const broj = new Intl.NumberFormat("hr-HR", { maximumFractionDigits: 1 });
+export const vrijeme = (x) => new Intl.DateTimeFormat("hr-HR", { dateStyle: "long", timeStyle: "short" }).format(new Date(x));
+export const postotak = (x) => `${broj.format(x)} %`;
+/** 1 riječ, 2 riječi, 21 riječ. */
+export const rijeci = (n) => `${broj.format(n)} ${n % 10 === 1 && n % 100 !== 11 ? "riječ" : "riječi"}`;
+
+/** 1 rečenica, 2 rečenice, 5 rečenica, 21 rečenica. */
+export const recenice = (n) => `${n} rečenic${n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? "e" : "a"}`;
+
+export function mjesto(m) {
+  if (!m) return "";
+  return m.vrsta === "stranica" ? `stranica ${m.stranica}` : m.vrsta === "biljeska" ? "bilješka" : `odlomak ${m.odlomak}`;
+}

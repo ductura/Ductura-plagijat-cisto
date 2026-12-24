@@ -1,0 +1,503 @@
+{
+  "datum": "2026-12-17",
+  "posteniIstogKolegija": {
+    "parova": 276,
+    "visoka": 0,
+    "srednja": 12,
+    "niska": 264,
+    "najvecaOcjena": 0.319
+  },
+  "prepisani": {
+    "tablica premjestena i zaokruzena": {
+      "visoka": 11,
+      "srednja": 1,
+      "niska": 0,
+      "najvecaOcjena": 0.731,
+      "jakiSignali": [
+        [
+          "tablica-vrijednosti"
+        ],
+        [
+          "tablica-vrijednosti"
+        ],
+        [
+          "tablica-vrijednosti"
+        ],
+        [
+          "tablica-vrijednosti"
+        ],
+        [
+          "tablica-vrijednosti"
+        ],
+        [
+          "tablica-vrijednosti"
+        ],
+        [
+          "tablica-vrijednosti"
+        ],
+        [
+          "tablica-vrijednosti"
+        ],
+        [
+          "tablica-vrijednosti"
+        ],
+        [
+          "tablica-vrijednosti"
+        ],
+        [
+          "tablica-vrijednosti"
+        ],
+        [
+          "tablica-vrijednosti"
+        ]
+      ]
+    },
+    "tablica promjena jedinice": {
+      "visoka": 11,
+      "srednja": 1,
+      "niska": 0,
+      "najvecaOcjena": 0.902,
+      "jakiSignali": [
+        [
+          "tablica-vrijednosti",
+          "tablica-struktura"
+        ],
+        [
+          "tablica-vrijednosti",
+          "tablica-struktura"
+        ],
+        [
+          "tablica-vrijednosti",
+          "tablica-struktura"
+        ],
+        [
+          "tablica-vrijednosti",
+          "tablica-struktura"
+        ],
+        [
+          "tablica-vrijednosti",
+          "tablica-struktura"
+        ],
+        [
+          "tablica-vrijednosti",
+          "tablica-struktura"
+        ],
+        [
+          "tablica-vrijednosti",
+          "tablica-struktura"
+        ],
+        [
+          "tablica-vrijednosti",
+          "tablica-struktura"
+        ],
+        [
+          "tablica-vrijednosti",
+          "tablica-struktura"
+        ],
+        [
+          "tablica-vrijednosti",
+          "tablica-struktura"
+        ],
+        [
+          "tablica-vrijednosti",
+          "tablica-struktura"
+        ],
+        [
+          "tablica-vrijednosti",
+          "tablica-struktura"
+        ]
+      ]
+    },
+    "slika izrezana i kontrast": {
+      "visoka": 11,
+      "srednja": 1,
+      "niska": 0,
+      "najvecaOcjena": 0.924,
+      "jakiSignali": [
+        [
+          "slika-oznake"
+        ],
+        [
+          "slika-otisak",
+          "slika-oznake"
+        ],
+        [
+          "slika-otisak",
+          "slika-oznake"
+        ],
+        [
+          "slika-otisak",
+          "slika-oznake"
+        ],
+        [
+          "slika-otisak",
+          "slika-oznake"
+        ],
+        [
+          "slika-otisak",
+          "slika-oznake"
+        ],
+        [
+          "slika-otisak",
+          "slika-oznake"
+        ],
+        [
+          "slika-otisak",
+          "slika-oznake"
+        ],
+        [
+          "slika-otisak",
+          "slika-oznake"
+        ],
+        [
+          "slika-otisak",
+          "slika-oznake"
+        ],
+        [
+          "slika-otisak",
+          "slika-oznake"
+        ],
+        [
+          "slika-otisak",
+          "slika-oznake"
+        ]
+      ]
+    },
+    "grafikon precrtan drugi tip": {
+      "visoka": 12,
+      "srednja": 0,
+      "niska": 0,
+      "najvecaOcjena": 0.706,
+      "jakiSignali": [
+        [
+          "slika-oznake",
+          "podaci-nizovi"
+        ],
+        [
+          "slika-oznake",
+          "podaci-nizovi"
+        ],
+        [
+          "slika-oznake",
+          "podaci-nizovi"
+        ],
+        [
+          "slika-oznake",
+          "podaci-nizovi"
+        ],
+        [
+          "slika-oznake",
+          "podaci-nizovi"
+        ],
+        [
+          "slika-oznake",
+          "podaci-nizovi"
+        ],
+        [
+          "slika-oznake",
+          "podaci-nizovi"
+        ],
+        [
+          "slika-oznake",
+          "podaci-nizovi"
+        ],
+        [
+          "slika-oznake",
+          "podaci-nizovi"
+        ],
+        [
+          "slika-oznake",
+          "podaci-nizovi"
+        ],
+        [
+          "slika-oznake",
+          "podaci-nizovi"
+        ],
+        [
+          "slika-oznake",
+          "podaci-nizovi"
+        ]
+      ]
+    },
+    "podaci u tekstu parafraza": {
+      "visoka": 12,
+      "srednja": 0,
+      "niska": 0,
+      "najvecaOcjena": 1,
+      "jakiSignali": [
+        [
+          "podaci-nizovi"
+        ],
+        [
+          "podaci-nizovi"
+        ],
+        [
+          "podaci-nizovi"
+        ],
+        [
+          "podaci-nizovi"
+        ],
+        [
+          "podaci-nizovi"
+        ],
+        [
+          "podaci-nizovi"
+        ],
+        [
+          "podaci-nizovi"
+        ],
+        [
+          "podaci-nizovi"
+        ],
+        [
+          "podaci-nizovi"
+        ],
+        [
+          "podaci-nizovi"
+        ],
+        [
+          "podaci-nizovi"
+        ],
+        [
+          "podaci-nizovi"
+        ]
+      ]
+    },
+    "slika i tablica zajedno": {
+      "visoka": 12,
+      "srednja": 0,
+      "niska": 0,
+      "najvecaOcjena": 0.816,
+      "jakiSignali": [
+        [
+          "slika-otisak",
+          "slika-oznake",
+          "tablica-vrijednosti"
+        ],
+        [
+          "slika-otisak",
+          "slika-oznake",
+          "tablica-vrijednosti"
+        ],
+        [
+          "slika-otisak",
+          "slika-oznake",
+          "tablica-vrijednosti"
+        ],
+        [
+          "slika-otisak",
+          "slika-oznake",
+          "tablica-vrijednosti"
+        ],
+        [
+          "slika-otisak",
+          "slika-oznake",
+          "tablica-vrijednosti"
+        ],
+        [
+          "slika-otisak",
+          "slika-oznake",
+          "tablica-vrijednosti"
+        ],
+        [
+          "slika-otisak",
+          "slika-oznake",
+          "tablica-vrijednosti"
+        ],
+        [
+          "slika-otisak",
+          "slika-oznake",
+          "tablica-vrijednosti"
+        ],
+        [
+          "slika-otisak",
+          "slika-oznake",
+          "tablica-vrijednosti"
+        ],
+        [
+          "slika-otisak",
+          "slika-oznake",
+          "tablica-vrijednosti"
+        ],
+        [
+          "slika-otisak",
+          "slika-oznake",
+          "tablica-vrijednosti"
+        ],
+        [
+          "slika-otisak",
+          "slika-oznake",
+          "tablica-vrijednosti"
+        ]
+      ]
+    }
+  },
+  "djelomicni": {
+    "samo slika bez oznaka": {
+      "visoka": 0,
+      "srednja": 12,
+      "niska": 0,
+      "najvecaOcjena": 0.871
+    },
+    "samo struktura tablice": {
+      "visoka": 0,
+      "srednja": 12,
+      "niska": 0,
+      "najvecaOcjena": 0.304
+    },
+    "isti citirani javni izvor": {
+      "visoka": 0,
+      "srednja": 0,
+      "niska": 12,
+      "najvecaOcjena": 0
+    },
+    "dopustena slika logotip": {
+      "visoka": 0,
+      "srednja": 0,
+      "niska": 12,
+      "najvecaOcjena": 0
+    },
+    "razliciti grafikon isti predlozak": {
+      "visoka": 0,
+      "srednja": 5,
+      "niska": 7,
+      "najvecaOcjena": 0.582
+    }
+  },
+  "slikeOblika": {
+    "velicina 0,5": {
+      "jakOtisak": 12,
+      "od": 12,
+      "udaljenosti": [
+        "1",
+        "2",
+        "0",
+        "2",
+        "2",
+        "1",
+        "1",
+        "3",
+        "1",
+        "3",
+        "2",
+        "1"
+      ]
+    },
+    "kontrast i svjetlina": {
+      "jakOtisak": 11,
+      "od": 12,
+      "udaljenosti": [
+        "0",
+        "0",
+        "4",
+        "2",
+        "0",
+        "0",
+        "0",
+        "2",
+        "0",
+        "1",
+        "1",
+        "0"
+      ]
+    },
+    "izrez 8 posto": {
+      "jakOtisak": 12,
+      "od": 12,
+      "udaljenosti": [
+        "1",
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "0",
+        "2",
+        "0",
+        "3"
+      ]
+    },
+    "sum": {
+      "jakOtisak": 12,
+      "od": 12,
+      "udaljenosti": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+      ]
+    },
+    "inverzna": {
+      "jakOtisak": 12,
+      "od": 12,
+      "udaljenosti": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+      ]
+    },
+    "sve zajedno": {
+      "jakOtisak": 12,
+      "od": 12,
+      "udaljenosti": [
+        "1",
+        "3",
+        "1",
+        "1",
+        "0",
+        "1",
+        "1",
+        "3",
+        "1",
+        "2",
+        "0",
+        "5"
+      ]
+    }
+  },
+  "razliciteSlikeOblika": {
+    "parova": 66,
+    "jakOtisak": 0,
+    "visoka": 0,
+    "srednja": 0,
+    "niska": 66,
+    "najvecaOcjena": 0.317
+  },
+  "praveTablice": {
+    "dokumenata": 18,
+    "parova": 153,
+    "visoka": 0,
+    "srednja": 5,
+    "niska": 148,
+    "najvecaOcjena": 0.674,
+    "preobrazbaNajvece": {
+      "datoteka": "algoritam-poboljsanje-5.md",
+      "redaka": 14,
+      "razina": "visoka",
+      "jakiSignali": [
+        "tablica-vrijednosti"
+      ],
+      "ocjena": 0.78
+    }
+  },
+  "brzinaMsPoUsporedbi": 0.82
+}

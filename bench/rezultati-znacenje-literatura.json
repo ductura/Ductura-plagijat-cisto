@@ -1,0 +1,116 @@
+{
+  "skup": "podudarnost-hr, dev",
+  "model": "LaBSE@836121a0533e",
+  "od": "2023-06-07",
+  "kao": "zadana-literatura",
+  "dev": [
+    {
+      "prag": 0.76,
+      "parafraza": [
+        17,
+        17
+      ],
+      "prijevod": [
+        14,
+        14
+      ],
+      "laznih": 2,
+      "cistih": 77,
+      "izClanaka": 0
+    },
+    {
+      "prag": 0.78,
+      "parafraza": [
+        17,
+        17
+      ],
+      "prijevod": [
+        14,
+        14
+      ],
+      "laznih": 1,
+      "cistih": 77,
+      "izClanaka": 0
+    },
+    {
+      "prag": 0.8,
+      "parafraza": [
+        17,
+        17
+      ],
+      "prijevod": [
+        14,
+        14
+      ],
+      "laznih": 1,
+      "cistih": 77,
+      "izClanaka": 0
+    },
+    {
+      "prag": 0.82,
+      "parafraza": [
+        16,
+        17
+      ],
+      "prijevod": [
+        13,
+        14
+      ],
+      "laznih": 0,
+      "cistih": 77,
+      "izClanaka": 0
+    }
+  ],
+  "kolege": [
+    {
+      "prag": 0.76,
+      "radova": 33,
+      "sOznakom": 0
+    },
+    {
+      "prag": 0.78,
+      "radova": 33,
+      "sOznakom": 0
+    },
+    {
+      "prag": 0.8,
+      "radova": 33,
+      "sOznakom": 1
+    },
+    {
+      "prag": 0.82,
+      "radova": 33,
+      "sOznakom": 0
+    }
+  ],
+  "stvarni": [
+    {
+      "prag": 0.76,
+      "oznacenih": 0,
+      "recenica": 0,
+      "clanakaSOznakom": 0,
+      "clanaka": 0
+    },
+    {
+      "prag": 0.78,
+      "oznacenih": 0,
+      "recenica": 0,
+      "clanakaSOznakom": 0,
+      "clanaka": 0
+    },
+    {
+      "prag": 0.8,
+      "oznacenih": 0,
+      "recenica": 0,
+      "clanakaSOznakom": 0,
+      "clanaka": 0
+    },
+    {
+      "prag": 0.82,
+      "oznacenih": 0,
+      "recenica": 0,
+      "clanakaSOznakom": 0,
+      "clanaka": 0
+    }
+  ]
+}

@@ -1,0 +1,94 @@
+{
+ "dokumentiSviParovi": {
+  "parova": 64,
+  "zastavicaUkupno": 0,
+  "zastavicaIstaTema": "0/8",
+  "najveciPostotak": 10.5,
+  "prosjekPostotak": 1.619,
+  "najgori": [
+   {
+    "rad": "turizam i stanovanje",
+    "izvor": "turizam i stanovanje",
+    "istaTema": true,
+    "postotak": 10.5,
+    "zastavica": false
+   },
+   {
+    "rad": "obnovljivi izvori energije",
+    "izvor": "obnovljivi izvori energije",
+    "istaTema": true,
+    "postotak": 10,
+    "zastavica": false
+   },
+   {
+    "rad": "turizam i stanovanje",
+    "izvor": "obnovljivi izvori energije",
+    "istaTema": false,
+    "postotak": 8.5,
+    "zastavica": false
+   },
+   {
+    "rad": "javni prijevoz u Zagrebu",
+    "izvor": "obnovljivi izvori energije",
+    "istaTema": false,
+    "postotak": 7.9,
+    "zastavica": false
+   },
+   {
+    "rad": "pravila o umjetnoj inteligenciji",
+    "izvor": "pravila o umjetnoj inteligenciji",
+    "istaTema": true,
+    "postotak": 7.7,
+    "zastavica": false
+   }
+  ]
+ },
+ "licenciraniUlomak": {
+  "izvor": "hrvatska Wikipedija, CC BY-SA 4.0",
+  "recenica": 5,
+  "premaSebiPostotak": 92.4,
+  "premaTemama": [
+   {
+    "tema": "pravila o umjetnoj inteligenciji",
+    "postotak": 9.4,
+    "zastavica": false
+   },
+   {
+    "tema": "klimatske promjene i obala",
+    "postotak": 0,
+    "zastavica": false
+   },
+   {
+    "tema": "javni prijevoz u Zagrebu",
+    "postotak": 4.9,
+    "zastavica": false
+   },
+   {
+    "tema": "mentalno zdravlje studenata",
+    "postotak": 0,
+    "zastavica": false
+   },
+   {
+    "tema": "obnovljivi izvori energije",
+    "postotak": 5.7,
+    "zastavica": false
+   },
+   {
+    "tema": "turizam i stanovanje",
+    "postotak": 8.3,
+    "zastavica": false
+   },
+   {
+    "tema": "ugovori i potrosaci",
+    "postotak": 0,
+    "zastavica": false
+   },
+   {
+    "tema": "tjelesna aktivnost i zdravlje",
+    "postotak": 0,
+    "zastavica": false
+   }
+  ],
+  "zastavicaPremaTemama": "0/8"
+ }
+}

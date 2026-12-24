@@ -1,0 +1,18 @@
+{
+ "model": "MiniLM",
+ "ucitavanjeMs": 2379,
+ "recenica": 400,
+ "batch32RedomMs": 7051,
+ "batch8RedomMs": 8083,
+ "batch8SortiranoMs": 7123,
+ "batch16SortiranoMs": 6213,
+ "predmemorijaPrvaMs": 5189,
+ "predmemorijaDrugaMs": 4,
+ "predmemorijaPolaNovaMs": 3584,
+ "pogodaka": 522,
+ "promasaja": 522,
+ "usporediVektore400x400Ms": 2731,
+ "domenskaSidraParoviMs": 331,
+ "domenskihParova": 31104,
+ "zbrojProvjere": 47935
+}

@@ -1,0 +1,369 @@
+{
+  "datum": "2026-12-16",
+  "napomena": "Ogledni radovi sastavljeni za mjerenje, uhvacenost je gornja procjena. Pravi dokumenti su lokalni dokumenti mape funkcije. Tekst se ne sprema.",
+  "ogledni": {
+    "posteniIstogKolegija": {
+      "parova": 552,
+      "niska": 546,
+      "srednja": 6,
+      "visoka": 0,
+      "najvecaOcjena": 0.288,
+      "signali": {
+        "naslovi": {
+          "dostupno": 552,
+          "jaki": 0,
+          "prosjecnaOcjena": 0.051
+        },
+        "omjeri": {
+          "dostupno": 552,
+          "jaki": 2,
+          "prosjecnaOcjena": 0.432
+        },
+        "citati-prilozi": {
+          "dostupno": 552,
+          "jaki": 4,
+          "prosjecnaOcjena": 0.152
+        },
+        "tvrdnje": {
+          "dostupno": 552,
+          "jaki": 0,
+          "prosjecnaOcjena": 0.01
+        }
+      }
+    },
+    "prepisanKosturParafraza": {
+      "parova": 12,
+      "niska": 0,
+      "srednja": 0,
+      "visoka": 12,
+      "najvecaOcjena": 0.866,
+      "signali": {
+        "naslovi": {
+          "dostupno": 12,
+          "jaki": 11,
+          "prosjecnaOcjena": 0.645
+        },
+        "omjeri": {
+          "dostupno": 12,
+          "jaki": 12,
+          "prosjecnaOcjena": 0.952
+        },
+        "citati-prilozi": {
+          "dostupno": 12,
+          "jaki": 12,
+          "prosjecnaOcjena": 1
+        },
+        "tvrdnje": {
+          "dostupno": 12,
+          "jaki": 12,
+          "prosjecnaOcjena": 0.748
+        }
+      }
+    },
+    "prepisanKosturPrijevod": {
+      "parova": 12,
+      "niska": 0,
+      "srednja": 0,
+      "visoka": 12,
+      "najvecaOcjena": 0.841,
+      "signali": {
+        "naslovi": {
+          "dostupno": 12,
+          "jaki": 5,
+          "prosjecnaOcjena": 0.513
+        },
+        "omjeri": {
+          "dostupno": 12,
+          "jaki": 12,
+          "prosjecnaOcjena": 0.939
+        },
+        "citati-prilozi": {
+          "dostupno": 12,
+          "jaki": 12,
+          "prosjecnaOcjena": 1
+        },
+        "tvrdnje": {
+          "dostupno": 12,
+          "jaki": 12,
+          "prosjecnaOcjena": 0.748
+        }
+      }
+    },
+    "djelomicnoSamoNaslovi": {
+      "parova": 12,
+      "niska": 1,
+      "srednja": 11,
+      "visoka": 0,
+      "najvecaOcjena": 0.375,
+      "signali": {
+        "naslovi": {
+          "dostupno": 12,
+          "jaki": 11,
+          "prosjecnaOcjena": 0.645
+        },
+        "omjeri": {
+          "dostupno": 12,
+          "jaki": 0,
+          "prosjecnaOcjena": 0.42
+        },
+        "citati-prilozi": {
+          "dostupno": 12,
+          "jaki": 0,
+          "prosjecnaOcjena": 0.136
+        },
+        "tvrdnje": {
+          "dostupno": 12,
+          "jaki": 0,
+          "prosjecnaOcjena": 0.016
+        }
+      }
+    },
+    "djelomicnoSamoCitatiPrilozi": {
+      "parova": 12,
+      "niska": 0,
+      "srednja": 12,
+      "visoka": 0,
+      "najvecaOcjena": 0.392,
+      "signali": {
+        "naslovi": {
+          "dostupno": 12,
+          "jaki": 0,
+          "prosjecnaOcjena": 0.029
+        },
+        "omjeri": {
+          "dostupno": 12,
+          "jaki": 0,
+          "prosjecnaOcjena": 0.374
+        },
+        "citati-prilozi": {
+          "dostupno": 12,
+          "jaki": 12,
+          "prosjecnaOcjena": 1
+        },
+        "tvrdnje": {
+          "dostupno": 12,
+          "jaki": 0,
+          "prosjecnaOcjena": 0
+        }
+      }
+    },
+    "djelomicnoSamoTvrdnje": {
+      "parova": 12,
+      "niska": 0,
+      "srednja": 12,
+      "visoka": 0,
+      "najvecaOcjena": 0.428,
+      "signali": {
+        "naslovi": {
+          "dostupno": 12,
+          "jaki": 0,
+          "prosjecnaOcjena": 0.044
+        },
+        "omjeri": {
+          "dostupno": 12,
+          "jaki": 0,
+          "prosjecnaOcjena": 0.513
+        },
+        "citati-prilozi": {
+          "dostupno": 11,
+          "jaki": 0,
+          "prosjecnaOcjena": 0.166
+        },
+        "tvrdnje": {
+          "dostupno": 12,
+          "jaki": 12,
+          "prosjecnaOcjena": 0.55
+        }
+      }
+    }
+  },
+  "praviLokalniDokumenti": {
+    "dokumenata": 24,
+    "razlicitiDokumenti": {
+      "parova": 276,
+      "niska": 269,
+      "srednja": 7,
+      "visoka": 0,
+      "najvecaOcjena": 0.518,
+      "signali": {
+        "naslovi": {
+          "dostupno": 276,
+          "jaki": 6,
+          "prosjecnaOcjena": 0.021
+        },
+        "omjeri": {
+          "dostupno": 276,
+          "jaki": 0,
+          "prosjecnaOcjena": 0.025
+        },
+        "citati-prilozi": {
+          "dostupno": 6,
+          "jaki": 0,
+          "prosjecnaOcjena": 0.204
+        },
+        "tvrdnje": {
+          "dostupno": 276,
+          "jaki": 1,
+          "prosjecnaOcjena": 0.004
+        }
+      }
+    },
+    "kosturDokumentaSPunilom": {
+      "dokument": "plagijat-drugi-nacini.md",
+      "razina": "visoka",
+      "ukupnaOcjena": 0.557,
+      "jakiSignali": [
+        "naslovi",
+        "tvrdnje"
+      ],
+      "signali": [
+        {
+          "naziv": "naslovi",
+          "dostupan": true,
+          "ocjena": 0.879,
+          "jak": true
+        },
+        {
+          "naziv": "omjeri",
+          "dostupan": true,
+          "ocjena": 0,
+          "jak": false
+        },
+        {
+          "naziv": "citati-prilozi",
+          "dostupan": false,
+          "ocjena": 0,
+          "jak": false
+        },
+        {
+          "naziv": "tvrdnje",
+          "dostupan": true,
+          "ocjena": 0.514,
+          "jak": true
+        }
+      ]
+    }
+  },
+  "javni": {
+    "izvor": "hrvatska Wikipedija, CC BY-SA, tekst nije spremljen",
+    "zahtjevi": [
+      {
+        "url": "https://hr.wikipedia.org/robots.txt",
+        "status": 200
+      },
+      {
+        "url": "https://hr.wikipedia.org/wiki/Umjetna_inteligencija",
+        "status": 200
+      },
+      {
+        "url": "https://hr.wikipedia.org/wiki/Hrvatska",
+        "status": 200
+      },
+      {
+        "url": "https://hr.wikipedia.org/wiki/Zagreb",
+        "status": 200
+      },
+      {
+        "url": "https://hr.wikipedia.org/wiki/Klimatske_promjene",
+        "status": 200
+      },
+      {
+        "url": "https://hr.wikipedia.org/wiki/Nogomet",
+        "status": 200
+      },
+      {
+        "url": "https://hr.wikipedia.org/wiki/Europska_unija",
+        "status": 200
+      },
+      {
+        "url": "https://hr.wikipedia.org/wiki/Povijest_Hrvatske",
+        "status": 200
+      },
+      {
+        "url": "https://hr.wikipedia.org/wiki/Jadransko_more",
+        "status": 200
+      }
+    ],
+    "clanci": [
+      {
+        "naslov": "Umjetna inteligencija",
+        "url": "https://hr.wikipedia.org/wiki/Umjetna_inteligencija",
+        "rijeci": 4936
+      },
+      {
+        "naslov": "Hrvatska",
+        "url": "https://hr.wikipedia.org/wiki/Hrvatska",
+        "rijeci": 12554
+      },
+      {
+        "naslov": "Zagreb",
+        "url": "https://hr.wikipedia.org/wiki/Zagreb",
+        "rijeci": 10221
+      },
+      {
+        "naslov": "Klimatske promjene",
+        "url": "https://hr.wikipedia.org/wiki/Klimatske_promjene",
+        "rijeci": 1911
+      },
+      {
+        "naslov": "Nogomet",
+        "url": "https://hr.wikipedia.org/wiki/Nogomet",
+        "rijeci": 6296
+      },
+      {
+        "naslov": "Europska unija",
+        "url": "https://hr.wikipedia.org/wiki/Europska_unija",
+        "rijeci": 4341
+      },
+      {
+        "naslov": "Povijest Hrvatske",
+        "url": "https://hr.wikipedia.org/wiki/Povijest_Hrvatske",
+        "rijeci": 16213
+      },
+      {
+        "naslov": "Jadransko more",
+        "url": "https://hr.wikipedia.org/wiki/Jadransko_more",
+        "rijeci": 6524
+      }
+    ],
+    "razlicitiClanci": {
+      "parova": 28,
+      "niska": 28,
+      "srednja": 0,
+      "visoka": 0,
+      "najvecaOcjena": 0.041,
+      "signali": {
+        "naslovi": {
+          "dostupno": 28,
+          "jaki": 0,
+          "prosjecnaOcjena": 0.018
+        },
+        "omjeri": {
+          "dostupno": 28,
+          "jaki": 0,
+          "prosjecnaOcjena": 0
+        },
+        "citati-prilozi": {
+          "dostupno": 6,
+          "jaki": 0,
+          "prosjecnaOcjena": 0
+        },
+        "tvrdnje": {
+          "dostupno": 28,
+          "jaki": 0,
+          "prosjecnaOcjena": 0.006
+        }
+      }
+    },
+    "kosturPrvogClankaSPunilom": {
+      "clanak": "Umjetna inteligencija",
+      "razina": "visoka",
+      "ukupnaOcjena": 0.84,
+      "jakiSignali": [
+        "naslovi",
+        "omjeri",
+        "tvrdnje"
+      ]
+    }
+  }
+}

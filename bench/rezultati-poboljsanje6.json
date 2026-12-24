@@ -1,0 +1,225 @@
+{
+ "kod": {
+  "slucajeva": 6,
+  "prepisanProsjek": 0.991,
+  "drugiProsjek": 0.175,
+  "tocnihNaPragu05": "6/6",
+  "redovi": [
+   {
+    "naziv": "zbroj i maksimum, JS",
+    "prepisanPokrivenost": 1,
+    "prepisanFunkcije": 1,
+    "drugiPokrivenost": 0.138,
+    "drugiFunkcije": 0
+   },
+   {
+    "naziv": "sortiranje mjehurićem, Python",
+    "prepisanPokrivenost": 0.948,
+    "prepisanFunkcije": 1,
+    "drugiPokrivenost": 0.188,
+    "drugiFunkcije": 0
+   },
+   {
+    "naziv": "faktorijel i fibonacci, C stil",
+    "prepisanPokrivenost": 1,
+    "prepisanFunkcije": 0.98,
+    "drugiPokrivenost": 0.362,
+    "drugiFunkcije": 0
+   },
+   {
+    "naziv": "brojanje riječi, JS",
+    "prepisanPokrivenost": 1,
+    "prepisanFunkcije": 1,
+    "drugiPokrivenost": 0.103,
+    "drugiFunkcije": 0
+   },
+   {
+    "naziv": "binarno pretraživanje, Python",
+    "prepisanPokrivenost": 1,
+    "prepisanFunkcije": 1,
+    "drugiPokrivenost": 0.136,
+    "drugiFunkcije": 0
+   },
+   {
+    "naziv": "matrica zbroj, JS",
+    "prepisanPokrivenost": 1,
+    "prepisanFunkcije": 1,
+    "drugiPokrivenost": 0.12,
+    "drugiFunkcije": 0
+   }
+  ]
+ },
+ "formule": {
+  "parova": 24,
+  "tocnoRazvrstanih": "24/24",
+  "poVrsti": {
+   "tocna": {
+    "n": 10,
+    "tocnih": 10,
+    "jaccard": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1
+    ],
+    "jaccardProsjek": 1
+   },
+   "preimenovana": {
+    "n": 6,
+    "tocnih": 6,
+    "jaccard": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1
+    ],
+    "jaccardProsjek": 1
+   },
+   "razlicita": {
+    "n": 8,
+    "tocnih": 8,
+    "jaccard": [
+     0.375,
+     0,
+     0,
+     0.286,
+     0,
+     0,
+     0,
+     0.143
+    ],
+    "jaccardProsjek": 0.101
+   }
+  }
+ },
+ "ocr": {
+  "stopa0.1": {
+   "tocnaPokrivenost": 0.885,
+   "ocrPokrivenost": 0.929,
+   "negativOcrPokrivenost": 0.363
+  },
+  "stopa0.3": {
+   "tocnaPokrivenost": 0.711,
+   "ocrPokrivenost": 0.821,
+   "negativOcrPokrivenost": 0.34
+  },
+  "stopa0.6": {
+   "tocnaPokrivenost": 0.511,
+   "ocrPokrivenost": 0.742,
+   "negativOcrPokrivenost": 0.312
+  },
+  "stopa1": {
+   "tocnaPokrivenost": 0.32,
+   "ocrPokrivenost": 0.626,
+   "negativOcrPokrivenost": 0.25
+  }
+ },
+ "slike": {
+  "manja": {
+   "aHashUdaljenost": 1,
+   "dHashUdaljenost": 3,
+   "slicnost": 0.969,
+   "vjerojatnoIsta": true
+  },
+  "sumna": {
+   "aHashUdaljenost": 0,
+   "dHashUdaljenost": 0,
+   "slicnost": 1,
+   "vjerojatnoIsta": true
+  },
+  "rezana": {
+   "aHashUdaljenost": 0,
+   "dHashUdaljenost": 2,
+   "slicnost": 0.984,
+   "vjerojatnoIsta": true
+  },
+  "drugiPodaciIstiOkvir": {
+   "aHashUdaljenost": 20,
+   "dHashUdaljenost": 26,
+   "slicnost": 0.641,
+   "vjerojatnoIsta": false
+  },
+  "nepovezana": {
+   "aHashUdaljenost": 33,
+   "dHashUdaljenost": 19,
+   "slicnost": 0.594,
+   "vjerojatnoIsta": false
+  }
+ },
+ "aiParafrazaModel": {
+  "model": "Xenova/nllb-200-distilled-600M, kvantiziran, lokalno",
+  "postupak": "povratni prijevod hr-en-hr i hr-de-hr naizmjence",
+  "recenica": 28,
+  "ucitavanjeMs": 17050,
+  "ukupnoMs": 676304,
+  "msPoRecenici": 24154,
+  "primjeri": [
+   {
+    "izvor": "Umjetna inteligencija podvrsta je računalne znanosti, koja se bavi sustavima i algoritmima koji omogućuju strojevima da izvršavaju zadatke koji se tradicionalno povezuje s ljudskom inteligencijom.",
+    "posredniJezik": "eng_Latn",
+    "posredniTekst": "Artificial intelligence is a subgenre of computer science, which deals with systems and algorithms that enable machines to perform tasks that are traditionally associated with human intelligence.",
+    "parafraza": "Umjetna inteligencija je podžanr računalne nauke, koji se bavi sustavima i algoritmima koji omogućavaju strojevima obavljanje zadataka koji su tradicionalno povezani s ljudskom inteligencom."
+   },
+   {
+    "izvor": "Ona označava sposobnost stroja da se prilagodi zadatku, uči i rješava složene probleme.",
+    "posredniJezik": "deu_Latn",
+    "posredniTekst": "Sie bezeichnet die Fähigkeit der Maschine, sich an die Aufgabe anzupassen, zu lernen und komplexe Probleme zu lösen.",
+    "parafraza": "Ona označava sposobnost stroja da se prilagodi zadatku, uči i rješi složene probleme."
+   },
+   {
+    "izvor": "Umjetna inteligencija je svaki neživi sustav kojemu je u izradi razvijena sposobnost snalaženja u novim situacijama.",
+    "posredniJezik": "eng_Latn",
+    "posredniTekst": "Artificial intelligence is any inanimate system that has developed the ability to cope with new situations.",
+    "parafraza": "Umjetna inteligencija je bilo koji neživi sustav koji je razvio sposobnost da se nosi sa novim situacijama."
+   }
+  ]
+ },
+ "aiParafrazaDetekcija": {
+  "kosinusProsjek": 0.956,
+  "kosinusNajmanji": 0.863,
+  "otkrivenihNaPragu075": "28/28",
+  "negativKosinusProsjek": 0.127,
+  "negativIznad075": "0/28",
+  "procjenaUdjelaPostotak": 94.2,
+  "procjenaBezModelaPostotak": 85,
+  "otisciPostotak": 6.6,
+  "zastavica": true
+ },
+ "javniSeminarski": {
+  "izvor": "Umjetna inteligencija, hrvatska Wikipedija, CC BY-SA 4.0, https://hr.wikipedia.org/wiki/Umjetna_inteligencija",
+  "prepisan": {
+   "procjenaPostotak": 100,
+   "otisciPostotak": 98.5,
+   "zastavica": true,
+   "razlozi": [
+    "segment od 8 rečenica",
+    "3 zajedničkih brojeva i imena",
+    "procjena udjela barem 15 posto"
+   ]
+  },
+  "aiParafraziran": {
+   "procjenaPostotak": 94.5,
+   "otisciPostotak": 16.8,
+   "zastavica": true,
+   "razlozi": [
+    "segment od 8 rečenica",
+    "3 zajedničkih brojeva i imena",
+    "procjena udjela barem 15 posto"
+   ]
+  },
+  "drugiRadIsteTeme": {
+   "procjenaPostotak": 0.9,
+   "otisciPostotak": 0,
+   "zastavica": false,
+   "razlozi": []
+  }
+ }
+}

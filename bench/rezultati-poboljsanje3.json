@@ -1,0 +1,303 @@
+{
+ "parova": 230,
+ "modeli": [
+  {
+   "model": "Xenova/paraphrase-multilingual-MiniLM-L12-v2",
+   "dim": 384,
+   "ucitavanjeMs": 3185,
+   "mjerenjeMs": 13008,
+   "recenica": 536,
+   "msPoRecenici": 24.3,
+   "kalibracijaN": 112,
+   "provjeraN": 118,
+   "fiksniParametri": {
+    "prag": 39,
+    "provjera": {
+     "tocnost": 0.941,
+     "f1": 0.942,
+     "fp": 5,
+     "fn": 2
+    }
+   },
+   "kalibrirano": {
+    "low": 0.45,
+    "high": 0.8,
+    "w": 0.8,
+    "k": 55,
+    "prag": 52,
+    "f1": 0.9818181818181818,
+    "f1Kalibracija": 0.982,
+    "provjera": {
+     "tocnost": 0.966,
+     "preciznost": 1,
+     "odaziv": 0.932,
+     "f1": 0.965,
+     "fp": 0,
+     "fn": 4
+    }
+   },
+   "poVrsti": {
+    "parafraza": {
+     "nProvjera": 27,
+     "kosinus": 0.881,
+     "hibrid": 85.6,
+     "tocnoGlobalniPrag": "25/27",
+     "pragPoVrsti": 52,
+     "tocnostSPragomVrsti": 0.977
+    },
+    "prijevod": {
+     "nProvjera": 32,
+     "kosinus": 0.869,
+     "hibrid": 77.7,
+     "tocnoGlobalniPrag": "30/32",
+     "pragPoVrsti": 52,
+     "tocnostSPragomVrsti": 0.978
+    },
+    "suprotna tvrdnja": {
+     "nProvjera": 22,
+     "kosinus": 0.76,
+     "hibrid": 34.6,
+     "tocnoGlobalniPrag": "22/22",
+     "pragPoVrsti": null,
+     "tocnostSPragomVrsti": null
+    },
+    "nepovezano": {
+     "nProvjera": 27,
+     "kosinus": 0.187,
+     "hibrid": 0.5,
+     "tocnoGlobalniPrag": "27/27",
+     "pragPoVrsti": null,
+     "tocnostSPragomVrsti": null
+    },
+    "teški negativ": {
+     "nProvjera": 10,
+     "kosinus": 0.394,
+     "hibrid": 3.6,
+     "tocnoGlobalniPrag": "10/10",
+     "pragPoVrsti": null,
+     "tocnostSPragomVrsti": null
+    }
+   },
+   "pogreske": [
+    "FN parafraza pravila o AI: parafraza h=47.2 kos=0.913",
+    "FN parafraza pravila o umjetnoj inteligenciji h=48.3 kos=0.938",
+    "FN prijevod nastava na daljinu: prijevod en-hr h=51.3 kos=0.674",
+    "FN prijevod gradski vrtovi: prijevod en-hr h=40 kos=0.625"
+   ],
+   "mjesanje": {
+    "prag0.7": {
+     "tocneDodjele": "57/60",
+     "vlastiteSlobodne": "40/40",
+     "prosjecnaPokrivenost": 0.57,
+     "pravaPokrivenost": 0.6
+    },
+    "prag0.75": {
+     "tocneDodjele": "53/60",
+     "vlastiteSlobodne": "40/40",
+     "prosjecnaPokrivenost": 0.53,
+     "pravaPokrivenost": 0.6
+    },
+    "prag0.8": {
+     "tocneDodjele": "52/60",
+     "vlastiteSlobodne": "40/40",
+     "prosjecnaPokrivenost": 0.52,
+     "pravaPokrivenost": 0.6
+    }
+   }
+  },
+  {
+   "model": "Xenova/paraphrase-multilingual-mpnet-base-v2",
+   "dim": 768,
+   "ucitavanjeMs": 3835,
+   "mjerenjeMs": 26664,
+   "recenica": 536,
+   "msPoRecenici": 49.7,
+   "kalibracijaN": 112,
+   "provjeraN": 118,
+   "fiksniParametri": {
+    "prag": 43,
+    "provjera": {
+     "tocnost": 0.975,
+     "f1": 0.974,
+     "fp": 1,
+     "fn": 2
+    }
+   },
+   "kalibrirano": {
+    "low": 0.5,
+    "high": 0.8,
+    "w": 0.8,
+    "k": 55,
+    "prag": 50,
+    "f1": 0.972972972972973,
+    "f1Kalibracija": 0.973,
+    "provjera": {
+     "tocnost": 0.958,
+     "preciznost": 0.966,
+     "odaziv": 0.949,
+     "f1": 0.957,
+     "fp": 2,
+     "fn": 3
+    }
+   },
+   "poVrsti": {
+    "parafraza": {
+     "nProvjera": 27,
+     "kosinus": 0.906,
+     "hibrid": 85.7,
+     "tocnoGlobalniPrag": "25/27",
+     "pragPoVrsti": 65,
+     "tocnostSPragomVrsti": 0.977
+    },
+    "prijevod": {
+     "nProvjera": 32,
+     "kosinus": 0.915,
+     "hibrid": 79.2,
+     "tocnoGlobalniPrag": "31/32",
+     "pragPoVrsti": 50,
+     "tocnostSPragomVrsti": 0.967
+    },
+    "suprotna tvrdnja": {
+     "nProvjera": 22,
+     "kosinus": 0.715,
+     "hibrid": 27.1,
+     "tocnoGlobalniPrag": "20/22",
+     "pragPoVrsti": null,
+     "tocnostSPragomVrsti": null
+    },
+    "nepovezano": {
+     "nProvjera": 27,
+     "kosinus": 0.206,
+     "hibrid": 1.3,
+     "tocnoGlobalniPrag": "27/27",
+     "pragPoVrsti": null,
+     "tocnostSPragomVrsti": null
+    },
+    "teški negativ": {
+     "nProvjera": 10,
+     "kosinus": 0.394,
+     "hibrid": 1.8,
+     "tocnoGlobalniPrag": "10/10",
+     "pragPoVrsti": null,
+     "tocnostSPragomVrsti": null
+    }
+   },
+   "pogreske": [
+    "FN parafraza pravila o AI: parafraza h=47.2 kos=0.9",
+    "FP suprotna tvrdnja čitanje i vokabular: suprotna tvrdnja h=50.3 kos=0.817",
+    "FN parafraza pravila o umjetnoj inteligenciji h=48.3 kos=0.962",
+    "FN prijevod gradski vrtovi: prijevod en-hr h=48.7 kos=0.683",
+    "FP suprotna tvrdnja satelitski internet: suprotna tvrdnja h=50.3 kos=0.823"
+   ],
+   "mjesanje": {
+    "prag0.7": {
+     "tocneDodjele": "58/60",
+     "vlastiteSlobodne": "40/40",
+     "prosjecnaPokrivenost": 0.58,
+     "pravaPokrivenost": 0.6
+    },
+    "prag0.75": {
+     "tocneDodjele": "56/60",
+     "vlastiteSlobodne": "40/40",
+     "prosjecnaPokrivenost": 0.56,
+     "pravaPokrivenost": 0.6
+    },
+    "prag0.8": {
+     "tocneDodjele": "54/60",
+     "vlastiteSlobodne": "40/40",
+     "prosjecnaPokrivenost": 0.54,
+     "pravaPokrivenost": 0.6
+    }
+   }
+  }
+ ],
+ "ansambl": {
+  "low": 0.45,
+  "high": 0.8,
+  "w": 0.8,
+  "k": 55,
+  "prag": 54,
+  "f1": 0.9818181818181818,
+  "f1Kalibracija": 0.982,
+  "provjera": {
+   "tocnost": 0.975,
+   "preciznost": 1,
+   "odaziv": 0.949,
+   "f1": 0.974,
+   "fp": 0,
+   "fn": 3
+  }
+ },
+ "kaznaSamoJakaMiniLM": {
+  "low": 0.45,
+  "high": 0.8,
+  "w": 0.8,
+  "k": 55,
+  "prag": 52,
+  "f1": 0.9818181818181818,
+  "f1Kalibracija": 0.982,
+  "provjera": {
+   "tocnost": 0.966,
+   "preciznost": 1,
+   "odaziv": 0.932,
+   "f1": 0.965,
+   "fp": 0,
+   "fn": 4
+  }
+ },
+ "kaznaSamoJakaAnsambl": {
+  "low": 0.45,
+  "high": 0.8,
+  "w": 0.8,
+  "k": 55,
+  "prag": 54,
+  "f1": 0.9818181818181818,
+  "f1Kalibracija": 0.982,
+  "provjera": {
+   "tocnost": 0.975,
+   "preciznost": 1,
+   "odaziv": 0.949,
+   "f1": 0.974,
+   "fp": 0,
+   "fn": 3
+  }
+ },
+ "lazneKazneMiniLM": [
+  "pravila o AI: parafraza jakost=0.85",
+  "pravila o umjetnoj inteligenciji jakost=0.85",
+  "nedostatak obrtnika: parafraza jakost=0.8",
+  "nedostatak obrtnika: prijevod en-hr jakost=0.8"
+ ],
+ "citati": {
+  "n": 20,
+  "slicnostPrije": 63.6,
+  "slicnostPoslije": 0.3,
+  "zastaviceBezIzvora": 20
+ },
+ "tablice": {
+  "ista": {
+   "jaccard": 1,
+   "pokrivenost": 1,
+   "celijaA": 15,
+   "celijaB": 15
+  },
+  "izmijenjena": {
+   "jaccard": 0.529,
+   "pokrivenost": 0.692,
+   "celijaA": 15,
+   "celijaB": 15
+  },
+  "druga": {
+   "jaccard": 0.083,
+   "pokrivenost": 0.154,
+   "celijaA": 15,
+   "celijaB": 15
+  }
+ },
+ "formule": {
+  "tocne": 2,
+  "strukturne": 1,
+  "ukupnoA": 3,
+  "ukupnoB": 3
+ }
+}

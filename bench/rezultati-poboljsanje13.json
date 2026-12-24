@@ -1,0 +1,735 @@
+{
+ "redovi": [
+  {
+   "tema": "povijest",
+   "prije": 34.4,
+   "poslije": 55.5,
+   "sidra": [
+    "datum 1.12.1918",
+    "godina 1918"
+   ]
+  },
+  {
+   "tema": "povijest",
+   "prije": 33.5,
+   "poslije": 49.6,
+   "sidra": [
+    "godina 1939",
+    "godina 1945"
+   ]
+  },
+  {
+   "tema": "povijest",
+   "prije": 44,
+   "poslije": 55.7,
+   "sidra": [
+    "godina 1669"
+   ]
+  },
+  {
+   "tema": "povijest",
+   "prije": 19.4,
+   "poslije": 46.6,
+   "sidra": [
+    "stoljece 19"
+   ]
+  },
+  {
+   "tema": "povijest",
+   "prije": 41,
+   "poslije": 56.3,
+   "sidra": [
+    "datum 9.9.1493",
+    "godina 1493"
+   ]
+  },
+  {
+   "tema": "povijest",
+   "prije": 47.8,
+   "poslije": 62.3,
+   "sidra": [
+    "datum 25.6.1991",
+    "godina 1991"
+   ]
+  },
+  {
+   "tema": "povijest",
+   "prije": 7.9,
+   "poslije": 23.6,
+   "sidra": [
+    "desetljece 60"
+   ]
+  },
+  {
+   "tema": "povijest",
+   "prije": 54.3,
+   "poslije": 72.9,
+   "sidra": [
+    "476 godina",
+    "godina 476"
+   ]
+  },
+  {
+   "tema": "povijest",
+   "prije": 57.1,
+   "poslije": 67.2,
+   "sidra": [
+    "godina 1595"
+   ]
+  },
+  {
+   "tema": "povijest",
+   "prije": 36.4,
+   "poslije": 55.9,
+   "sidra": [
+    "godina 1941",
+    "godina 1945"
+   ]
+  },
+  {
+   "tema": "povijest",
+   "prije": 34.4,
+   "poslije": 47.1,
+   "sidra": [
+    "godina 1102"
+   ]
+  },
+  {
+   "tema": "povijest",
+   "prije": 18.3,
+   "poslije": 55.7,
+   "sidra": [
+    "65 km",
+    "godina 1862"
+   ]
+  },
+  {
+   "tema": "psihologija",
+   "prije": 27.5,
+   "poslije": 56.6,
+   "sidra": [
+    "18 posto",
+    "34 posto"
+   ]
+  },
+  {
+   "tema": "psihologija",
+   "prije": 24.9,
+   "poslije": 66.7,
+   "sidra": [
+    "7 godina"
+   ]
+  },
+  {
+   "tema": "psihologija",
+   "prije": 38.7,
+   "poslije": 34.2,
+   "sidra": []
+  },
+  {
+   "tema": "psihologija",
+   "prije": 19.4,
+   "poslije": 60.7,
+   "sidra": [
+    "15 posto"
+   ]
+  },
+  {
+   "tema": "psihologija",
+   "prije": 6.9,
+   "poslije": 48.5,
+   "sidra": [
+    "10 godina",
+    "25 minuta"
+   ]
+  },
+  {
+   "tema": "psihologija",
+   "prije": 59.7,
+   "poslije": 84.9,
+   "sidra": [
+    "8 tjedan",
+    "skala 1-5"
+   ]
+  },
+  {
+   "tema": "psihologija",
+   "prije": 27.8,
+   "poslije": 77.5,
+   "sidra": [
+    "15 godina",
+    "18 godina"
+   ]
+  },
+  {
+   "tema": "psihologija",
+   "prije": 29.6,
+   "poslije": 73.3,
+   "sidra": [
+    "20 posto",
+    "8 sat"
+   ]
+  },
+  {
+   "tema": "psihologija",
+   "prije": 19.4,
+   "poslije": 66.7,
+   "sidra": [
+    "22 godina",
+    "240 ispitanik"
+   ]
+  },
+  {
+   "tema": "psihologija",
+   "prije": 18.3,
+   "poslije": 46.7,
+   "sidra": [
+    "12 posto"
+   ]
+  },
+  {
+   "tema": "psihologija",
+   "prije": 27.5,
+   "poslije": 54.2,
+   "sidra": [
+    "12 susret",
+    "68 posto"
+   ]
+  },
+  {
+   "tema": "psihologija",
+   "prije": 13.8,
+   "poslije": 37.2,
+   "sidra": [
+    "30 godina"
+   ]
+  },
+  {
+   "tema": "pedagogija",
+   "prije": 20.6,
+   "poslije": 90.7,
+   "sidra": [
+    "13 djecak",
+    "15 djevojcica",
+    "28 ucenik"
+   ]
+  },
+  {
+   "tema": "pedagogija",
+   "prije": 33.9,
+   "poslije": 55,
+   "sidra": [
+    "datum 14.3"
+   ]
+  },
+  {
+   "tema": "pedagogija",
+   "prije": 44,
+   "poslije": 63.9,
+   "sidra": [
+    "5 razred",
+    "5 sat"
+   ]
+  },
+  {
+   "tema": "pedagogija",
+   "prije": 50.8,
+   "poslije": 82.7,
+   "sidra": [
+    "45 minuta"
+   ]
+  },
+  {
+   "tema": "pedagogija",
+   "prije": 31.4,
+   "poslije": 68.6,
+   "sidra": [
+    "70 sat"
+   ]
+  },
+  {
+   "tema": "pedagogija",
+   "prije": 52.3,
+   "poslije": 71.3,
+   "sidra": [
+    "42 nastavnik",
+    "610 ucenik"
+   ]
+  },
+  {
+   "tema": "pedagogija",
+   "prije": 26.6,
+   "poslije": 59.1,
+   "sidra": [
+    "12 posto",
+    "6 mjesec"
+   ]
+  },
+  {
+   "tema": "pedagogija",
+   "prije": 42.4,
+   "poslije": 85.2,
+   "sidra": [
+    "4 ucenik"
+   ]
+  },
+  {
+   "tema": "pedagogija",
+   "prije": 38.9,
+   "poslije": 53.2,
+   "sidra": [
+    "datum 9.9.2024",
+    "godina 2024",
+    "skolska godina 2024/25"
+   ]
+  },
+  {
+   "tema": "pedagogija",
+   "prije": 31.8,
+   "poslije": 63,
+   "sidra": [
+    "3 semestar",
+    "6 ispit"
+   ]
+  },
+  {
+   "tema": "pedagogija",
+   "prije": 24.4,
+   "poslije": 53.6,
+   "sidra": [
+    "10 zadatak",
+    "75 posto"
+   ]
+  },
+  {
+   "tema": "pedagogija",
+   "prije": 25.9,
+   "poslije": 82.7,
+   "sidra": [
+    "120 dijete",
+    "2 odgojitelj",
+    "6 skupina"
+   ]
+  },
+  {
+   "tema": "ekonomija inflacija",
+   "prije": 26.6,
+   "poslije": 48.5,
+   "sidra": [
+    "4.2 posto"
+   ]
+  },
+  {
+   "tema": "ekonomija inflacija",
+   "prije": 34.4,
+   "poslije": 58.2,
+   "sidra": [
+    "2.4 mlrd eur",
+    "3.1 posto",
+    "3.1 posto bdp"
+   ]
+  },
+  {
+   "tema": "ekonomija inflacija",
+   "prije": 19.3,
+   "poslije": 48.5,
+   "sidra": [
+    "3.75 posto"
+   ]
+  },
+  {
+   "tema": "ekonomija inflacija",
+   "prije": 48.5,
+   "poslije": 55.4,
+   "sidra": [
+    "5.8 posto"
+   ]
+  },
+  {
+   "tema": "ekonomija inflacija",
+   "prije": 12.2,
+   "poslije": 45.3,
+   "sidra": [
+    "120 eur",
+    "1340 eur"
+   ]
+  },
+  {
+   "tema": "ekonomija inflacija",
+   "prije": 25.9,
+   "poslije": 65.2,
+   "sidra": [
+    "24 mlrd eur",
+    "38 mlrd eur"
+   ]
+  },
+  {
+   "tema": "ekonomija inflacija",
+   "prije": 23.2,
+   "poslije": 44.5,
+   "sidra": [
+    "46 mlrd eur",
+    "58 posto",
+    "58 posto bdp"
+   ]
+  },
+  {
+   "tema": "ekonomija inflacija",
+   "prije": 16.5,
+   "poslije": 62,
+   "sidra": [
+    "2850 eur",
+    "9 posto"
+   ]
+  },
+  {
+   "tema": "ekonomija inflacija",
+   "prije": 9.2,
+   "poslije": 28.1,
+   "sidra": [
+    "100000 ljudi",
+    "20 posto"
+   ]
+  },
+  {
+   "tema": "ekonomija inflacija",
+   "prije": 17,
+   "poslije": 51.9,
+   "sidra": [
+    "150000 eur",
+    "25 godina",
+    "820 eur"
+   ]
+  },
+  {
+   "tema": "ekonomija inflacija",
+   "prije": 41.4,
+   "poslije": 61.6,
+   "sidra": [
+    "1.8 posto",
+    "3.5 posto"
+   ]
+  },
+  {
+   "tema": "ekonomija inflacija",
+   "prije": 49.8,
+   "poslije": 66.8,
+   "sidra": [
+    "42 posto",
+    "560 eur"
+   ]
+  },
+  {
+   "tema": "tehnika energija",
+   "prije": 5,
+   "poslije": 38.3,
+   "sidra": [
+    "50 mw",
+    "70 gwh"
+   ]
+  },
+  {
+   "tema": "tehnika energija",
+   "prije": 20.9,
+   "poslije": 48.6,
+   "sidra": [
+    "110 kw",
+    "4500 okretaj"
+   ]
+  },
+  {
+   "tema": "tehnika energija",
+   "prije": 27.9,
+   "poslije": 48.3,
+   "sidra": [
+    "160 km",
+    "160 km/h"
+   ]
+  },
+  {
+   "tema": "tehnika energija",
+   "prije": 18,
+   "poslije": 49.8,
+   "sidra": [
+    "150 kw",
+    "30 minuta",
+    "60 kwh"
+   ]
+  },
+  {
+   "tema": "tehnika energija",
+   "prije": 41.8,
+   "poslije": 62,
+   "sidra": [
+    "18000 t",
+    "2400 m"
+   ]
+  },
+  {
+   "tema": "tehnika energija",
+   "prije": 16,
+   "poslije": 45.7,
+   "sidra": [
+    "3.2 ghz",
+    "65 w"
+   ]
+  },
+  {
+   "tema": "tehnika energija",
+   "prije": 19.4,
+   "poslije": 51.4,
+   "sidra": [
+    "16 a",
+    "230 v"
+   ]
+  },
+  {
+   "tema": "tehnika energija",
+   "prije": 42.9,
+   "poslije": 78,
+   "sidra": [
+    "120 m",
+    "60 m"
+   ]
+  },
+  {
+   "tema": "tehnika energija",
+   "prije": 18.7,
+   "poslije": 48.6,
+   "sidra": [
+    "100 km",
+    "90 km",
+    "90 km/h"
+   ]
+  },
+  {
+   "tema": "tehnika energija",
+   "prije": 29.3,
+   "poslije": 65.6,
+   "sidra": [
+    "500 l",
+    "60 c"
+   ]
+  },
+  {
+   "tema": "tehnika energija",
+   "prije": 17.9,
+   "poslije": 43.6,
+   "sidra": [
+    "8500 m2",
+    "90 kwh"
+   ]
+  },
+  {
+   "tema": "tehnika energija",
+   "prije": 11.6,
+   "poslije": 41.2,
+   "sidra": [
+    "40 km"
+   ]
+  },
+  {
+   "tema": "medicina hipertenzija",
+   "prije": 32.1,
+   "poslije": 49.3,
+   "sidra": [
+    "tlak 140/90"
+   ]
+  },
+  {
+   "tema": "medicina hipertenzija",
+   "prije": 32.5,
+   "poslije": 53.7,
+   "sidra": [
+    "7.0 mmol/l"
+   ]
+  },
+  {
+   "tema": "medicina hipertenzija",
+   "prije": 14.7,
+   "poslije": 51.1,
+   "sidra": [
+    "10 mg",
+    "5 mg"
+   ]
+  },
+  {
+   "tema": "medicina hipertenzija",
+   "prije": 11.6,
+   "poslije": 47.8,
+   "sidra": [
+    "1240 pacijent",
+    "62 godina"
+   ]
+  },
+  {
+   "tema": "medicina hipertenzija",
+   "prije": 24.9,
+   "poslije": 47,
+   "sidra": [
+    "37 posto"
+   ]
+  },
+  {
+   "tema": "medicina hipertenzija",
+   "prije": 23.2,
+   "poslije": 53.7,
+   "sidra": [
+    "18 posto"
+   ]
+  },
+  {
+   "tema": "medicina hipertenzija",
+   "prije": 5.8,
+   "poslije": 34.8,
+   "sidra": [
+    "20 posto"
+   ]
+  },
+  {
+   "tema": "medicina hipertenzija",
+   "prije": 15.7,
+   "poslije": 52.6,
+   "sidra": [
+    "6 mjesec"
+   ]
+  },
+  {
+   "tema": "medicina hipertenzija",
+   "prije": 14.7,
+   "poslije": 29.7,
+   "sidra": [
+    "24 posto"
+   ]
+  },
+  {
+   "tema": "medicina hipertenzija",
+   "prije": 26.6,
+   "poslije": 61.8,
+   "sidra": [
+    "4 mmhg"
+   ]
+  },
+  {
+   "tema": "medicina hipertenzija",
+   "prije": 19.8,
+   "poslije": 47.4,
+   "sidra": [
+    "30 kg"
+   ]
+  },
+  {
+   "tema": "medicina hipertenzija",
+   "prije": 28,
+   "poslije": 24.8,
+   "sidra": []
+  },
+  {
+   "tema": "statistika ankete",
+   "prije": 36,
+   "poslije": 56.8,
+   "sidra": [
+    "r=0.62"
+   ]
+  },
+  {
+   "tema": "statistika ankete",
+   "prije": 24.9,
+   "poslije": 42,
+   "sidra": [
+    "71 posto",
+    "860 ispitanik"
+   ]
+  },
+  {
+   "tema": "statistika ankete",
+   "prije": 36,
+   "poslije": 49.5,
+   "sidra": []
+  },
+  {
+   "tema": "statistika ankete",
+   "prije": 31.4,
+   "poslije": 40.4,
+   "sidra": [
+    "znacajnost 5 posto"
+   ]
+  },
+  {
+   "tema": "statistika ankete",
+   "prije": 46.6,
+   "poslije": 63.9,
+   "sidra": [
+    "95 posto",
+    "95 posto ci"
+   ]
+  },
+  {
+   "tema": "statistika ankete",
+   "prije": 22,
+   "poslije": 44.5,
+   "sidra": [
+    "44 posto"
+   ]
+  },
+  {
+   "tema": "statistika ankete",
+   "prije": 22,
+   "poslije": 65.5,
+   "sidra": [
+    "12 sat",
+    "19 sat"
+   ]
+  },
+  {
+   "tema": "statistika ankete",
+   "prije": 51.8,
+   "poslije": 67.8,
+   "sidra": [
+    "d=0.8"
+   ]
+  },
+  {
+   "tema": "statistika ankete",
+   "prije": 0,
+   "poslije": 33.1,
+   "sidra": [
+    "1500 ispitanik"
+   ]
+  },
+  {
+   "tema": "statistika ankete",
+   "prije": 18.3,
+   "poslije": 41.3,
+   "sidra": [
+    "1180 eur"
+   ]
+  },
+  {
+   "tema": "statistika ankete",
+   "prije": 29.9,
+   "poslije": 26.4,
+   "sidra": []
+  },
+  {
+   "tema": "statistika ankete",
+   "prije": 34.3,
+   "poslije": 67.3,
+   "sidra": [
+    "15 posto"
+   ]
+  }
+ ],
+ "fpPrije": {
+  "n": 12768,
+  "prosjek": 1.4,
+  "max": 46.8,
+  "iznad40": 2
+ },
+ "fpPoslije": {
+  "n": 12768,
+  "prosjek": 1.4,
+  "max": 42.5,
+  "iznad40": 4
+ }
+}

@@ -1,0 +1,30 @@
+[
+ {
+  "model": "Xenova/paraphrase-multilingual-MiniLM-L12-v2",
+  "ucitavanjeMs": 3177,
+  "jednaPoJedna100Ms": 2911,
+  "batch8Ms": 8113,
+  "batch16Ms": 11980,
+  "batch32Ms": 11335,
+  "batch64Ms": 11068,
+  "predmemorijaPrvaMs": 6916,
+  "predmemorijaDrugaMs": 3,
+  "predmemorijaPolaNovaMs": 4071,
+  "pogodaka": 600,
+  "promasaja": 600
+ },
+ {
+  "model": "Xenova/paraphrase-multilingual-mpnet-base-v2",
+  "ucitavanjeMs": 2976,
+  "jednaPoJedna100Ms": 7737,
+  "batch8Ms": 24599,
+  "batch16Ms": 20717,
+  "batch32Ms": 28832,
+  "batch64Ms": 26566,
+  "predmemorijaPrvaMs": 20827,
+  "predmemorijaDrugaMs": 2,
+  "predmemorijaPolaNovaMs": 10467,
+  "pogodaka": 600,
+  "promasaja": 600
+ }
+]

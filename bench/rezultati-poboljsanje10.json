@@ -1,0 +1,88 @@
+{
+ "pravniRedovi": [
+  {
+   "tema": "ugovori i potrosaci",
+   "stil": "hr-en-hr",
+   "prije": 55,
+   "poslije": 77.7,
+   "ponavljanje": 0
+  },
+  {
+   "tema": "ugovori i potrosaci",
+   "stil": "hr-en-hr",
+   "prije": 0,
+   "poslije": 0,
+   "ponavljanje": 0
+  },
+  {
+   "tema": "ugovori i potrosaci",
+   "stil": "hr-de-hr",
+   "prije": 37.3,
+   "poslije": 91.5,
+   "ponavljanje": 0
+  },
+  {
+   "tema": "ugovori i potrosaci",
+   "stil": "hr-de-hr",
+   "prije": 0,
+   "poslije": 0,
+   "ponavljanje": 0
+  },
+  {
+   "tema": "ugovori i potrosaci",
+   "stil": "hr-fr-hr",
+   "prije": 0,
+   "poslije": 0,
+   "ponavljanje": 1
+  },
+  {
+   "tema": "ugovori i potrosaci",
+   "stil": "hr-fr-hr",
+   "prije": 39.4,
+   "poslije": 58.2,
+   "ponavljanje": 0
+  },
+  {
+   "tema": "ugovori i potrosaci",
+   "stil": "hr-fr-hr",
+   "prije": 33.9,
+   "poslije": 93.8,
+   "ponavljanje": 0
+  },
+  {
+   "tema": "ugovori i potrosaci",
+   "stil": "hr-en-de-hr",
+   "prije": 0,
+   "poslije": 0,
+   "ponavljanje": 1
+  },
+  {
+   "tema": "ugovori i potrosaci",
+   "stil": "hr-en-de-hr",
+   "prije": 0,
+   "poslije": 0,
+   "ponavljanje": 1
+  },
+  {
+   "tema": "ugovori i potrosaci",
+   "stil": "hr-en-de-hr",
+   "prije": 0,
+   "poslije": 0,
+   "ponavljanje": 1
+  }
+ ],
+ "fpPrije": {
+  "n": 790,
+  "prosjek": 0.7,
+  "max": 16.5,
+  "iznad40": 0,
+  "iznad50": 0
+ },
+ "fpPoslije": {
+  "n": 790,
+  "prosjek": 1,
+  "max": 22.3,
+  "iznad40": 0,
+  "iznad50": 0
+ }
+}

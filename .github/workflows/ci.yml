@@ -1,0 +1,33 @@
+# Testovi na svakom PR-u i na mainu. Ovisnosti se instaliraju bez skripti; jezicni model se u testovima ne koristi.
+# Mjerenje na zakljucanom skupu ne ide ovdje: skup nije u ovom repozitoriju.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - run: sudo apt-get update && sudo apt-get install -y "postgresql-$(ls /usr/lib/postgresql | sort -n | tail -1)-pgvector"
+      # Privremeni Postgres koji je vec na slici; baza se brise nakon testa.
+      - run: npm run test:baza

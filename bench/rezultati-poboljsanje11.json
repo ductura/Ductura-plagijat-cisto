@@ -1,0 +1,205 @@
+{
+ "redovi": [
+  {
+   "tema": "medicina hipertenzija",
+   "prije": 32.1,
+   "poslije": 49.3,
+   "sidra": [
+    "tlak 140/90"
+   ]
+  },
+  {
+   "tema": "medicina hipertenzija",
+   "prije": 32.5,
+   "poslije": 53.7,
+   "sidra": [
+    "0 mmol/l",
+    "7.0 mmol/l"
+   ]
+  },
+  {
+   "tema": "medicina hipertenzija",
+   "prije": 14.7,
+   "poslije": 51.1,
+   "sidra": [
+    "10 mg",
+    "5 mg"
+   ]
+  },
+  {
+   "tema": "medicina hipertenzija",
+   "prije": 11.6,
+   "poslije": 20.3,
+   "sidra": [
+    "1240 pacijent"
+   ]
+  },
+  {
+   "tema": "medicina hipertenzija",
+   "prije": 24.9,
+   "poslije": 47,
+   "sidra": [
+    "37 posto"
+   ]
+  },
+  {
+   "tema": "medicina hipertenzija",
+   "prije": 23.2,
+   "poslije": 53.7,
+   "sidra": [
+    "18 posto"
+   ]
+  },
+  {
+   "tema": "medicina hipertenzija",
+   "prije": 5.8,
+   "poslije": 9.8,
+   "sidra": []
+  },
+  {
+   "tema": "medicina hipertenzija",
+   "prije": 15.7,
+   "poslije": 52.6,
+   "sidra": [
+    "6 mjesec"
+   ]
+  },
+  {
+   "tema": "medicina hipertenzija",
+   "prije": 14.7,
+   "poslije": 29.7,
+   "sidra": [
+    "24 posto"
+   ]
+  },
+  {
+   "tema": "medicina hipertenzija",
+   "prije": 26.6,
+   "poslije": 61.8,
+   "sidra": [
+    "4 mmhg"
+   ]
+  },
+  {
+   "tema": "medicina hipertenzija",
+   "prije": 19.8,
+   "poslije": 47.4,
+   "sidra": [
+    "30 kg"
+   ]
+  },
+  {
+   "tema": "medicina hipertenzija",
+   "prije": 28,
+   "poslije": 24.8,
+   "sidra": []
+  },
+  {
+   "tema": "statistika ankete",
+   "prije": 36,
+   "poslije": 56.8,
+   "sidra": [
+    "r=0.62"
+   ]
+  },
+  {
+   "tema": "statistika ankete",
+   "prije": 24.9,
+   "poslije": 42,
+   "sidra": [
+    "71 posto",
+    "860 ispitanik"
+   ]
+  },
+  {
+   "tema": "statistika ankete",
+   "prije": 36,
+   "poslije": 49.5,
+   "sidra": []
+  },
+  {
+   "tema": "statistika ankete",
+   "prije": 31.4,
+   "poslije": 40.4,
+   "sidra": [
+    "znacajnost 5 posto"
+   ]
+  },
+  {
+   "tema": "statistika ankete",
+   "prije": 46.6,
+   "poslije": 63.9,
+   "sidra": [
+    "95 posto",
+    "95 posto ci"
+   ]
+  },
+  {
+   "tema": "statistika ankete",
+   "prije": 22,
+   "poslije": 44.5,
+   "sidra": [
+    "44 posto"
+   ]
+  },
+  {
+   "tema": "statistika ankete",
+   "prije": 22,
+   "poslije": 63.7,
+   "sidra": [
+    "12 sat",
+    "19 sat"
+   ]
+  },
+  {
+   "tema": "statistika ankete",
+   "prije": 51.8,
+   "poslije": 67.8,
+   "sidra": [
+    "d=0.8"
+   ]
+  },
+  {
+   "tema": "statistika ankete",
+   "prije": 0,
+   "poslije": 24.8,
+   "sidra": [
+    "1500 ispitanik"
+   ]
+  },
+  {
+   "tema": "statistika ankete",
+   "prije": 18.3,
+   "poslije": 32.9,
+   "sidra": [
+    "1180 eur"
+   ]
+  },
+  {
+   "tema": "statistika ankete",
+   "prije": 29.9,
+   "poslije": 26.4,
+   "sidra": []
+  },
+  {
+   "tema": "statistika ankete",
+   "prije": 34.3,
+   "poslije": 67.3,
+   "sidra": [
+    "15 posto"
+   ]
+  }
+ ],
+ "fpPrije": {
+  "n": 768,
+  "prosjek": 1.4,
+  "max": 16.9,
+  "iznad40": 0
+ },
+ "fpPoslije": {
+  "n": 768,
+  "prosjek": 1.5,
+  "max": 14.1,
+  "iznad40": 0
+ }
+}

@@ -1,0 +1,19 @@
+{
+ "tema": 25,
+ "recenica": 800,
+ "izvora": 300,
+ "sidraBezPredmemorije": {
+  "ms": 109.4,
+  "zbroj": 2155
+ },
+ "slicnostBezPredmemorije": {
+  "ms": 156.7,
+  "zbroj": 17058
+ },
+ "parovaBezPredmemorije": 400,
+ "slicnostSPredmemorijom": {
+  "ms": 320.3,
+  "zbroj": 342731
+ },
+ "parovaSPredmemorijom": 240000
+}

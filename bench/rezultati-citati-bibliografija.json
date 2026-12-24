@@ -1,0 +1,423 @@
+{
+  "sazetak": {
+    "datum": "2026-12-16",
+    "ispravniRadovi": 12,
+    "lazniNalaziNaIspravnima": 0,
+    "radoviSGreskama": 19,
+    "ocekivaniNalazi": 34,
+    "uhvaceniNalazi": 34,
+    "udioUhvacenih": 1,
+    "visakNalaza": 0
+  },
+  "ispravni": [
+    {
+      "naziv": "autor-godina apa",
+      "nalazi": [],
+      "razine": [],
+      "sazetak": {
+        "citatiUTekstu": 3,
+        "pojaveCitata": 3,
+        "stavkeBibliografije": 3,
+        "navodi": 0,
+        "rijeciTijela": 30,
+        "rijeciDoslovnihNavoda": 0,
+        "udioDoslovnog": 0
+      }
+    },
+    {
+      "naziv": "brojcani vancouver",
+      "nalazi": [],
+      "razine": [],
+      "sazetak": {
+        "citatiUTekstu": 3,
+        "pojaveCitata": 5,
+        "stavkeBibliografije": 3,
+        "navodi": 0,
+        "rijeciTijela": 25,
+        "rijeciDoslovnihNavoda": 0,
+        "udioDoslovnog": 0
+      }
+    },
+    {
+      "naziv": "blok citat s izvorom i kratki pojmovi",
+      "nalazi": [],
+      "razine": [],
+      "sazetak": {
+        "citatiUTekstu": 1,
+        "pojaveCitata": 1,
+        "stavkeBibliografije": 1,
+        "navodi": 2,
+        "rijeciTijela": 47,
+        "rijeciDoslovnihNavoda": 21,
+        "udioDoslovnog": 0.447
+      }
+    },
+    {
+      "naziv": "organizacija i mrezni izvor",
+      "nalazi": [],
+      "razine": [],
+      "sazetak": {
+        "citatiUTekstu": 2,
+        "pojaveCitata": 2,
+        "stavkeBibliografije": 2,
+        "navodi": 0,
+        "rijeciTijela": 19,
+        "rijeciDoslovnihNavoda": 0,
+        "udioDoslovnog": 0
+      }
+    },
+    {
+      "naziv": "isti autor dvije godine i slova",
+      "nalazi": [],
+      "razine": [],
+      "sazetak": {
+        "citatiUTekstu": 3,
+        "pojaveCitata": 3,
+        "stavkeBibliografije": 3,
+        "navodi": 0,
+        "rijeciTijela": 22,
+        "rijeciDoslovnihNavoda": 0,
+        "udioDoslovnog": 0
+      }
+    },
+    {
+      "naziv": "prezime bez dijakritike u citatu",
+      "nalazi": [],
+      "razine": [],
+      "sazetak": {
+        "citatiUTekstu": 2,
+        "pojaveCitata": 2,
+        "stavkeBibliografije": 2,
+        "navodi": 0,
+        "rijeciTijela": 19,
+        "rijeciDoslovnihNavoda": 0,
+        "udioDoslovnog": 0
+      }
+    },
+    {
+      "naziv": "pravni izvor",
+      "nalazi": [],
+      "razine": [],
+      "sazetak": {
+        "citatiUTekstu": 2,
+        "pojaveCitata": 2,
+        "stavkeBibliografije": 2,
+        "navodi": 0,
+        "rijeciTijela": 21,
+        "rijeciDoslovnihNavoda": 0,
+        "udioDoslovnog": 0
+      }
+    },
+    {
+      "naziv": "doi i katalog koji se podudara",
+      "nalazi": [],
+      "razine": [],
+      "sazetak": {
+        "citatiUTekstu": 2,
+        "pojaveCitata": 2,
+        "stavkeBibliografije": 2,
+        "navodi": 0,
+        "rijeciTijela": 19,
+        "rijeciDoslovnihNavoda": 0,
+        "udioDoslovnog": 0
+      }
+    },
+    {
+      "naziv": "parafraza dostavljenog izvora",
+      "nalazi": [],
+      "razine": [],
+      "sazetak": {
+        "citatiUTekstu": 1,
+        "pojaveCitata": 1,
+        "stavkeBibliografije": 1,
+        "navodi": 0,
+        "rijeciTijela": 40,
+        "rijeciDoslovnihNavoda": 0,
+        "udioDoslovnog": 0
+      }
+    },
+    {
+      "naziv": "engleski izvori",
+      "nalazi": [],
+      "razine": [],
+      "sazetak": {
+        "citatiUTekstu": 3,
+        "pojaveCitata": 3,
+        "stavkeBibliografije": 3,
+        "navodi": 0,
+        "rijeciTijela": 30,
+        "rijeciDoslovnihNavoda": 0,
+        "udioDoslovnog": 0
+      }
+    },
+    {
+      "naziv": "prazni retci i prelomljena stavka",
+      "nalazi": [],
+      "razine": [],
+      "sazetak": {
+        "citatiUTekstu": 2,
+        "pojaveCitata": 2,
+        "stavkeBibliografije": 2,
+        "navodi": 0,
+        "rijeciTijela": 21,
+        "rijeciDoslovnihNavoda": 0,
+        "udioDoslovnog": 0
+      }
+    },
+    {
+      "naziv": "vise citata u zagradi i stranica",
+      "nalazi": [],
+      "razine": [],
+      "sazetak": {
+        "citatiUTekstu": 3,
+        "pojaveCitata": 4,
+        "stavkeBibliografije": 3,
+        "navodi": 0,
+        "rijeciTijela": 22,
+        "rijeciDoslovnihNavoda": 0,
+        "udioDoslovnog": 0
+      }
+    }
+  ],
+  "sGreskama": [
+    {
+      "naziv": "citat bez stavke",
+      "ocekivano": [
+        "citat-bez-stavke"
+      ],
+      "nadjeno": [
+        "citat-bez-stavke"
+      ],
+      "uhvaceno": 1,
+      "visak": 0
+    },
+    {
+      "naziv": "popis uglavnom necitiran",
+      "ocekivano": [
+        "stavka-bez-citata",
+        "stavka-bez-citata",
+        "stavka-bez-citata",
+        "stavka-bez-citata",
+        "bibliografija-ne-odgovara-citatima"
+      ],
+      "nadjeno": [
+        "bibliografija-ne-odgovara-citatima",
+        "stavka-bez-citata",
+        "stavka-bez-citata",
+        "stavka-bez-citata",
+        "stavka-bez-citata"
+      ],
+      "uhvaceno": 5,
+      "visak": 0
+    },
+    {
+      "naziv": "nema popisa literature",
+      "ocekivano": [
+        "nema-bibliografije"
+      ],
+      "nadjeno": [
+        "nema-bibliografije"
+      ],
+      "uhvaceno": 1,
+      "visak": 0
+    },
+    {
+      "naziv": "godina citata i stavke",
+      "ocekivano": [
+        "godina-ne-podudara"
+      ],
+      "nadjeno": [
+        "godina-ne-podudara"
+      ],
+      "uhvaceno": 1,
+      "visak": 0
+    },
+    {
+      "naziv": "prezime s pogreskom",
+      "ocekivano": [
+        "autor-ne-podudara"
+      ],
+      "nadjeno": [
+        "autor-ne-podudara"
+      ],
+      "uhvaceno": 1,
+      "visak": 0
+    },
+    {
+      "naziv": "dvosmislen citat",
+      "ocekivano": [
+        "dvosmislen-citat"
+      ],
+      "nadjeno": [
+        "dvosmislen-citat"
+      ],
+      "uhvaceno": 1,
+      "visak": 0
+    },
+    {
+      "naziv": "brojcani citat izvan popisa",
+      "ocekivano": [
+        "citat-bez-stavke"
+      ],
+      "nadjeno": [
+        "citat-bez-stavke"
+      ],
+      "uhvaceno": 1,
+      "visak": 0
+    },
+    {
+      "naziv": "dug navod bez izvora",
+      "ocekivano": [
+        "navod-bez-izvora"
+      ],
+      "nadjeno": [
+        "navod-bez-izvora"
+      ],
+      "uhvaceno": 1,
+      "visak": 0
+    },
+    {
+      "naziv": "blok citat bez izvora",
+      "ocekivano": [
+        "navod-bez-izvora"
+      ],
+      "nadjeno": [
+        "navod-bez-izvora"
+      ],
+      "uhvaceno": 1,
+      "visak": 0
+    },
+    {
+      "naziv": "doslovno s citatom bez navodnika",
+      "ocekivano": [
+        "doslovan-odlomak-bez-navodnika"
+      ],
+      "nadjeno": [
+        "doslovan-odlomak-bez-navodnika"
+      ],
+      "uhvaceno": 1,
+      "visak": 0
+    },
+    {
+      "naziv": "doslovno bez izvora",
+      "ocekivano": [
+        "doslovan-odlomak-bez-izvora"
+      ],
+      "nadjeno": [
+        "doslovan-odlomak-bez-izvora"
+      ],
+      "uhvaceno": 1,
+      "visak": 0
+    },
+    {
+      "naziv": "izmisljen izvor u katalogu",
+      "ocekivano": [
+        "izvor-nije-pronadjen-u-katalogu"
+      ],
+      "nadjeno": [
+        "izvor-nije-pronadjen-u-katalogu"
+      ],
+      "uhvaceno": 1,
+      "visak": 0
+    },
+    {
+      "naziv": "naslov autor godina prema katalogu",
+      "ocekivano": [
+        "naslov-ne-podudara",
+        "autor-ne-podudara",
+        "godina-ne-podudara"
+      ],
+      "nadjeno": [
+        "autor-ne-podudara",
+        "godina-ne-podudara",
+        "naslov-ne-podudara"
+      ],
+      "uhvaceno": 3,
+      "visak": 0
+    },
+    {
+      "naziv": "doi loseg oblika",
+      "ocekivano": [
+        "doi-los-oblik",
+        "doi-los-oblik"
+      ],
+      "nadjeno": [
+        "doi-los-oblik",
+        "doi-los-oblik"
+      ],
+      "uhvaceno": 2,
+      "visak": 0
+    },
+    {
+      "naziv": "previse doslovnog citiranja",
+      "ocekivano": [
+        "previse-doslovnog-citiranja"
+      ],
+      "nadjeno": [
+        "previse-doslovnog-citiranja"
+      ],
+      "uhvaceno": 1,
+      "visak": 0
+    },
+    {
+      "naziv": "predug citat",
+      "ocekivano": [
+        "predug-citat",
+        "previse-doslovnog-citiranja"
+      ],
+      "nadjeno": [
+        "predug-citat",
+        "previse-doslovnog-citiranja"
+      ],
+      "uhvaceno": 2,
+      "visak": 0
+    },
+    {
+      "naziv": "dvostruka nepotpuna i buduca stavka",
+      "ocekivano": [
+        "dvostruka-stavka",
+        "nepotpuna-stavka",
+        "godina-u-buducnosti",
+        "stavka-bez-citata"
+      ],
+      "nadjeno": [
+        "dvostruka-stavka",
+        "godina-u-buducnosti",
+        "nepotpuna-stavka",
+        "stavka-bez-citata"
+      ],
+      "uhvaceno": 4,
+      "visak": 0
+    },
+    {
+      "naziv": "drugi autor i suradnici ne odgovaraju",
+      "ocekivano": [
+        "autor-ne-podudara",
+        "autor-ne-podudara"
+      ],
+      "nadjeno": [
+        "autor-ne-podudara",
+        "autor-ne-podudara"
+      ],
+      "uhvaceno": 2,
+      "visak": 0
+    },
+    {
+      "naziv": "citati uglavnom bez stavki",
+      "ocekivano": [
+        "citat-bez-stavke",
+        "citat-bez-stavke",
+        "citat-bez-stavke",
+        "bibliografija-ne-odgovara-citatima"
+      ],
+      "nadjeno": [
+        "citat-bez-stavke",
+        "citat-bez-stavke",
+        "citat-bez-stavke",
+        "bibliografija-ne-odgovara-citatima"
+      ],
+      "uhvaceno": 4,
+      "visak": 0
+    }
+  ]
+}

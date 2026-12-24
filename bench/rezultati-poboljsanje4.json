@@ -1,0 +1,206 @@
+{
+ "parova": 350,
+ "modeli": [
+  {
+   "model": "Xenova/paraphrase-multilingual-MiniLM-L12-v2",
+   "dim": 384,
+   "ucitavanjeMs": 2476,
+   "mjerenjeMs": 20054,
+   "recenica": 676,
+   "msPoRecenici": 29.7,
+   "kalibracijaN": 172,
+   "provjeraN": 178,
+   "fiksniParametri": {
+    "prag": 39,
+    "provjera": {
+     "tocnost": 0.961,
+     "f1": 0.961,
+     "fp": 5,
+     "fn": 2
+    }
+   },
+   "kalibrirano": {
+    "low": 0.3,
+    "high": 0.8,
+    "w": 0.8,
+    "k": 55,
+    "prag": 59,
+    "f1": 0.9717514124293786,
+    "f1Kalibracija": 0.972,
+    "provjera": {
+     "tocnost": 0.994,
+     "preciznost": 1,
+     "odaziv": 0.989,
+     "f1": 0.994,
+     "fp": 0,
+     "fn": 1
+    }
+   },
+   "poVrsti": {
+    "parafraza": {
+     "nProvjera": 42,
+     "kosinus": 0.885,
+     "hibrid": 89.8,
+     "tocnoGlobalniPrag": "42/42",
+     "pragPoVrsti": 70,
+     "tocnostSPragomVrsti": 1
+    },
+    "prijevod": {
+     "nProvjera": 47,
+     "kosinus": 0.874,
+     "hibrid": 78.8,
+     "tocnoGlobalniPrag": "46/47",
+     "pragPoVrsti": 59,
+     "tocnostSPragomVrsti": 0.993
+    },
+    "suprotna tvrdnja": {
+     "nProvjera": 37,
+     "kosinus": 0.704,
+     "hibrid": 34,
+     "tocnoGlobalniPrag": "37/37",
+     "pragPoVrsti": null,
+     "tocnostSPragomVrsti": null
+    },
+    "nepovezano": {
+     "nProvjera": 42,
+     "kosinus": 0.189,
+     "hibrid": 1.8,
+     "tocnoGlobalniPrag": "42/42",
+     "pragPoVrsti": null,
+     "tocnostSPragomVrsti": null
+    },
+    "teški negativ": {
+     "nProvjera": 10,
+     "kosinus": 0.394,
+     "hibrid": 16.1,
+     "tocnoGlobalniPrag": "10/10",
+     "pragPoVrsti": null,
+     "tocnostSPragomVrsti": null
+    }
+   },
+   "pogreske": [
+    "FN prijevod gradski vrtovi: prijevod en-hr h=52 kos=0.625"
+   ]
+  },
+  {
+   "model": "Xenova/paraphrase-multilingual-mpnet-base-v2",
+   "dim": 768,
+   "ucitavanjeMs": 4067,
+   "mjerenjeMs": 40488,
+   "recenica": 676,
+   "msPoRecenici": 59.9,
+   "kalibracijaN": 172,
+   "provjeraN": 178,
+   "fiksniParametri": {
+    "prag": 34,
+    "provjera": {
+     "tocnost": 0.966,
+     "f1": 0.967,
+     "fp": 5,
+     "fn": 1
+    }
+   },
+   "kalibrirano": {
+    "low": 0.3,
+    "high": 0.8,
+    "w": 0.8,
+    "k": 65,
+    "prag": 61,
+    "f1": 0.9772727272727273,
+    "f1Kalibracija": 0.977,
+    "provjera": {
+     "tocnost": 1,
+     "preciznost": 1,
+     "odaziv": 1,
+     "f1": 1,
+     "fp": 0,
+     "fn": 0
+    }
+   },
+   "poVrsti": {
+    "parafraza": {
+     "nProvjera": 42,
+     "kosinus": 0.908,
+     "hibrid": 90,
+     "tocnoGlobalniPrag": "42/42",
+     "pragPoVrsti": 73,
+     "tocnostSPragomVrsti": 1
+    },
+    "prijevod": {
+     "nProvjera": 47,
+     "kosinus": 0.918,
+     "hibrid": 79.5,
+     "tocnoGlobalniPrag": "47/47",
+     "pragPoVrsti": 61,
+     "tocnostSPragomVrsti": 1
+    },
+    "suprotna tvrdnja": {
+     "nProvjera": 37,
+     "kosinus": 0.629,
+     "hibrid": 21.8,
+     "tocnoGlobalniPrag": "37/37",
+     "pragPoVrsti": null,
+     "tocnostSPragomVrsti": null
+    },
+    "nepovezano": {
+     "nProvjera": 42,
+     "kosinus": 0.217,
+     "hibrid": 3.4,
+     "tocnoGlobalniPrag": "42/42",
+     "pragPoVrsti": null,
+     "tocnostSPragomVrsti": null
+    },
+    "teški negativ": {
+     "nProvjera": 10,
+     "kosinus": 0.394,
+     "hibrid": 17.1,
+     "tocnoGlobalniPrag": "10/10",
+     "pragPoVrsti": null,
+     "tocnostSPragomVrsti": null
+    }
+   },
+   "pogreske": []
+  }
+ ],
+ "ansambl": {
+  "low": 0.3,
+  "high": 0.85,
+  "w": 0.8,
+  "k": 65,
+  "prag": 55,
+  "f1": 0.9885057471264368,
+  "f1Kalibracija": 0.989,
+  "provjera": {
+   "tocnost": 0.994,
+   "preciznost": 1,
+   "odaziv": 0.989,
+   "f1": 0.994,
+   "fp": 0,
+   "fn": 1
+  }
+ },
+ "kazna_minilm": {
+  "lazneJake": "0/175",
+  "lazneBiloKakve": "0/175",
+  "suprotneUhvacene": "60/75",
+  "prosjecnaJakostPozitivni": 0.004,
+  "prosjecnaJakostSuprotne": 0.734,
+  "primjeriLaznih": []
+ },
+ "kazna_mpnet": {
+  "lazneJake": "0/175",
+  "lazneBiloKakve": "0/175",
+  "suprotneUhvacene": "59/75",
+  "prosjecnaJakostPozitivni": 0.004,
+  "prosjecnaJakostSuprotne": 0.695,
+  "primjeriLaznih": []
+ },
+ "kazna_ansambl": {
+  "lazneJake": "0/175",
+  "lazneBiloKakve": "0/175",
+  "suprotneUhvacene": "61/75",
+  "prosjecnaJakostPozitivni": 0.004,
+  "prosjecnaJakostSuprotne": 0.74,
+  "primjeriLaznih": []
+ }
+}

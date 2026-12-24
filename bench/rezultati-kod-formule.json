@@ -1,0 +1,361 @@
+{
+  "datum": "2026-12-17",
+  "posteniIstogZadatka": {
+    "parova": 8,
+    "visoka": 0,
+    "srednja": 0,
+    "niska": 8,
+    "najvecaOcjena": 0.332,
+    "bezKohorte": {
+      "visoka": 0,
+      "srednja": 0,
+      "niska": 8,
+      "najvecaOcjena": 0.368
+    },
+    "poZadatku": [
+      {
+        "zadatak": "ocjena",
+        "razina": "niska",
+        "ocjena": 0.107,
+        "jakiSignali": []
+      },
+      {
+        "zadatak": "statistika",
+        "razina": "niska",
+        "ocjena": 0.321,
+        "jakiSignali": []
+      },
+      {
+        "zadatak": "tekst",
+        "razina": "niska",
+        "ocjena": 0.104,
+        "jakiSignali": []
+      },
+      {
+        "zadatak": "pretraga",
+        "razina": "niska",
+        "ocjena": 0.04,
+        "jakiSignali": []
+      },
+      {
+        "zadatak": "sortiranje",
+        "razina": "niska",
+        "ocjena": 0.266,
+        "jakiSignali": []
+      },
+      {
+        "zadatak": "racun",
+        "razina": "niska",
+        "ocjena": 0.332,
+        "jakiSignali": [
+          "kod-konstante"
+        ]
+      },
+      {
+        "zadatak": "matrica",
+        "razina": "niska",
+        "ocjena": 0.325,
+        "jakiSignali": []
+      },
+      {
+        "zadatak": "fibonacci",
+        "razina": "niska",
+        "ocjena": 0.093,
+        "jakiSignali": []
+      }
+    ]
+  },
+  "razlicitiZadaci": {
+    "parova": 56,
+    "visoka": 0,
+    "srednja": 0,
+    "niska": 56,
+    "najvecaOcjena": 0.183
+  },
+  "prepisaniKod": {
+    "preimenovanje i komentari": {
+      "visoka": 8,
+      "srednja": 0,
+      "niska": 0,
+      "najvecaOcjena": 0.984,
+      "jakiSignali": [
+        [
+          "kod-otisci",
+          "kod-struktura",
+          "kod-konstante"
+        ],
+        [
+          "kod-otisci",
+          "kod-struktura",
+          "kod-konstante"
+        ],
+        [
+          "kod-otisci",
+          "kod-struktura"
+        ],
+        [
+          "kod-otisci",
+          "kod-struktura"
+        ],
+        [
+          "kod-otisci",
+          "kod-struktura"
+        ],
+        [
+          "kod-otisci",
+          "kod-struktura",
+          "kod-konstante"
+        ],
+        [
+          "kod-otisci",
+          "kod-struktura"
+        ],
+        [
+          "kod-otisci",
+          "kod-struktura",
+          "kod-konstante"
+        ]
+      ]
+    },
+    "premjestene funkcije": {
+      "visoka": 8,
+      "srednja": 0,
+      "niska": 0,
+      "najvecaOcjena": 0.984,
+      "jakiSignali": [
+        [
+          "kod-otisci",
+          "kod-struktura",
+          "kod-konstante"
+        ],
+        [
+          "kod-otisci",
+          "kod-struktura",
+          "kod-konstante"
+        ],
+        [
+          "kod-otisci",
+          "kod-struktura"
+        ],
+        [
+          "kod-otisci",
+          "kod-struktura"
+        ],
+        [
+          "kod-otisci",
+          "kod-struktura"
+        ],
+        [
+          "kod-otisci",
+          "kod-struktura",
+          "kod-konstante"
+        ],
+        [
+          "kod-otisci",
+          "kod-struktura"
+        ],
+        [
+          "kod-otisci",
+          "kod-struktura",
+          "kod-konstante"
+        ]
+      ]
+    },
+    "ekvivalentne konstrukcije": {
+      "visoka": 8,
+      "srednja": 0,
+      "niska": 0,
+      "najvecaOcjena": 0.984,
+      "jakiSignali": [
+        [
+          "kod-otisci",
+          "kod-struktura",
+          "kod-konstante"
+        ],
+        [
+          "kod-otisci",
+          "kod-struktura",
+          "kod-konstante"
+        ],
+        [
+          "kod-otisci",
+          "kod-struktura"
+        ],
+        [
+          "kod-otisci",
+          "kod-struktura"
+        ],
+        [
+          "kod-otisci",
+          "kod-struktura"
+        ],
+        [
+          "kod-otisci",
+          "kod-struktura",
+          "kod-konstante"
+        ],
+        [
+          "kod-otisci",
+          "kod-struktura"
+        ],
+        [
+          "kod-otisci",
+          "kod-struktura",
+          "kod-konstante"
+        ]
+      ]
+    },
+    "promijenjene konstante i stringovi": {
+      "visoka": 8,
+      "srednja": 0,
+      "niska": 0,
+      "najvecaOcjena": 0.738,
+      "jakiSignali": [
+        [
+          "kod-otisci",
+          "kod-struktura"
+        ],
+        [
+          "kod-otisci",
+          "kod-struktura"
+        ],
+        [
+          "kod-otisci",
+          "kod-struktura"
+        ],
+        [
+          "kod-otisci",
+          "kod-struktura"
+        ],
+        [
+          "kod-otisci",
+          "kod-struktura"
+        ],
+        [
+          "kod-otisci",
+          "kod-struktura"
+        ],
+        [
+          "kod-otisci",
+          "kod-struktura"
+        ],
+        [
+          "kod-otisci",
+          "kod-struktura"
+        ]
+      ]
+    },
+    "sve zajedno": {
+      "visoka": 8,
+      "srednja": 0,
+      "niska": 0,
+      "najvecaOcjena": 0.738,
+      "jakiSignali": [
+        [
+          "kod-otisci",
+          "kod-struktura"
+        ],
+        [
+          "kod-otisci",
+          "kod-struktura"
+        ],
+        [
+          "kod-otisci",
+          "kod-struktura"
+        ],
+        [
+          "kod-otisci",
+          "kod-struktura"
+        ],
+        [
+          "kod-otisci",
+          "kod-struktura"
+        ],
+        [
+          "kod-otisci",
+          "kod-struktura"
+        ],
+        [
+          "kod-otisci",
+          "kod-struktura"
+        ],
+        [
+          "kod-otisci",
+          "kod-struktura"
+        ]
+      ]
+    }
+  },
+  "djelomicniKod": {
+    "parova": 8,
+    "visoka": 4,
+    "srednja": 3,
+    "niska": 1,
+    "najvecaOcjena": 0.855
+  },
+  "predlozak": {
+    "sPredloskom": {
+      "visoka": 0,
+      "srednja": 0,
+      "niska": 8,
+      "najvecaOcjena": 0.348
+    },
+    "bezPredloska": {
+      "visoka": 0,
+      "srednja": 8,
+      "niska": 0,
+      "najvecaOcjena": 0.655
+    }
+  },
+  "formule": {
+    "postene": {
+      "parova": 6,
+      "visoka": 0,
+      "srednja": 0,
+      "niska": 6,
+      "najvecaOcjena": 0.179
+    },
+    "prepisane": {
+      "parova": 6,
+      "visoka": 6,
+      "srednja": 0,
+      "niska": 0,
+      "najvecaOcjena": 0.907,
+      "jakiSignali": [
+        [
+          "formule-slijed",
+          "formule-struktura"
+        ],
+        [
+          "formule-slijed",
+          "formule-struktura"
+        ],
+        [
+          "formule-slijed",
+          "formule-struktura"
+        ],
+        [
+          "formule-slijed",
+          "formule-struktura"
+        ],
+        [
+          "formule-slijed",
+          "formule-struktura"
+        ],
+        [
+          "formule-slijed",
+          "formule-struktura"
+        ]
+      ]
+    },
+    "djelomicne": {
+      "parova": 6,
+      "visoka": 0,
+      "srednja": 0,
+      "niska": 6,
+      "najvecaOcjena": 0.496
+    },
+    "jednaPoznata": "niska"
+  },
+  "brzinaMsPoUsporedbi": 1.37
+}

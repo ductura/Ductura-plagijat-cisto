@@ -1,0 +1,265 @@
+// Izvjestaj provjere podudarnosti: mjesta i rad lijevo, izvori ili usporedba
+// dvaju odlomaka desno. Student i nastavnik dobivaju isti prikaz; nastavnik
+// jos moze iskljuciti izvor. Ispis uvijek sadrzi sve.
+import { dijeloviTeksta, komadiOdlomka, nalazNa, redoslijed } from "./dijelovi.js";
+import { IZUZETO, KATEGORIJE, mjesto, postotak, RAZLOZI, recenice, rijeci, T, vrijeme, ZNACENJE } from "./tekstovi.js";
+
+/** Element; tekst uvijek ide kao tekst, nikad kao HTML. */
+function el(oznaka, svojstva = {}, ...djeca) {
+  const e = document.createElement(oznaka);
+  for (const [k, v] of Object.entries(svojstva)) {
+    if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (v === true) e.setAttribute(k, "");
+    else if (v !== undefined && v !== null && v !== false) e.setAttribute(k, v);
+  }
+  e.append(...djeca.flat().filter((d) => d !== null && d !== undefined && d !== false));
+  return e;
+}
+/** Skupina gumba od kojih je odabran jedan. */
+function birac(razred, ime, stavke, odaberi) {
+  const gumbi = stavke.map(([k, naziv]) => el("button", { type: "button", "aria-pressed": "false", onclick: () => postavi(k) }, naziv));
+  const postavi = (k) => { stavke.forEach(([x], n) => gumbi[n].setAttribute("aria-pressed", String(x === k))); odaberi(k); };
+  return { e: el("div", { class: `birac ${razred}`, role: "group", "aria-label": ime }, gumbi), postavi };
+}
+const poruka = (naslov, tekst) => el("div", { class: "poruka", role: "status" }, el("h2", {}, naslov), tekst && el("p", {}, tekst));
+
+function opisIzvora(i) {
+  if (i.vrsta === "predani-rad") return [el("h3", {}, i.vlastiti ? T.vlastitiRad : T.drugiRad), el("p", {}, `${i.kolegij}, ${i.akademskaGodina}`)];
+  const naslov = i.poveznica && /^https?:\/\//.test(i.poveznica)
+    ? el("a", { href: i.poveznica, target: "_blank", rel: "noopener noreferrer" }, i.naslov) : i.naslov;
+  return [el("h3", {}, naslov), el("p", {}, [i.autori, i.godina, i.licenca].filter(Boolean).join(", "))];
+}
+const udio = (i) => el("p", { class: "udio" }, i.rijeci > 0 ? `${rijeci(i.rijeci)} u postotku` : "Ne ulazi u postotak");
+
+/** Dok nova provjera traje ili ne uspije, zadnji izracun ostaje, bez polozaja u tekstu. */
+function raniji(r) {
+  return el("section", { class: "poruka" }, el("h2", {}, `${T.raniji}: ${postotak(r.postotak)}`),
+    el("p", {}, `${vrijeme(r.zavrseno)}. ${T.ranijiNapomena}`),
+    el("ul", { class: "iskljuceni" }, r.izvori.filter((i) => !i.iskljucen).map((i) => el("li", {}, opisIzvora(i), udio(i)))));
+}
+
+/**
+ * @param {HTMLElement} korijen
+ * @param {object} x odgovor API-ja
+ * @param {{ iskljuci: (izvor: string, razlog: string) => Promise<void>, vrati: (izvor: string) => Promise<void> } | null} radnje
+ * @param {((izvor: string, stranica: number) => string) | undefined} original adresa izvornika s oznacenim odlomcima
+ */
+export function prikaziIzvjestaj(korijen, x, radnje, original) {
+  korijen.setAttribute("aria-busy", String(x.stanje === "u-redu" || x.stanje === "u-obradi"));
+  const stanje = x.promijenjen ? T.promijenjen : x.stanje === "nije-uspjelo" ? T.nijeUspjelo : x.stanje !== "gotovo" && T.uTijeku;
+  if (stanje) return korijen.replaceChildren(poruka(stanje), ...(x.raniji ? [raniji(x.raniji)] : []));
+  if (!x.izvjestaj) return korijen.replaceChildren(poruka(T.nijeProvjeren, RAZLOZI[x.razlogNecitanja]));
+
+  const r = x.izvjestaj, broj = new Map(x.izvori.filter((i) => !i.iskljucen).map((i, n) => [i.id, n + 1]));
+  const list = el("article", { class: "list", "aria-label": "Tekst rada" });
+  // Slicnosti po znacenju dolaze iza podudaranja: gdje se preklope, prednost ima podudaranje.
+  const poZnacenju = (x.znacenje?.nalazi ?? []).map((z) => ({ ...z, kategorija: "znacenje", jednako: [] }));
+  const nalazi = [...r.podudaranja, ...poZnacenju];
+  const naziv = (k) => (k === "znacenje" ? ZNACENJE : KATEGORIJE[k]).naziv;
+  const kartice = nalazi.map((p, n) => odlomak(p, n));
+  const bez = new Set();
+  let odabran = -1;
+  for (const k of [...Object.keys(KATEGORIJE), "znacenje"]) korijen.classList.remove(`bez-${k}`);
+
+  /** Nalaz ispod iskljucene kategorije dobiva svoju oznaku, pa se tekst slaze ponovno. */
+  function crtaj(iskljucene) {
+    list.replaceChildren();
+    for (const d of dijeloviTeksta(x.tekst, nalazi, iskljucene)) {
+      if (d.podudaranje < 0) { obican(d.pocetak, d.komadi.map((k) => k.tekst).join("")); continue; }
+      const n = d.podudaranje, p = nalazi[n], b = broj.get(p.izvorId);
+      list.append(el("mark", { "data-n": n, "data-kategorija": p.kategorija, role: "button", tabindex: 0,
+        "aria-description": `Izvor ${b}, ${naziv(p.kategorija)}`,
+        onclick: () => odaberi(n, false), onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); odaberi(n, false); } } },
+      el("span", { class: "broj" }, String(b)),
+      d.komadi.map((k) => k.jednako ? el("span", { class: "jednako" }, k.tekst) : k.tekst)));
+    }
+    if (odabran >= 0) dioTeksta(odabran)?.setAttribute("data-odabran", "");
+  }
+
+  /** Tekst bez nalaza; izuzeta mjesta u njemu su siva i vidljiva iz popisa. */
+  function obican(od, tekst) {
+    let i = od;
+    const kraj = od + tekst.length, dio = (a, b) => tekst.slice(a - od, b - od);
+    r.izuzeto.mjesta.forEach((m, n) => {
+      const a = Math.max(i, m.pocetak), b = Math.min(kraj, m.kraj);
+      if (a >= b) return;
+      list.append(dio(i, a), el("span", { class: "izuzeto", "data-izuzeto": n, tabindex: -1 }, dio(a, b)));
+      i = b;
+    });
+    list.append(dio(i, kraj));
+  }
+
+  function izuzeto(vrsta, koliko) {
+    const mjesta = r.izuzeto.mjesta.flatMap((m, n) => (m.vrsta === vrsta ? [[m, n]] : []));
+    return koliko > 0 && el("details", {}, el("summary", {}, `${IZUZETO[vrsta]}: ${rijeci(koliko)}`),
+      el("ul", {}, mjesta.map(([m, n]) => el("li", {}, el("button", { type: "button", class: "odlomak", onclick: () => {
+        const u = list.querySelector(`[data-izuzeto="${n}"]`);
+        // Mjesto unutar podudaranja nema svoj dio teksta, pa vodi na to podudaranje.
+        if (!u) return odaberi(nalazNa(nalazi, m.pocetak, m.kraj, bez), true);
+        pogled.postavi("rad");
+        u.scrollIntoView({ block: "center" });
+        u.focus({ preventScroll: true });
+      } }, x.tekst.slice(m.pocetak, m.kraj))))));
+  }
+
+  function gdje(p) {
+    return [p.kategorija === "znacenje" ? (p.navod ? T.uzNavod : T.bezNavoda) : rijeci(p.rijeci), mjesto(p.mjesta[0]?.mjesto)].filter(Boolean).join(", ");
+  }
+  function odlomak(p, n) {
+    return el("li", { "data-n": n, "data-kategorija": p.kategorija },
+      el("button", { type: "button", class: "odlomak", onclick: () => odaberi(n, true) },
+        el("span", { class: "oznaka" }, naziv(p.kategorija)),
+        el("span", { class: "gdje" }, gdje(p))),
+      el("blockquote", {}, p.odlomakIzvora ?? T.bezOdlomka));
+  }
+
+  const brojac = el("p", { role: "status" }), sadrzaj = el("div", { class: "par" });
+  const usporedba = el("section", { class: "usporedba", tabindex: -1, "aria-label": "Usporedba odlomaka" },
+    el("div", { class: "red" }, el("button", { type: "button", class: "veza", onclick: natrag }, T.sviIzvori), brojac), sadrzaj,
+    el("div", { class: "red" }, el("button", { type: "button", class: "gumb tihi", onclick: () => pomakni(-1) }, T.prethodno), el("button", { type: "button", class: "gumb tihi", onclick: () => pomakni(1) }, T.sljedece)),
+    el("button", { type: "button", class: "veza", onclick: () => { pogled.postavi("rad"); doTeksta(odabran).focus({ preventScroll: true }); } }, T.pokazi));
+
+  function usporedi(n) {
+    const p = nalazi[n], i = x.izvori.find((y) => y.id === p.izvorId), red = redoslijed(nalazi, bez);
+    brojac.textContent = red.includes(n) ? `${red.indexOf(n) + 1} od ${red.length}` : "";
+    sadrzaj.replaceChildren(
+      el("div", { class: "izvor" }, el("span", { class: "rb", "aria-label": `Izvor ${broj.get(i.id)}` }, String(broj.get(i.id))), el("div", {}, opisIzvora(i))),
+      el("p", { class: "red", "data-kategorija": p.kategorija }, el("span", { class: "oznaka" }, naziv(p.kategorija)), el("span", { class: "gdje" }, gdje(p))),
+      el("h3", {}, T.uRadu), el("blockquote", { class: "uradu", "data-kategorija": p.kategorija }, komadiOdlomka(x.tekst, p).map((k) => k.jednako ? el("span", { class: "jednako" }, k.tekst) : k.tekst)),
+      el("h3", {}, T.uIzvoru), p.odlomakIzvora ? el("blockquote", { class: "uizvoru" }, el("span", {}, p.odlomakIzvora)) : el("p", {}, T.bezOdlomka),
+      ...(original && p.stranicaIzvora ? [el("a", { class: "gumb", target: "_blank", rel: "noopener", href: original(p.izvorId, p.stranicaIzvora) }, `${T.original}, stranica ${p.stranicaIzvora}`)] : []),
+      ...(i.vrsta === "predani-rad" ? [el("p", {}, T.samoOdlomak)] : []));
+  }
+
+  function natrag() {
+    // Nalaz iskljucene kategorije nema vidljiv redak, pa fokus ide na izbor dijela.
+    const e = bez.has(nalazi[odabran].kategorija) ? izbor.e.querySelector("button") : kartice[odabran].querySelector("button");
+    oznaci(-1);
+    izbor.postavi(plohe[0][0]);
+    e?.focus();
+  }
+  function pomakni(korak) {
+    const red = redoslijed(nalazi, bez), i = red.indexOf(odabran);
+    if (red.length === 0) return;
+    oznaci(red[(i < 0 ? 0 : i + korak + red.length) % red.length]);
+    doTeksta(odabran);
+  }
+
+  /** Nalaz ispod drugoga nema svoj dio teksta, pa vodi na onaj koji ga pokriva. */
+  function dioTeksta(n) {
+    const p = nalazi[n];
+    return list.querySelector(`mark[data-n="${n}"]`) ?? list.querySelector(`mark[data-n="${nalazNa(nalazi, p.pocetak, p.pocetak + 1, bez)}"]`);
+  }
+  function doTeksta(n) {
+    const u = dioTeksta(n);
+    u.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    return u;
+  }
+  function oznaci(n) {
+    for (const e of korijen.querySelectorAll("[data-odabran]")) e.removeAttribute("data-odabran");
+    odabran = n;
+    panel.classList.toggle("usporedjuje", n >= 0);
+    if (n < 0) return;
+    usporedi(n);
+    for (const e of [dioTeksta(n), ...korijen.querySelectorAll(`[data-n="${n}"]`)]) e.setAttribute("data-odabran", "");
+  }
+  function odaberi(n, pomakniTekst) {
+    if (pomakniTekst) doTeksta(n);
+    oznaci(n);
+    pogled.postavi("izvori");
+    panel.scrollTop = 0;
+    usporedba.focus({ preventScroll: true });
+  }
+
+  function filtar(k, { naziv, opis }, koliko) {
+    return el("label", { class: "filtar", "data-kategorija": k },
+      el("input", { type: "checkbox", checked: true, onchange: (e) => { bez[e.target.checked ? "delete" : "add"](k); korijen.classList.toggle(`bez-${k}`, bez.has(k)); crtaj(bez); razmjesti(); } }),
+      el("span", {}, el("span", { class: "oznaka" }, naziv), el("small", {}, opis)),
+      el("b", {}, koliko));
+  }
+
+  /** Izvor s nalazima jedne vrste; isti izvor moze biti u oba popisa, s istim brojem. */
+  function izvor(i, znacenje) {
+    const moji = nalazi.flatMap((p, n) => p.izvorId === i.id && (p.kategorija === "znacenje") === znacenje ? [n] : []);
+    return moji.length > 0 && el("li", { class: "izvor" },
+      el("span", { class: "rb", "aria-label": `Izvor ${broj.get(i.id)}` }, String(broj.get(i.id))),
+      el("div", {}, opisIzvora(i), !znacenje && udio(i),
+        el("ol", { class: "odlomci" }, moji.map((n) => kartice[n])), radnje && iskljucivanje(i, znacenje)));
+  }
+
+  function iskljucivanje(i, znacenje) {
+    const id = `razlog-${i.id}${znacenje ? "-znacenje" : ""}`;
+    const greska = el("p", { class: "greska", role: "alert" });
+    const polje = el("textarea", { id, rows: 2, minlength: 5, maxlength: 500, required: true, "aria-describedby": `${id}-pomoc` });
+    const obrazac = el("form", { hidden: true, onsubmit: async (e) => {
+      e.preventDefault();
+      if (polje.value.trim().length < 5) { greska.textContent = T.razlogPomoc; return; }
+      await radnje.iskljuci(i.id, polje.value).catch((g) => { greska.textContent = g.message; });
+    } }, el("label", { for: id }, T.razlog), polje, el("small", { id: `${id}-pomoc` }, T.razlogPomoc), greska,
+    el("div", { class: "red" }, el("button", { class: "gumb" }, T.potvrdi), el("button", { type: "button", class: "gumb tihi", onclick: () => otvori(false) }, T.odustani)));
+    const gumb = el("button", { type: "button", class: "gumb tihi", onclick: () => otvori(true) }, T.iskljuci);
+    function otvori(da) { obrazac.hidden = !da; gumb.hidden = da; (da ? polje : gumb).focus(); }
+    return el("div", { class: "radnja" }, gumb, obrazac);
+  }
+
+  const popis = (znacenje) => el("ol", { class: "izvori" }, x.izvori.filter((i) => !i.iskljucen).map((i) => izvor(i, znacenje)));
+  function znacenje() {
+    if (!x.znacenje) return el("section", {}, el("h2", {}, ZNACENJE.naziv), el("p", {}, T.znacenjeNijeProvedeno));
+    return el("section", {}, el("h2", {}, ZNACENJE.naziv),
+      el("p", {}, `${poZnacenju.length > 0 ? T.znacenjeNapomena : T.bezZnacenja} Broj izvora i radova u usporedbi: ${x.znacenje.izvora}.`),
+      poZnacenju.length > 0 && popis(true));
+  }
+
+  function iskljuceni() {
+    const vazeca = x.iskljucenja.filter((i) => !i.ukinuto);
+    return vazeca.length > 0 && el("section", {}, el("h2", {}, "Isključeni izvori"), el("ul", { class: "iskljuceni" }, vazeca.map((i) => {
+      const o = x.izvori.find((y) => y.id === i.izvor);
+      return el("li", {}, o && opisIzvora(o), el("p", {}, `${T.razlog}: ${i.razlog}`),
+        radnje && el("button", { type: "button", class: "gumb tihi", onclick: () => radnje.vrati(i.izvor) }, T.vrati));
+    })));
+  }
+
+  const djelomicno = r.neprocitaneStranice.length > 0;
+  const ima = r.postotak !== null, plohe = ima ? [["izvori", "Izvori"], ["vrste", "Vrste"], ["nije", "Nije uspoređeno"]] : [["nije", "Nije uspoređeno"]];
+  const sadrzaji = {
+    izvori: () => [el("section", {}, el("h2", {}, "Izvori"), r.podudaranja.length === 0 ? el("p", {}, T.bezPodudaranja) : popis(false)), znacenje(), iskljuceni()],
+    vrste: () => [el("fieldset", { class: "filtri" }, el("legend", {}, "Kategorije"), Object.entries(KATEGORIJE).map(([k, o]) => filtar(k, o, rijeci(r.poKategoriji[k]))),
+      x.znacenje && filtar("znacenje", ZNACENJE, recenice(poZnacenju.length)), el("small", { class: "samo-zaslon" }, T.filtriNapomena))],
+    nije: () => [el("section", {}, el("h2", {}, "Što ne ulazi u postotak"),
+      r.izuzeto.mjesta.length > 0 && el("p", {}, T.izuzetoNapomena),
+      izuzeto("literatura", r.izuzeto.literatura), izuzeto("biljeska", r.izuzeto.biljeske), izuzeto("predlozak", r.izuzeto.predlozak),
+      el("p", {}, `Ne ulaze ni podudaranja kraća od ${r.postavke.najmanjeRijeci} riječi.`)),
+    r.zapazanja.length > 0 && el("section", {}, el("h2", {}, "Zapis teksta u datoteci"), el("ul", { class: "zapazanja" }, r.zapazanja.map((z) => el("li", {}, z.opis)))),
+    !ima && iskljuceni()],
+  };
+  const ploha = Object.fromEntries(plohe.map(([k]) => [k, el("div", { class: "ploha" }, sadrzaji[k]())]));
+  const izbor = birac("plohe", "Dijelovi izvještaja", plohe, (k) => { for (const [n, e] of Object.entries(ploha)) e.classList.toggle("otvorena", n === k); });
+  const panel = el("aside", { class: "panel", "aria-label": "Izvori i sažetak" },
+    el("div", { class: "pregled" },
+      x.prijePredaje && el("p", { class: "obavijest" }, T.prijePredaje),
+      djelomicno && el("p", { class: "obavijest" }, `Djelomično provjeren. Stranice bez čitljivog teksta: ${r.neprocitaneStranice.join(", ")}. Postotak ih ne obuhvaća.`),
+      ima ? el("div", { class: "zbroj" }, el("p", { class: "postotak" }, postotak(r.postotak)),
+        el("p", {}, `Podudarne riječi: ${r.podudarneRijeci} od ${r.brojeneRijeci}.`),
+        x.izvori.some((i) => i.iskljucen) && el("p", {}, `Prije isključenja izvora: ${postotak(x.postotakPrijeIskljucenja)}.`))
+        : el("div", { class: "zbroj" }, el("h2", {}, T.nijeProvjeren), el("p", {}, RAZLOZI[r.razlog])),
+      el("p", { class: "napomena" }, T.napomena),
+      izbor.e, Object.values(ploha),
+      el("section", { class: "ocitovanje" }, el("h2", {}, "Očitovanje studenta"))),
+    usporedba);
+  // Traka mjesta je precac za misa; tipkovnicom se isto dolazi kroz sam tekst.
+  const mjesta = nalazi.map((p, n) => el("button", { type: "button", tabindex: -1, "data-n": n, "data-kategorija": p.kategorija, title: `Izvor ${broj.get(p.izvorId)}`, onclick: () => odaberi(n, true) }));
+  const karta = el("div", { class: "karta", "aria-hidden": "true" }, mjesta);
+  const pogled = birac("pogled", "Pogled", [["rad", "Rad"], ["izvori", "Izvori"]], (k) => korijen.setAttribute("data-pogled", k));
+  crtaj(bez);
+  korijen.replaceChildren(pogled.e, karta, list, panel);
+  pogled.postavi("rad");
+  izbor.postavi(plohe[0][0]);
+  // Ispis je uvijek potpun, bez obzira na filtre.
+  globalThis.onbeforeprint = () => crtaj(new Set());
+  globalThis.onafterprint = () => crtaj(bez);
+  function razmjesti() {
+    const l = list.getBoundingClientRect();
+    if (l.height > 0) mjesta.forEach((e, n) => { const u = dioTeksta(n); if (u) e.style.top = `${100 * (u.getBoundingClientRect().top - l.top) / l.height}%`; });
+  }
+  if (globalThis.ResizeObserver) new ResizeObserver(razmjesti).observe(list);
+}
