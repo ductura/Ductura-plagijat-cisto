@@ -73,4 +73,4 @@ Sličnost nije plagijat. Nastavnik odlučuje, student vidi isti izvještaj.
 
 ## Licenca
 
-Sva prava pridržana, vidi [LICENSE](LICENSE). Font Literata i ulomci Wikipedije zadržavaju svoje licence.
+© 2026 Ductura i Dani L. Rišavi. Sva prava pridržana, vidi [LICENSE](LICENSE). Font Literata i ulomci Wikipedije zadržavaju svoje licence.
