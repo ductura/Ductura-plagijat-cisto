@@ -111,6 +111,11 @@ export function slozi(izvori: readonly Izvor[], sjeme = 20261226): Rad[] {
 }
 
 export function istaAdresa(a: string, b: string): boolean { return kljucAdrese(a) === kljucAdrese(b); }
+/** Zapis i datoteke sa stranice članka na Hrčku; hrčak brojeve u adresama ne veže međusobno. */
+export function zapisHrcka(html: string): { zapis: string; datoteke: string[] } {
+  return { zapis: /href="https:\/\/hrcak\.srce\.hr\/(\d+)">https:\/\/hrcak\.srce\.hr\/\1</.exec(html)?.[1] ?? "",
+    datoteke: [...new Set([...html.matchAll(/https:\/\/hrcak\.srce\.hr\/file\/\d+/g)].map((m) => m[0]))] };
+}
 function kljucAdrese(a: string): string {
   try {
     const u = new URL(a);

@@ -19,11 +19,28 @@ Drugi krug, istih 16 promašaja s doslovnim tekstom:
 |---|---|
 | Rečenica u navodnicima | 1/16 |
 | Kratak upit od ključnih riječi | 0/16 |
-| Pretraga ograničena na tri hrvatske domene | 6/16 |
+| Pretraga ograničena na tri hrvatske domene | 7/16 |
 
 Naš motor nad indeksom od 55 izvora: **71/72**, bez podudaranja u izmišljenom tekstu.
 
+## Treći krug: agent bez vlastite baze
+
+Istih 16 promašaja. Mali model (Haiku) sam smišlja upite, bira domene i odabire jednu stranicu, a motor je otvori i usporedi. Ništa se ne sprema u zbirku.
+
+| Mjera | Ishod |
+|---|---|
+| Točan izvor među rezultatima pretrage | 7/16 |
+| od toga dulji odlomci (40 do 80 riječi) | 5/8 |
+| od toga kratki odlomci (10 do 22 riječi) | 2/8 |
+| Agent odabrao stranicu | 8/16 |
+| Odabrana stranica je točan izvor i motor ju je potvrdio | 5/16 |
+
+Ukupno 55 upita, prosječno 3,4 po odlomku. Dvije pogrešno odabrane stranice motor je odbacio (0 podudarnih riječi), a jednu nije mogao otvoriti jer mreža okruženja ne dopušta tu domenu. Dva točna izvora bila su među rezultatima, ali ih agent nije odabrao, pa motor treba otvoriti sve kandidate, a ne samo jednoga.
+
 ## Granice
+
+- Prva ocjena drugog kruga bila je 6/16. Hrčak isti članak nudi na više adresa s nepovezanim brojevima; `bench/web-hrcak-zapisi.ts` ih sada razrješava. Prvi krug se time nije promijenio.
+- Treći krug je mjeren samo na prijašnjim promašajima i na malom uzorku, a agentu je u uputi navedeno nekoliko hrvatskih domena, među njima domene svih vrsta izvora iz mjerenja.
 
 - Indeks od 55 izvora sadrži sve tražene izvore, pa 71/72 mjeri motor, a ne pokrivenost weba.
 - Broji se samo točna adresa. Isti tekst na drugoj adresi vodi se kao promašaj.
@@ -41,6 +58,8 @@ Naš motor nad indeksom od 55 izvora: **71/72**, bez podudaranja u izmišljenom 
     node bench/mjerenje-web-tocnost.ts izvori
     node bench/mjerenje-web-tocnost.ts upiti
     node bench/mjerenje-web-tocnost.ts ocijeni
+    node bench/web-hrcak-zapisi.ts <mapa s krugovima>
     node bench/web-drugi-krug.ts <mapa s adresama>
+    node bench/web-agent.ts <mapa s adresama>
 
 Za Brave: naredbe `proba 1` i `mjeri`, najviše 1000 zahtjeva. Iza proxyja treba `NODE_USE_ENV_PROXY=1`.

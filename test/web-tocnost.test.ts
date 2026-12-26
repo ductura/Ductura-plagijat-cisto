@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CISTIH_RADOVA, hrvatski, istaAdresa, istiNiz, IZVORA_PO_VRSTI, izmijeni, RADOVA_S_ODLOMCIMA, slozi, VRSTE_IZVORA, type Izvor } from "../bench/mjere/web.ts";
+import { CISTIH_RADOVA, hrvatski, istaAdresa, istiNiz, IZVORA_PO_VRSTI, izmijeni, RADOVA_S_ODLOMCIMA, slozi, VRSTE_IZVORA, zapisHrcka, type Izvor } from "../bench/mjere/web.ts";
 import { pripremiUpiteZaFraze } from "../src/javni.ts";
 import { BravePretraga, PretragaStala, skrati } from "../src/pretraga-brave.ts";
 
@@ -61,6 +61,12 @@ test("skracen upit zadrzava zatvorene navodnike", () => {
 });
 
 const odgovor = (status: number, j: unknown = {}) => new Response(JSON.stringify(j), { status });
+test("Hrcak: stranica clanka daje zapis i datoteke, tudja poveznica ne", () => {
+  const s = '<a href="https://hrcak.srce.hr/11">drugi rad</a><a href="https://hrcak.srce.hr/22">https://hrcak.srce.hr/22</a> <meta content="https://hrcak.srce.hr/file/33"/><a href="https://hrcak.srce.hr/file/33">';
+  assert.deepEqual(zapisHrcka(s), { zapis: "22", datoteke: ["https://hrcak.srce.hr/file/33"] });
+  assert.equal(zapisHrcka("<html></html>").zapis, "");
+});
+
 test("Brave: rezultat, ponovljen pokusaj i tvrda granica zahtjeva", async () => {
   const niz = [odgovor(429), odgovor(200, { web: { results: [{ title: "N", url: "https://a.hr/1", description: "d", extra_snippets: ["e"] }] } })];
   const b = new BravePretraga({ najviseZahtjeva: 2, fetch: async () => niz.shift()!, cekaj: async () => {} });
