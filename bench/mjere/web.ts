@@ -11,8 +11,9 @@ export interface Odlomak { izvor: string; vrsta: VrstaIzvora; preinaka: Preinaka
 export interface Rad { id: string; tekst: string; odlomci: Odlomak[] }
 
 export const RADOVA_S_ODLOMCIMA = 24, CISTIH_RADOVA = 6, ODLOMAKA_PO_RADU = 3;
-/** Koliko izvora treba po vrsti: 24 rada x 3 odlomka / 4 vrste. */
+/** Najviše izvora po vrsti: 24 rada x 3 odlomka / 4 vrste. Kad ih je manje (6 ili 12), izvor daje više odlomaka, svaki s drugom preinakom. */
 export const IZVORA_PO_VRSTI = (RADOVA_S_ODLOMCIMA * ODLOMAKA_PO_RADU) / VRSTE_IZVORA.length;
+export const NAJMANJE_IZVORA = IZVORA_PO_VRSTI / PREINAKE.length;
 
 export function slucajni(sjeme: number): () => number {
   let s = sjeme >>> 0;
@@ -85,18 +86,19 @@ export function izmisljenaRecenica(i: number, sl: () => number): string {
 
 /** Vrste izvora i preinake ravnomjerno: svaka kombinacija šest puta. */
 export function slozi(izvori: readonly Izvor[], sjeme = 20261226): Rad[] {
-  const sl = slucajni(sjeme), poVrsti = new Map(VRSTE_IZVORA.map((v) => [v, izvori.filter((i) => i.vrsta === v)]));
+  const sl = slucajni(sjeme), poVrsti = new Map(VRSTE_IZVORA.map((v) => {
+    const svi = izvori.filter((i) => i.vrsta === v), n = Math.min(IZVORA_PO_VRSTI, Math.floor(svi.length / NAJMANJE_IZVORA) * NAJMANJE_IZVORA);
+    if (n === 0) throw new Error(`premalo izvora: ${v}`);
+    return [v, svi.slice(0, n)];
+  }));
   const radovi: Rad[] = [];
   for (let n = 0; n < RADOVA_S_ODLOMCIMA + CISTIH_RADOVA; n++) {
     const odlomci: Odlomak[] = [];
     for (let k = 0; n < RADOVA_S_ODLOMCIMA && k < ODLOMAKA_PO_RADU; k++) {
-      const p = n * ODLOMAKA_PO_RADU + k, vrsta = VRSTE_IZVORA[p % 4], preinaka = PREINAKE[Math.floor(p / 4) % 3];
-      const red = poVrsti.get(vrsta)!;
-      for (let i = red.shift(); ; i = red.shift()) {
-        if (!i) throw new Error(`premalo izvora: ${vrsta}`);
-        const tekst = izdvoji(i.tekst, preinaka, sl);
-        if (tekst) { odlomci.push({ izvor: i.id, vrsta, preinaka, tekst }); break; }
-      }
+      const p = n * ODLOMAKA_PO_RADU + k, vrsta = VRSTE_IZVORA[p % 4], red = poVrsti.get(vrsta)!, j = Math.floor(p / 4);
+      const i = red[j % red.length], preinaka = PREINAKE[(j + Math.floor(j / red.length)) % PREINAKE.length], tekst = izdvoji(i.tekst, preinaka, sl);
+      if (!tekst) throw new Error(`izvor bez odlomka: ${i.id}`);
+      odlomci.push({ izvor: i.id, vrsta, preinaka, tekst });
     }
     const dijelovi: string[] = [];
     for (let k = 0; k <= ODLOMAKA_PO_RADU; k++) {

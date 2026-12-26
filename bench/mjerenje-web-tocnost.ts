@@ -37,7 +37,7 @@ async function dohvatiIzvore(): Promise<void> {
   const ima = (v: VrstaIzvora) => izvori.filter((i) => i.vrsta === v).length;
   const treba = (v: VrstaIzvora) => ima(v) < IZVORA_PO_VRSTI;
   const dodaj = async (i: Izvor) => {
-    if (izvori.some((x) => x.id === i.id) || !hrvatski(i.tekst) || PREINAKE.some((p) => !izdvoji(i.tekst, p, slucajni(1)))) { console.log("neupotrebljivo", i.id, i.tekst.length); return; }
+    if (izvori.some((x) => x.id === i.id) || !hrvatski(i.tekst) || PREINAKE.some((p) => !izdvoji(i.tekst, p, slucajni(1)))) { console.log("neupotrebljivo", i.id, i.tekst.length, hrvatski(i.tekst) ? "bez odlomka" : "jezik"); return; }
     izvori.push(i);
     await writeFile(IZVORI, JSON.stringify(izvori));
     console.log(i.vrsta, ima(i.vrsta), i.id);
@@ -53,7 +53,7 @@ async function dohvatiIzvore(): Promise<void> {
       for await (const s of citajKatalog("hrcak", mreza, { od, najviseStranica: 6 })) {
         for (const z of s.zapisi) {
           const adresa = z.identifikatori?.find((x) => /hrcak\.srce\.hr\/\d+$/.test(x));
-          if (!adresa || izvori.some((i) => i.adrese.includes(adresa)) || !hrvatski(z.sazetak ?? "")) continue;
+          if (!adresa || izvori.some((i) => i.adrese.includes(adresa))) continue;
           const pdf = adreseTeksta(z);
           if (treba("hrcak-pdf") && pdf.length > 0 && dozvolaIzvora(z.prava ?? []).ok) {
             try {
@@ -61,13 +61,14 @@ async function dohvatiIzvore(): Promise<void> {
               // Odlomak iz sažetka ne bi mjerio čitanje PDF-a, pa početak rada ispada.
               if (c.ok) await dodaj({ id: `pdf:${z.identifikator}`, vrsta: "hrcak-pdf", adrese: [adresa, ...pdf], tekst: c.rad.tekst.slice(Math.floor(c.rad.tijeloDo / 3), c.rad.tijeloDo).replace(/-\n/g, "").replace(/\n/g, " ") });
             } catch (g) { if (g instanceof HostOdbio) throw g; console.log("preskočeno", pdf[0], (g as Error).message); }
-          } else if (treba("hrcak-sazetak")) await dodaj({ id: z.identifikator, vrsta: "hrcak-sazetak", adrese: [adresa, ...pdf], tekst: z.sazetak! });
+          } else if (treba("hrcak-sazetak") && hrvatski(z.sazetak ?? "")) await dodaj({ id: z.identifikator, vrsta: "hrcak-sazetak", adrese: [adresa, ...pdf], tekst: z.sazetak! });
         }
         if (!treba("hrcak-sazetak") && !treba("hrcak-pdf")) return;
       }
     }
   };
-  const poslovi = [
+  const samo = process.argv[3];
+  const poslovi = samo === "hrcak" ? [hrcak] : [
     async () => { for (const t of WIKI) await stranica("wikipedija", `https://hr.wikipedia.org/wiki/${encodeURIComponent(t)}`); },
     async () => { for (const c of NN) await stranica("narodne-novine", `https://narodne-novine.nn.hr/clanci/sluzbeni/${c}.html`); },
     hrcak,

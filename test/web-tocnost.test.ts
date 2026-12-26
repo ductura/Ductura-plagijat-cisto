@@ -24,7 +24,14 @@ test("radovi su ravnomjerni, ponovljivi i imaju ciste kontrole", () => {
 });
 
 test("premalo izvora je greska, ne manji uzorak", () => {
-  assert.throws(() => slozi(izvori.slice(1)), /premalo izvora/);
+  assert.throws(() => slozi(izvori.filter((i) => i.vrsta !== "wikipedija")), /premalo izvora/);
+});
+
+test("sa sest izvora svaki daje tri razlicite preinake", () => {
+  const malo = izvori.filter((i) => i.vrsta !== "wikipedija" || Number(i.id.split("-")[1]) < 6);
+  const w = slozi(malo).flatMap((r) => r.odlomci).filter((o) => o.vrsta === "wikipedija").map((o) => `${o.izvor}/${o.preinaka}`);
+  assert.equal(w.length, 18);
+  assert.equal(new Set(w).size, 18);
 });
 
 test("izmijenjen odlomak nema osam istih rijeci zaredom", () => {
