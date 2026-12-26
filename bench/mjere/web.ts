@@ -119,6 +119,8 @@ function kljucAdrese(a: string): string {
     // Isti tekst Narodnih novina ima i ELI adresu: godina/broj/oznaka.
     const nn = /^\/clanci\/sluzbeni\/(?:full\/)?(\d{4})_\d\d_(\d+)_(\d+)\.html$/.exec(put) ?? /^\/eli\/sluzbeni\/(\d{4})\/(\d+)\/(\d+)(?:\/|$)/.exec(put);
     if (nn && u.host.endsWith("narodne-novine.nn.hr")) return `nn/${nn[1]}/${nn[2]}/${nn[3]}`;
+    // Hrčak istu datoteku nudi na /file/N i /clanak/N.
+    if (u.host === "hrcak.srce.hr") put = put.replace(/^\/clanak\//, "/file/");
     return u.host.replace(/^www\./, "").replace(/^(\w+)\.m\.wikipedia/, "$1.wikipedia") + put.replace(/^\/(?:en|hr)(?=\/)/, "").replace(/\/$/, "").replace(/ /g, "_");
   } catch { return a; }
 }
