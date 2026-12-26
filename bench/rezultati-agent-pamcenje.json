@@ -1,0 +1,20 @@
+{
+ "datum": "2026-12-26",
+ "stvarne": {
+  "stranica": 55,
+  "prosjekRijeci": 4101,
+  "tekstKB": 28.86,
+  "brotliKB": 7.29,
+  "otisciKB": 7.88,
+  "bajtovaPoRijeci": 3.12
+ },
+ "velika": {
+  "stranica": 2055,
+  "rijeci": 4282670,
+  "MB": 15.44,
+  "bajtovaPoRijeci": 3.78,
+  "upisMsPoStranici": 15.94,
+  "upitZaRadOd10000RijeciMs": 32.93,
+  "pravaStranicaNadjena": true
+ }
+}
