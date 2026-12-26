@@ -133,8 +133,8 @@ export function prikaziIzvjestaj(korijen, x, radnje, original) {
       el("h3", {}, T.uRadu), el("blockquote", { class: "uradu", "data-kategorija": p.kategorija }, komadiOdlomka(x.tekst, p).map((k) => k.jednako ? el("span", { class: "jednako" }, k.tekst) : k.tekst)),
       el("h3", {}, T.uIzvoru), p.odlomakIzvora ? el("blockquote", { class: "uizvoru" }, p.okoIzvora?.prije, izvorni(p), p.okoIzvora?.poslije) : el("p", {}, T.bezOdlomka),
       ...(original && p.stranicaIzvora ? [el("a", { class: "gumb", target: "_blank", rel: "noopener", href: original(p.izvorId, p.stranicaIzvora) }, `${T.original}, stranica ${p.stranicaIzvora}`)] : []),
-      ...(/^https:\/\//.test(p.adresaMjesta ?? "") ? [el("a", { class: "gumb", target: "_blank", rel: "noopener noreferrer", href: p.adresaMjesta }, !original && p.stranicaIzvora ? `${T.naMjestu}, stranica ${p.stranicaIzvora}` : T.naMjestu)] : []),
-      ...(/^[\w.-]+\/\d+\.(?:pdf|html)#/.test(p.kopija ?? "") ? [el("a", { class: "gumb tihi", target: "_blank", rel: "noopener", href: p.kopija }, T.kopija)] : []),
+      ...(/^[\w.-]+\/\d+\.(?:pdf|html)#/.test(p.kopija ?? "") ? [el("a", { class: "gumb", target: "_blank", rel: "noopener", href: p.kopija }, T.kopija)] : []),
+      ...(/^https:\/\//.test(p.adresaMjesta ?? "") ? [el("a", { class: p.kopija ? "gumb tihi" : "gumb", target: "_blank", rel: "noopener noreferrer", href: p.adresaMjesta }, !original && p.stranicaIzvora ? `${T.naMjestu}, stranica ${p.stranicaIzvora}` : T.naMjestu)] : []),
       ...(i.vrsta === "predani-rad" ? [el("p", {}, T.samoOdlomak)] : []));
   }
 

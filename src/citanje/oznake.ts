@@ -1,9 +1,9 @@
 // Oznake u izvorniku: PDF izvora ostaje kakav jest, a preko podudarnih redaka
-// dolazi prozirna zuta napomena. Vidi se u svakom pregledniku PDF-a.
+// dolazi prozirna crvena napomena. Vidi se u svakom pregledniku PDF-a.
 import { getResolvedPDFJS } from "unpdf";
 import type { Dio } from "./rad.ts";
 
-const BOJA = [255, 214, 0], PROZIRNOST = 0.45, ISTICANJE = 9;
+const BOJA = [255, 59, 48], PROZIRNOST = 0.35, ISTICANJE = 9;
 
 export async function oznaciPdf(b: Uint8Array, dijelovi: readonly Dio[]): Promise<Uint8Array> {
   const { getDocument } = await getResolvedPDFJS();

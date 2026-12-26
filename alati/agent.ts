@@ -25,7 +25,7 @@ const r = await istrazi(rad.rad.tekst, { pamcenje, otvori: citac.tekst, pusti: c
 for (const n of r.nalazi) console.log(`${n.rijeci} riječi (${n.kategorija})${n.izPamcenja ? ", iz pamćenja" : ""}: ${n.url}\n   ${rad.rad.tekst.slice(n.pocetak, n.kraj).replace(/\s+/g, " ").slice(0, 160)}`);
 console.log({ odlomaka: r.odlomaka, sIzvorom: r.rijeseno, nepretrazeno: r.nepretrazeno, ...r.trosak, usd: haiku?.usd ?? 0, greske: r.greske, pamcenje: pamcenje.stanje() });
 await mkdir(dirname(v.izvjestaj), { recursive: true });
-const datum = new Date().toLocaleDateString("hr-HR", { timeZone: "Europe/Zagreb" }), izvori = r.izvori.map((i) => ({ ...i, naslov: citac.naslovi.get(i.url), pdf: citac.pdf.get(i.url) }));
+const datum = new Date().toLocaleDateString("hr-HR", { timeZone: "Europe/Zagreb" }), izvori = r.izvori.map((i) => ({ ...i, naslov: citac.naslovi.get(i.url), pdf: citac.pdf.get(i.url), html: citac.html.get(i.url) }));
 const podaci = podaciIzvjestaja(rad.rad.tekst, izvori, datum);
 await spremiKopije(v.izvjestaj, izvori, podaci, datum);
 await writeFile(v.izvjestaj, izvjestajHtml(podaci));

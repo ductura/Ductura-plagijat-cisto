@@ -6,6 +6,7 @@ import { test } from "node:test";
 import { getResolvedPDFJS } from "unpdf";
 import { Citac } from "../src/agent/citac.ts";
 import { podaciIzvjestaja } from "../src/agent/izvjestaj.ts";
+import { oznacenaStranica, tekstIzHtmla } from "../src/agent/html.ts";
 import { kopijaStranice, spremiKopije } from "../src/agent/kopije.ts";
 
 const pdf = readFileSync(new URL("../demo/izvori/promet-1.pdf", import.meta.url));
@@ -44,12 +45,12 @@ test("web-stranica: kopija cuva procitani tekst, a oznacene su samo jednake rije
   const { m, cisti } = mapa();
   try {
     await spremiKopije(join(m, "rad.html"), izvori, x, "26. 12. 2026.");
-    assert.equal(x.izvjestaj.podudaranja[0].kopija, "rad-izvori/0.html#n0");
+    assert.equal(x.izvjestaj.podudaranja[0].kopija, "rad-izvori/0.html#ductura-n0");
     const html = readFileSync(join(m, "rad-izvori/0.html"), "utf8");
     assert.deepEqual([...html.matchAll(/<mark>(.*?)<\/mark>/g)].map((y) => y[1]), ["Građani srednje velikih gradova sve rjeđe koriste", "svakodnevne odlaske na posao"]);
     // Iste rijeci kao u radu; veznik uz zamijenjenu rijec motor ne broji ni ondje.
     assert.deepEqual(x.izvjestaj.podudaranja[0].jednako.map(([a, b]) => x.tekst.slice(a, b)), [...html.matchAll(/<mark>(.*?)<\/mark>/g)].map((y) => y[1]));
-    assert.match(html, /<a id="n0"><\/a><mark>Građani/);
+    assert.match(html, /<a id="ductura-n0"><\/a><mark>Građani/);
     assert.doesNotMatch(html, /<script/);
     // Nova provjera bez nalaza ne ostavlja stare kopije.
     await spremiKopije(join(m, "rad.html"), izvori, podaciIzvjestaja("Nešto deseto.", izvori, ""), "");
@@ -58,5 +59,20 @@ test("web-stranica: kopija cuva procitani tekst, a oznacene su samo jednake rije
 });
 
 test("dva nalaza koji pocinju na istom mjestu imaju svoja sidra", () => {
-  assert.match(kopijaStranice({ url: "https://a.example/", tekst: "ab cd" }, [{ n: 0, rasponi: [[0, 2]] }, { n: 3, rasponi: [[0, 5]] }], "x"), /<article><a id="n0"><\/a><a id="n3"><\/a><mark>ab<\/mark><mark> cd<\/mark><\/article>/);
+  assert.match(kopijaStranice({ url: "https://a.example/", tekst: "ab cd" }, [{ n: 0, rasponi: [[0, 2]] }, { n: 3, rasponi: [[0, 5]] }], "x"), /<article><a id="ductura-n0"><\/a><a id="ductura-n3"><\/a><mark>ab<\/mark><mark> cd<\/mark><\/article>/);
+});
+
+test("na samoj stranici crvene su iste rijeci, i kroz oznake i entitete, a skripte su uklonjene", () => {
+  const html = `<html><head><title>Naslov</title><meta http-equiv="refresh" content="0;url=https://b.example"><base href="https://b.example"><link rel="stylesheet" href="/s.css"><script>if (a < b) x("prva")</script></head><body onload="x()"><h1>Vijest</h1><p class="prva">Uvod. Prva <b>dru</b>ga &scaron;ira\n rije&#269; kraj.</p><iframe src="https://c.example"></iframe></body></html>`;
+  const t = tekstIzHtmla(html), a = t.indexOf("Prva"), b = t.indexOf(" kraj");
+  assert.equal(t, "Vijest Uvod. Prva druga šira riječ kraj.");
+  const s = oznacenaStranica(html, "https://a.example/v?a=1&b=2", [{ n: 4, rasponi: [[a, b]] }], "26. 12. 2026.");
+  assert.equal([...s.matchAll(/<mark class="ductura">(.*?)<\/mark>/gs)].map((m) => tekstIzHtmla(m[1])).join("|"), "Prva|dru|ga š|ira rije|č");
+  assert.match(s, /<a id="ductura-n4"><\/a><mark class="ductura">Prva/);
+  assert.match(s, /<base href="https:\/\/a\.example\/v\?a=1&#38;b=2">/);
+  assert.match(s, /<link rel="stylesheet" href="\/s\.css">/);
+  assert.doesNotMatch(s, /<script|<iframe|refresh|b\.example/);
+  assert.match(s, /script-src|default-src 'none'/);
+  // Oznake ne mijenjaju tekst stranice.
+  assert.ok(tekstIzHtmla(s).endsWith(t));
 });

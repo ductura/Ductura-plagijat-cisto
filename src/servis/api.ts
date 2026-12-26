@@ -103,7 +103,7 @@ export function napraviApi(pool: Pool, kljucevi: Kljucevi, domacin: Domacin): (z
     });
   }
 
-  /** PDF javnog izvora u kojem su zuto oznacene rijeci koje se podudaraju s radom, a kod slicnosti po znacenju cijeli odlomak. */
+  /** PDF javnog izvora u kojem su crveno oznacene rijeci koje se podudaraju s radom, a kod slicnosti po znacenju cijeli odlomak. */
   async function original(a: Akter, id: string, izvor: string): Promise<Response> {
     const { p } = await dostupna(a, id), s = p.izvjestaj;
     const i = p.stanje === "gotovo" && s?.izvjestaj ? s.izvori.find((x) => x.id === izvor && !x.iskljucen && x.vrsta === "javni-izvor") : undefined;

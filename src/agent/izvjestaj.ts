@@ -1,5 +1,5 @@
 // Izvjestaj istrage: isti prikaz kao u aplikaciji, u jednoj HTML datoteci koja radi i bez mreze.
-// U radu je podudarno crveno, u izvoru zuto, a poveznica otvara stranicu bas na tom mjestu.
+// Podudarno je crveno i u radu i u izvoru, a poveznica otvara stranicu bas na tom mjestu.
 import { readFileSync } from "node:fs";
 import { mjestaRaspona, type ProcitanRad } from "../citanje/index.ts";
 import type { Raspon } from "../navodi.ts";
@@ -9,7 +9,7 @@ import { jednakoUIzvoru } from "../usporedba.ts";
 
 /** PDF iz kojeg je tekst; pomak je njegov pocetak u tekstu izvora. */
 export interface ProcitanPdf { adresa: string; datoteka: Uint8Array; rad: ProcitanRad; pomak: number }
-export interface ProcitanIzvor { url: string; tekst: string; naslov?: string; pdf?: ProcitanPdf }
+export interface ProcitanIzvor { url: string; tekst: string; naslov?: string; pdf?: ProcitanPdf; html?: string }
 const OKO = 220;
 
 /** Adresa koja u pregledniku skoci na odlomak i oznaci ga (text fragment). PDF skoci na stranicu, a Firefox ondje i potrazi pocetak odlomka. */
