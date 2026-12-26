@@ -1,18 +1,23 @@
 // Izvjestaj istrage: isti prikaz kao u aplikaciji, u jednoj HTML datoteci koja radi i bez mreze.
 // U radu je podudarno crveno, u izvoru zuto, a poveznica otvara stranicu bas na tom mjestu.
 import { readFileSync } from "node:fs";
+import { mjestaRaspona, type ProcitanRad } from "../citanje/index.ts";
 import type { Raspon } from "../navodi.ts";
 import { odlomakIzvora, provjeriPodudarnost, rasponIzvora, ZbirkaUMemoriji } from "../provjera.ts";
 import { opisZapazanja } from "../tekst.ts";
 import { jednakoUIzvoru } from "../usporedba.ts";
 
-export interface ProcitanIzvor { url: string; tekst: string; naslov?: string }
+/** PDF iz kojeg je tekst; pomak je njegov pocetak u tekstu izvora. */
+export interface ProcitanPdf { adresa: string; datoteka: Uint8Array; rad: ProcitanRad; pomak: number }
+export interface ProcitanIzvor { url: string; tekst: string; naslov?: string; pdf?: ProcitanPdf }
 const OKO = 220;
 
-/** Adresa koja u pregledniku skoci na odlomak i oznaci ga (text fragment). PDF to ne podrzava. */
-export function adresaMjesta(url: string, odlomak: string): string {
+/** Adresa koja u pregledniku skoci na odlomak i oznaci ga (text fragment). PDF skoci na stranicu, a Firefox ondje i potrazi pocetak odlomka. */
+export function adresaMjesta(url: string, odlomak: string, stranica?: number): string {
+  const r = odlomak.trim().split(/\s+/);
+  if (stranica) return `${url.split("#")[0]}#page=${stranica}&search=${encodeURIComponent(r.slice(0, 6).join(" "))}&phrase=true`;
   if (/\.pdf(?:$|[?#])/i.test(url)) return url;
-  const r = odlomak.trim().split(/\s+/), k = (x: string[]) => encodeURIComponent(x.join(" ")).replaceAll("-", "%2D");
+  const k = (x: string[]) => encodeURIComponent(x.join(" ")).replaceAll("-", "%2D");
   return `${url.split("#")[0]}#:~:text=${r.length <= 10 ? k(r) : `${k(r.slice(0, 5))},${k(r.slice(-5))}`}`;
 }
 /** Nekoliko rijeci prije i poslije, da se vidi gdje odlomak stoji. */
@@ -32,8 +37,9 @@ export function podaciIzvjestaja(tekst: string, izvori: readonly ProcitanIzvor[]
       return { id, vrsta: "javni-izvor", naslov: naslov || url.replace(/^https?:\/\//, ""), autori: new URL(url).host, licenca: `pročitano ${datum}`, poveznica: url, rijeci: rijeci.get(id) ?? 0, iskljucen: false };
     }),
     izvjestaj: { ...r, zapazanja: r.zapazanja.map((x) => ({ ...x, opis: opisZapazanja(x) })), podudaranja: r.podudaranja.map(({ uIzvoru, ...p }) => {
-      const i = izvori[Number(p.izvorId)], odlomak = odlomakIzvora(i.tekst, uIzvoru);
-      return { ...p, mjesta: [], odlomakIzvora: odlomak, jednakoIzvora: jednakoUIzvoru(tekst, p.jednako, odlomak), okoIzvora: oko(i.tekst, rasponIzvora(i.tekst, uIzvoru)), adresaMjesta: adresaMjesta(i.url, odlomak) };
+      const i = izvori[Number(p.izvorId)], odlomak = odlomakIzvora(i.tekst, uIzvoru), r = rasponIzvora(i.tekst, uIzvoru);
+      const m = i.pdf && r[0] >= i.pdf.pomak ? mjestaRaspona(i.pdf.rad, [r[0] - i.pdf.pomak, r[1] - i.pdf.pomak])[0]?.mjesto : undefined, stranica = m?.vrsta === "stranica" ? m.stranica : undefined;
+      return { ...p, mjesta: [], odlomakIzvora: odlomak, jednakoIzvora: jednakoUIzvoru(tekst, p.jednako, odlomak), pocetakIzvora: r[0], stranicaIzvora: stranica, okoIzvora: oko(i.tekst, r), adresaMjesta: adresaMjesta(stranica ? i.pdf!.adresa : i.url, odlomak, stranica), kopija: undefined as string | undefined };
     }) },
   };
 }

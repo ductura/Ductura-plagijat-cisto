@@ -103,7 +103,7 @@ export function napraviApi(pool: Pool, kljucevi: Kljucevi, domacin: Domacin): (z
     });
   }
 
-  /** PDF javnog izvora u kojem su zuto oznaceni svi dijelovi koji se podudaraju s radom. */
+  /** PDF javnog izvora u kojem su zuto oznacene rijeci koje se podudaraju s radom, a kod slicnosti po znacenju cijeli odlomak. */
   async function original(a: Akter, id: string, izvor: string): Promise<Response> {
     const { p } = await dostupna(a, id), s = p.izvjestaj;
     const i = p.stanje === "gotovo" && s?.izvjestaj ? s.izvori.find((x) => x.id === izvor && !x.iskljucen && x.vrsta === "javni-izvor") : undefined;
@@ -113,7 +113,14 @@ export function napraviApi(pool: Pool, kljucevi: Kljucevi, domacin: Domacin): (z
     const tekst = c.rad.tekst.slice(0, c.rad.tijeloDo);
     if (!istiTekst(a, d, tekst)) throw new Odbijeno(404, "nije-pronadeno");
     const moji = <T extends { izvorId: string }>(x: readonly T[]) => x.filter((y) => y.izvorId === izvor);
-    const rasponi = [...moji(s!.izvjestaj!.podudaranja).map((x) => rasponIzvora(tekst, x.uIzvoru)), ...moji(s!.znacenje?.nalazi ?? []).map((x): [number, number] => [x.uIzvoru.pocetak, x.uIzvoru.kraj])];
+    const predan = await domacin.rad(a.ustanovaId, p.rad_id), r = predan && await procitajRad(predan.datoteka);
+    // Polozaji jednakih rijeci vrijede samo uz provjereni tekst; inace je oznacen cijeli odlomak.
+    const isti = r?.ok && otisakTeksta(r.rad.tekst) === s!.otisakTeksta ? r.rad.tekst : null;
+    const rijeci = (x: { uIzvoru: { od: number; do: number }; jednako: readonly (readonly [number, number])[] }): [number, number][] => {
+      const [od, do_] = rasponIzvora(tekst, x.uIzvoru), j = isti === null ? [] : jednakoUIzvoru(isti, x.jednako, tekst.slice(od, do_));
+      return j.length ? j.map(([y, z]) => [od + y, od + z]) : [[od, do_]];
+    };
+    const rasponi = [...moji(s!.izvjestaj!.podudaranja).flatMap(rijeci), ...moji(s!.znacenje?.nalazi ?? []).map((x): [number, number] => [x.uIzvoru.pocetak, x.uIzvoru.kraj])];
     const oznaceno = await oznaciUProcesu(b, spoji(rasponi).flatMap((r) => mjestaRaspona(c.rad, r)));
     if (!oznaceno) throw new Odbijeno(404, "nije-pronadeno");
     return new Response(Buffer.from(oznaceno), { headers: { "content-type": "application/pdf", "content-disposition": 'inline; filename="izvor.pdf"', "cache-control": "no-store", "x-content-type-options": "nosniff" } });

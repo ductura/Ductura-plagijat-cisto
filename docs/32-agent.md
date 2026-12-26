@@ -14,7 +14,12 @@ Agent se umnožava brojem (`--agenata 8`). Svi primjerci rade isto i uzimaju odl
 
 ## Izvještaj
 
-Naredba sprema `podaci/izvjestaj.html`: isti prikaz kao u aplikaciji (`docs/29-izvjestaj.md`), u jednoj datoteci bez mreže. Za svaki nalaz stoje odlomak rada (crveno), odlomak izvora s okolnim tekstom (žuto) te adresa i datum čitanja. **Otvori izvor na tom mjestu** skoči na odlomak na izvornoj stranici i preglednik ga ondje označi svojom bojom. Kod PDF-a otvara se samo datoteka. Ako se stranica u međuvremenu promijenila, odlomak iz izvještaja ostaje, a oznake na stranici nema.
+Naredba sprema `podaci/izvjestaj.html`: isti prikaz kao u aplikaciji (`docs/29-izvjestaj.md`), u jednoj datoteci koja se otvara bez mreže. Za svaki nalaz stoje odlomak rada (crveno), odlomak izvora s okolnim tekstom (žuto) te adresa i datum čitanja.
+
+- **Otvori izvor na tom mjestu** otvara izvornu adresu. Web-stranica skoči na odlomak i preglednik ga označi svojom bojom. PDF se otvara na pravoj stranici, a Firefox ondje i potraži početak odlomka.
+- **Otvori spremljenu kopiju s oznakom** otvara ono što je agent pročitao, s istim žutim riječima kao u izvještaju. Za PDF je to isti PDF s oznakama, a za web-stranicu njezin tekst (bez izgleda i slika) s adresom, datumom i kontrolnim zbrojem. Kopija ostaje i kad se stranica promijeni ili nestane.
+
+Kopije su u mapi `podaci/izvjestaj-izvori/` pokraj izvještaja, samo za stranice s nalazom. Nova provjera s istim nazivom izvještaja ih zamjenjuje. Izvještaj poslan bez te mape radi, ali gumb za kopiju tada nema što otvoriti. Kopije su tuđi tekst za vlastitu provjeru dokaza: ne ulaze u pamćenje, u zajedničku bazu ni u git. PDF sa skriptom ne sprema se kao PDF, nego kao tekst.
 
 ## Što ostaje u pamćenju
 

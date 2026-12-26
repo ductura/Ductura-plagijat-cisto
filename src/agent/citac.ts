@@ -1,8 +1,9 @@
 // Otvaranje stranica za vise agenata odjednom: razliciti hostovi idu usporedno,
 // isti host jedan po jedan uz robots.txt i pauzu, a ista adresa samo jednom.
 import { isIP } from "node:net";
-import { procitajRad } from "../citanje/index.ts";
+import { procitajRad, type ProcitanRad } from "../citanje/index.ts";
 import { PristojnaMreza } from "../uvoz/mreza.ts";
+import type { ProcitanPdf } from "./izvjestaj.ts";
 
 const ZNAKOVI: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", scaron: "š", Scaron: "Š", ndash: "\u2013", mdash: "\u2014", bdquo: "„", ldquo: "\u201c", rdquo: "\u201d", hellip: "…" };
 export function tekstIzHtmla(html: string): string {
@@ -26,6 +27,9 @@ export class Citac {
   #mreze = new Map<string, PristojnaMreza>();
   #uTijeku = new Map<string, Promise<string>>();
   readonly naslovi = new Map<string, string>();
+  /** PDF-ovi procitanih adresa, za oznacenu kopiju. Adresa bez nalaza pusta se s `pusti`. */
+  readonly pdf = new Map<string, ProcitanPdf>();
+  pusti = (url: string): void => { this.pdf.delete(url); };
   otvoreno = 0;
   #nova: () => Pick<PristojnaMreza, "dohvati">;
   constructor(nova: () => Pick<PristojnaMreza, "dohvati"> = () => new PristojnaMreza()) { this.#nova = nova; }
@@ -50,18 +54,22 @@ export class Citac {
       const pdf = adresa && URL.canParse(adresa, url) ? new URL(adresa.replaceAll("&amp;", "&"), url).href.replace(/^http:/, "https:") : undefined;
       const tekst = tekstIzHtmla(html.replace(/<title\b[^>]*>[\s\S]*?<\/title\s*>/i, " ")), naslov = tekstIzHtmla(/<title\b[^>]*>([\s\S]*?)<\/title/i.exec(html)?.[1] ?? "");
       if (naslov) this.naslovi.set(url, naslov.slice(0, 200));
-      return pdf && pdf !== url ? `${tekst}\n${await this.#pdf(pdf).catch(() => "")}` : tekst;
+      if (!pdf || pdf === url) return tekst;
+      const datoteka = await this.bajtovi(pdf).catch(() => undefined);
+      if (!datoteka) return tekst;
+      this.otvoreno++;
+      const rad = await this.#rad(datoteka).catch(() => undefined);
+      if (!rad) return tekst;
+      this.pdf.set(url, { adresa: pdf, datoteka, rad, pomak: tekst.length + 1 });
+      return `${tekst}\n${rad.tekst}`;
     }
-    return this.#tekstPdfa(b);
+    const rad = await this.#rad(b);
+    this.pdf.set(url, { adresa: url, datoteka: b, rad, pomak: 0 });
+    return rad.tekst;
   }
-  async #pdf(url: string): Promise<string> {
-    const b = await this.bajtovi(url);
-    this.otvoreno++;
-    return this.#tekstPdfa(b);
-  }
-  async #tekstPdfa(b: Uint8Array): Promise<string> {
+  async #rad(b: Uint8Array): Promise<ProcitanRad> {
     const c = await procitajRad(b);
     if (!c.ok) throw new Error(c.razlog);
-    return c.rad.tekst;
+    return c.rad;
   }
 }

@@ -19,6 +19,7 @@ test("poveznica vodi na mjesto u stranici", () => {
   assert.equal(adresaMjesta("https://a.example/x#dno", "kratki dio-tekst"), "https://a.example/x#:~:text=kratki%20dio%2Dtekst");
   assert.equal(adresaMjesta("https://a.example/x", IZVOR), `https://a.example/x#:~:text=${encodeURIComponent("Građani srednje velikih gradova sve")},${encodeURIComponent("navode jest nepouzdan vozni red.")}`);
   assert.equal(adresaMjesta("https://a.example/x.pdf", IZVOR), "https://a.example/x.pdf");
+  assert.equal(adresaMjesta("https://a.example/x.pdf", "prva druga", 4), "https://a.example/x.pdf#page=4&search=prva%20druga&phrase=true");
 });
 
 test("izvjestaj agenta: tocan odlomak, okolina i sigurni podaci", () => {

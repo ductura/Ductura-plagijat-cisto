@@ -12,12 +12,15 @@ export interface IzvorPretrage extends Trazilica { /** Bez toga trazilica dobiva
 export interface OpcaPretraga { naziv: string; trazi(odlomak: string): Promise<string[]> }
 export interface Nalaz { url: string; pocetak: number; kraj: number; rijeci: number; kategorija: Kategorija; izPamcenja: boolean }
 export interface OpcijeIstrage {
-  pamcenje: Pamcenje; otvori: (url: string) => Promise<string>; trazilice?: IzvorPretrage[]; opca?: OpcaPretraga;
+  pamcenje: Pamcenje; otvori: (url: string) => Promise<string>;
+  /** Stranica bez nalaza vise ne treba. */
+  pusti?: (url: string) => void;
+  trazilice?: IzvorPretrage[]; opca?: OpcaPretraga;
   agenata?: number; najviseUpita?: number; najviseOpcih?: number; najviseStranica?: number; naOdlomku?: number;
 }
 export interface Istraga {
   nalazi: Nalaz[];
-  /** Tekst stranica s nalazom, za izvjestaj; trajno se ne sprema. */
+  /** Tekst stranica s nalazom, za izvjestaj i oznacene kopije; u pamcenje ne ulazi. */
   izvori: { url: string; tekst: string }[];
   odlomaka: number; rijeseno: number;
   /** Odlomci do kojih se nije stiglo zbog granice potrosnje; nepoznato nije cisto. */
@@ -51,7 +54,7 @@ export async function istrazi(rad: string, o: OpcijeIstrage): Promise<Istraga> {
 
   function usporedi(url: string, tekst: string, izPamcenja: boolean): void {
     const { podudaranja } = provjeriPodudarnost(rad, new ZbirkaUMemoriji([{ id: url, vrsta: "izvor", tekst }]));
-    if (podudaranja.length) izvori.push({ url, tekst });
+    if (podudaranja.length) izvori.push({ url, tekst }); else o.pusti?.(url);
     for (const p of podudaranja)
       nalazi.push({ url, pocetak: p.pocetak, kraj: p.kraj, rijeci: p.rijeci, kategorija: p.kategorija, izPamcenja });
   }
