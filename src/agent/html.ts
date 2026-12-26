@@ -33,6 +33,8 @@ export function tekstIzHtmla(html: string): string {
 }
 
 const cist = (t: string) => t.replace(/[&<>"]/g, (z) => `&#${z.charCodeAt(0)};`);
+/** Vrijedi i kao zaglavlje: tudja stranica ne smije nista pokrenuti ni poslati. */
+export const PRAVILA_KOPIJE = "default-src 'none'; img-src https: data:; style-src https: 'unsafe-inline'; font-src https: data:; form-action 'none'";
 export interface Oznaka { n: number; rasponi: readonly Raspon[] }
 
 /**
@@ -61,7 +63,7 @@ export function oznacenaStranica(html: string, url: string, oznake: readonly Ozn
   out += html.slice(dokle);
   // Susjedne oznake i razmak medju njima su jedna crvena crta.
   out = out.replace(/<\/mark>(\s+)<mark class="ductura">/g, "$1");
-  return `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https: data:; style-src https: 'unsafe-inline'; font-src https: data:; form-action 'none'"><meta name="referrer" content="no-referrer"><base href="${cist(url)}">
+  return `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${PRAVILA_KOPIJE}"><meta name="referrer" content="no-referrer"><base href="${cist(url)}">
 <style>mark.ductura{background:#ffc9c4!important;color:#a3120b!important;-webkit-text-fill-color:#a3120b!important;text-decoration:underline 2px #d0021b!important;text-underline-offset:3px!important;box-decoration-break:clone;-webkit-box-decoration-break:clone}a[id^="ductura-n"]{scroll-margin-top:35vh}.ductura-traka{all:initial;display:block;padding:10px 16px;background:#242422;color:#faf9f5;font:14px/1.5 Georgia,serif;overflow-wrap:anywhere}.ductura-traka a{color:#dcc28a}</style>
 <div class="ductura-traka">Kopija stranice, pročitana ${cist(datum)}. Podudarni dio označen je crveno. Izvorna adresa: <a href="${cist(url)}" rel="noopener noreferrer">${cist(url)}</a></div>
 ${out}`;

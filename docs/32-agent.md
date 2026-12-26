@@ -1,6 +1,6 @@
 # Agent koji traži izvore i pamti ih
 
-Stanje: radi izvan produkcije. Kod je u `src/agent/`, naredba je `npm run agent -- rad.docx`.
+Stanje: radi izvan produkcije. Kod je u `src/agent/`, naredba je `npm run agent -- rad.docx`. Isti agent radi i u aplikaciji, vidi „Izvori s interneta” u `docs/28-servis-i-demo.md`.
 
 ## Kako radi
 

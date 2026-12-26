@@ -2,7 +2,7 @@
 // dvaju odlomaka desno. Student i nastavnik dobivaju isti prikaz; nastavnik
 // jos moze iskljuciti izvor. Ispis uvijek sadrzi sve.
 import { dijeloviTeksta, komadiOdlomka, nalazNa, redoslijed } from "./dijelovi.js";
-import { IZUZETO, KATEGORIJE, mjesto, postotak, RAZLOZI, recenice, rijeci, T, vrijeme, ZNACENJE } from "./tekstovi.js";
+import { IZUZETO, KATEGORIJE, mjesto, postotak, RAZLOZI, recenice, rijeci, T, vrijeme, dan, webOpis, ZNACENJE } from "./tekstovi.js";
 
 /** Element; tekst uvijek ide kao tekst, nikad kao HTML. */
 function el(oznaka, svojstva = {}, ...djeca) {
@@ -27,7 +27,7 @@ function opisIzvora(i) {
   if (i.vrsta === "predani-rad") return [el("h3", {}, i.vlastiti ? T.vlastitiRad : T.drugiRad), el("p", {}, `${i.kolegij}, ${i.akademskaGodina}`)];
   const naslov = i.poveznica && /^https?:\/\//.test(i.poveznica)
     ? el("a", { href: i.poveznica, target: "_blank", rel: "noopener noreferrer" }, i.naslov) : i.naslov;
-  return [el("h3", {}, naslov), el("p", {}, [i.autori, i.godina, i.licenca].filter(Boolean).join(", "))];
+  return [el("h3", {}, naslov), el("p", {}, [i.autori, i.godina, i.licenca, i.web && `pročitano ${dan(i.web.procitano)}`].filter(Boolean).join(", "))];
 }
 const udio = (i) => el("p", { class: "udio" }, i.rijeci > 0 ? `${rijeci(i.rijeci)} u postotku` : "Ne ulazi u postotak");
 
@@ -42,7 +42,7 @@ function raniji(r) {
  * @param {HTMLElement} korijen
  * @param {object} x odgovor API-ja
  * @param {{ iskljuci: (izvor: string, razlog: string) => Promise<void>, vrati: (izvor: string) => Promise<void> } | null} radnje
- * @param {((izvor: string, stranica: number) => string) | undefined} original adresa izvornika s oznacenim odlomcima
+ * @param {((izvor: string, sidro: string) => string) | undefined} original adresa izvornika s oznacenim odlomcima
  */
 export function prikaziIzvjestaj(korijen, x, radnje, original) {
   korijen.setAttribute("aria-busy", String(x.stanje === "u-redu" || x.stanje === "u-obradi"));
@@ -132,9 +132,9 @@ export function prikaziIzvjestaj(korijen, x, radnje, original) {
       el("p", { class: "red", "data-kategorija": p.kategorija }, el("span", { class: "oznaka" }, naziv(p.kategorija)), el("span", { class: "gdje" }, gdje(p))),
       el("h3", {}, T.uRadu), el("blockquote", { class: "uradu", "data-kategorija": p.kategorija }, komadiOdlomka(x.tekst, p).map((k) => k.jednako ? el("span", { class: "jednako" }, k.tekst) : k.tekst)),
       el("h3", {}, T.uIzvoru), p.odlomakIzvora ? el("blockquote", { class: "uizvoru" }, p.okoIzvora?.prije, izvorni(p), p.okoIzvora?.poslije) : el("p", {}, T.bezOdlomka),
-      ...(original && p.stranicaIzvora ? [el("a", { class: "gumb", target: "_blank", rel: "noopener", href: original(p.izvorId, p.stranicaIzvora) }, `${T.original}, stranica ${p.stranicaIzvora}`)] : []),
+      ...(original && (p.sidroIzvora || p.stranicaIzvora) ? [el("a", { class: "gumb", target: "_blank", rel: "noopener", href: original(p.izvorId, p.sidroIzvora ?? `page=${p.stranicaIzvora}`) }, i.web ? T.kopija : `${T.original}, stranica ${p.stranicaIzvora}`)] : []),
       ...(/^[\w.-]+\/\d+\.(?:pdf|html)#/.test(p.kopija ?? "") ? [el("a", { class: "gumb", target: "_blank", rel: "noopener", href: p.kopija }, T.kopija)] : []),
-      ...(/^https:\/\//.test(p.adresaMjesta ?? "") ? [el("a", { class: p.kopija ? "gumb tihi" : "gumb", target: "_blank", rel: "noopener noreferrer", href: p.adresaMjesta }, !original && p.stranicaIzvora ? `${T.naMjestu}, stranica ${p.stranicaIzvora}` : T.naMjestu)] : []),
+      ...(/^https:\/\//.test(p.adresaMjesta ?? "") ? [el("a", { class: p.kopija || p.sidroIzvora ? "gumb tihi" : "gumb", target: "_blank", rel: "noopener noreferrer", href: p.adresaMjesta }, !original && p.stranicaIzvora ? `${T.naMjestu}, stranica ${p.stranicaIzvora}` : T.naMjestu)] : []),
       ...(i.vrsta === "predani-rad" ? [el("p", {}, T.samoOdlomak)] : []));
   }
 
@@ -229,7 +229,7 @@ export function prikaziIzvjestaj(korijen, x, radnje, original) {
   const djelomicno = r.neprocitaneStranice.length > 0;
   const ima = r.postotak !== null, plohe = ima ? [["izvori", "Izvori"], ["vrste", "Vrste"], ["nije", "Nije uspoređeno"]] : [["nije", "Nije uspoređeno"]];
   const sadrzaji = {
-    izvori: () => [el("section", {}, el("h2", {}, "Izvori"), r.podudaranja.length === 0 ? el("p", {}, T.bezPodudaranja) : popis(false)), znacenje(), iskljuceni()],
+    izvori: () => [el("section", {}, el("h2", {}, "Izvori"), r.podudaranja.length === 0 ? el("p", {}, T.bezPodudaranja) : popis(false), x.web !== undefined && el("p", { class: "napomena" }, webOpis(x.web))), znacenje(), iskljuceni()],
     vrste: () => [el("fieldset", { class: "filtri" }, el("legend", {}, "Kategorije"), Object.entries(KATEGORIJE).map(([k, o]) => filtar(k, o, rijeci(r.poKategoriji[k]))),
       x.znacenje && filtar("znacenje", ZNACENJE, recenice(poZnacenju.length)), el("small", { class: "samo-zaslon" }, T.filtriNapomena))],
     nije: () => [el("section", {}, el("h2", {}, "Što ne ulazi u postotak"),

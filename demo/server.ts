@@ -1,9 +1,14 @@
 // Lokalni demo: npm run demo, zatim http://127.0.0.1:4173. Baza je privremena i
-// brise se pri gasenju, a ucitani rad postoji samo u memoriji.
+// brise se pri gasenju, a ucitani rad postoji samo u memoriji. Uz `-- --web` rad se trazi i na
+// internetu; dijelovi rada tada idu trazilicama, a s ANTHROPIC_API_KEY i Haiku, koji se placa.
 import { randomBytes } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { createServer } from "node:http";
+import { dirname } from "node:path";
 import { parseArgs } from "node:util";
+import { HaikuPretraga } from "../src/agent/haiku.ts";
+import { Pamcenje } from "../src/agent/pamcenje.ts";
+import { napraviPretragu, type WebPretraga } from "../src/agent/pretraga-rada.ts";
 import { Kljucevi } from "../src/baza/kljuc.ts";
 import { GRANICE } from "../src/citanje/rad.ts";
 import { imaModel, ucitajLabse } from "../src/model-labse.ts";
@@ -18,7 +23,7 @@ const PRIKAZ = ["izvjestaj.html", "izvjestaj.css", "izvjestaj.js", "dijelovi.js"
 const DATOTEKE = new Map([["/", "../demo/index.html"], ...PRIKAZ.map((x): [string, string] => [`/prikaz/${x}`, `../prikaz/${x}`])]);
 const VRSTE: Record<string, string> = { html: "text/html; charset=utf-8", css: "text/css; charset=utf-8", js: "text/javascript; charset=utf-8", woff2: "font/woff2" };
 
-const { radovi } = parseArgs({ options: { radovi: { type: "string" } } }).values;
+const { radovi, web, pamcenje } = parseArgs({ options: { radovi: { type: "string" }, web: { type: "boolean", default: false }, pamcenje: { type: "string", default: "podaci/pamcenje.sqlite" } } }).values;
 const { pool, ugasi } = await lokalniPostgres();
 const kljucevi = new Kljucevi(randomBytes(32), 1), domacin = new DemoDomacin();
 const model = imaModel() ? await ucitajLabse() : null;
@@ -26,14 +31,22 @@ if (!model) console.log("Usporedba po značenju je isključena. Model se preuzim
 await napuni(pool, kljucevi, domacin, model);
 const api = napraviApi(pool, kljucevi, domacin);
 const ucitani: string[] = [];
-const zaustavi = pokreniRadnika(pool, kljucevi, domacin, (g) => console.error(g.message), 200, model);
+let pretraga: WebPretraga | null = null;
+if (web) {
+  mkdirSync(dirname(pamcenje), { recursive: true });
+  const opca = process.env.ANTHROPIC_API_KEY ? new HaikuPretraga() : undefined, trazi = napraviPretragu({ pamcenje: new Pamcenje(pamcenje), opca, rokMs: 8 * 60_000 });
+  pretraga = async (t) => (await trazi(t)).web;
+  console.log(opca ? "Internet se pretražuje i preko Haikua." : "Od interneta se pretražuju samo Narodne novine i već pročitane stranice (nema ANTHROPIC_API_KEY).");
+}
+const zaustavi = pokreniRadnika(pool, kljucevi, domacin, (g) => console.error(g.message), 200, model, pretraga);
 
 async function obradi(z: Request): Promise<Response> {
   const put = new URL(z.url).pathname;
   if (put.startsWith("/api/")) return api(z);
   const datoteka = DATOTEKE.get(put);
   if (z.method === "GET" && datoteka) {
-    return new Response(readFileSync(new URL(datoteka, import.meta.url)), { headers: { "content-type": VRSTE[datoteka.split(".").at(-1)!] } });
+    const b = readFileSync(new URL(datoteka, import.meta.url));
+    return new Response(web && put === "/" ? b.toString().replace("Rad ostaje na ovom računalu", "Dijelovi rada šalju se tražilicama na internetu. Datoteka rada ostaje na ovom računalu") : b, { headers: { "content-type": VRSTE[datoteka.split(".").at(-1)!] } });
   }
   const akter = await domacin.akter(z);
   if (akter && z.method === "POST" && put === "/demo/radovi") {

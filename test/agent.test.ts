@@ -139,3 +139,11 @@ test("stranica casopisa donosi i puni PDF, a neuspio PDF ne rusi sazetak", async
   assert.equal((await c.tekst("https://a.example/clanak")).trim(), "Sažetak");
   assert.deepEqual(zvano, ["https://a.example/clanak", "https://a.example/clanak/pdf"]);
 });
+
+test("nakon roka ne pocinje nova pretraga, a odlomci su nepretrazeni", async () => {
+  let upita = 0;
+  const opca = { naziv: "spora", trazi: () => { upita++; return new Promise<string[]>(() => {}); } };
+  const r = await istrazi(`${SVOJE}\n${SVOJE.replaceAll("a", "e")}`, { pamcenje: new Pamcenje(), otvori: mreza().otvori, opca, agenata: 1, rokMs: 30 });
+  assert.equal(upita, 1);
+  assert.deepEqual([r.nepretrazeno, r.greske["isteklo vrijeme"]], [r.odlomaka, 1]);
+});

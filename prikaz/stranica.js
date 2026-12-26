@@ -31,7 +31,7 @@ async function ucitaj() {
   }
 }
 // Nova kartica: preglednikov prikaz PDF-a otvara se na stranici s odlomkom.
-const original = (izvor, stranica) => `${put}/original/${izvor}?${new URLSearchParams({ osoba })}#page=${stranica}`;
+const original = (izvor, sidro) => `${put}/original/${izvor}?${new URLSearchParams({ osoba, dio: sidro.startsWith("page=") ? "pdf" : "stranica" })}#${sidro}`;
 const radnje = {
   iskljuci: async (izvor, razlog) => { await zovi(`${put}/iskljucenja`, "POST", { izvor, razlog }); await ucitaj(); },
   vrati: async (izvor) => { await zovi(`${put}/iskljucenja/${izvor}`, "DELETE"); await ucitaj(); },

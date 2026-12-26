@@ -12,7 +12,7 @@ import type { podaciIzvjestaja, ProcitanIzvor } from "./izvjestaj.ts";
 const cist = (t: string) => t.replace(/[&<>"]/g, (z) => `&#${z.charCodeAt(0)};`);
 
 /** Cijeli procitani tekst, kad HTML-a nema (npr. propis iz pamcenja); svaki nalaz ima svoje sidro ductura-n0, ductura-n1... */
-export function kopijaStranice(i: ProcitanIzvor, oznake: readonly Oznaka[], datum: string): string {
+export function kopijaStranice(i: Pick<ProcitanIzvor, "url" | "tekst" | "naslov">, oznake: readonly Oznaka[], datum: string): string {
   const rubovi = [...new Set([0, i.tekst.length, ...oznake.flatMap((o) => o.rasponi.flat())])].sort((a, b) => a - b), sidra = new Map<number, number[]>();
   for (const { n, rasponi } of oznake) if (rasponi.length) sidra.set(rasponi[0][0], [...sidra.get(rasponi[0][0]) ?? [], n]);
   const svi = oznake.flatMap((o) => o.rasponi);
@@ -30,6 +30,12 @@ export function kopijaStranice(i: ProcitanIzvor, oznake: readonly Oznaka[], datu
 <body><header><h1>${cist(i.naslov || i.url)}</h1><a href="${cist(i.url)}" rel="noopener noreferrer">${cist(i.url)}</a><br>Tekst stranice kako je pročitan ${cist(datum)}. Kontrolni zbroj teksta (SHA-256): ${createHash("sha256").update(i.tekst).digest("hex")}</header>
 <article>${html}</article></body></html>
 `;
+}
+
+/** Stranica s oznakama; samo tekst kad HTML-a nema ili je nalaz u PDF-u uz stranicu. */
+export function kopijaIzvora(i: Pick<ProcitanIzvor, "url" | "tekst" | "naslov" | "html">, oznake: readonly Oznaka[], datum: string): string {
+  const t = i.html && tekstIzHtmla(i.html), naStranici = t && i.tekst.startsWith(t) && oznake.every((o) => o.rasponi.every(([, b]) => b <= t.length));
+  return naStranici ? oznacenaStranica(i.html!, i.url, oznake, datum) : kopijaStranice(i, oznake, datum);
 }
 
 /** Sprema kopije u mapu do izvjestaja i nalazima dodaje adresu. Prijasnje kopije istog izvjestaja brisu se. */
@@ -50,9 +56,7 @@ export async function spremiKopije(izvjestaj: string, izvori: readonly ProcitanI
     // Nalaz izvan PDF-a, npr. u sazetku na stranici casopisa, i PDF koji se ne moze oznaciti.
     const ostali = moji.filter(({ p }) => !p.kopija);
     if (ostali.length === 0) return;
-    // Oznake se stavljaju na stranicu samo ako su svi nalazi u njezinu tekstu, a ne u PDF-u uz nju.
-    const naStranici = i.html && tekstIzHtmla(i.html) === i.tekst.slice(0, pdf ? pdf.pomak - 1 : undefined) && ostali.every((o) => !pdf || o.rasponi.every(([, b]) => b < pdf.pomak));
-    await writeFile(join(put, `${id}.html`), naStranici ? oznacenaStranica(i.html!, i.url, ostali, datum) : kopijaStranice(i, ostali, datum));
+    await writeFile(join(put, `${id}.html`), kopijaIzvora(i, ostali, datum));
     for (const { p, n } of ostali) p.kopija = `${mapa}/${id}.html#ductura-n${n}`;
   }));
 }

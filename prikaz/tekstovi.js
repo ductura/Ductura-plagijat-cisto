@@ -65,6 +65,11 @@ export const T = {
 
 const broj = new Intl.NumberFormat("hr-HR", { maximumFractionDigits: 1 });
 export const vrijeme = (x) => new Intl.DateTimeFormat("hr-HR", { dateStyle: "long", timeStyle: "short" }).format(new Date(x));
+export const dan = (x) => new Intl.DateTimeFormat("hr-HR", { dateStyle: "short" }).format(new Date(x));
+/** Sto je od interneta pretrazeno; nepretrazeno se nikad ne prikazuje kao cisto. */
+export const webOpis = (w) => !w ? "Internet nije pretražen."
+  : w.cijeliWeb ? `Na internetu je pretraženo ${w.odlomaka - w.nepretrazeno} od ${w.odlomaka} odlomaka rada.`
+  : "Od interneta su pretražene samo Narodne novine i stranice koje je sustav već čitao.";
 export const postotak = (x) => `${broj.format(x)} %`;
 /** 1 riječ, 2 riječi, 21 riječ. */
 export const rijeci = (n) => `${broj.format(n)} ${n % 10 === 1 && n % 100 !== 11 ? "riječ" : "riječi"}`;

@@ -21,7 +21,7 @@ export function adresaMjesta(url: string, odlomak: string, stranica?: number): s
   return `${url.split("#")[0]}#:~:text=${r.length <= 10 ? k(r) : `${k(r.slice(0, 5))},${k(r.slice(-5))}`}`;
 }
 /** Nekoliko rijeci prije i poslije, da se vidi gdje odlomak stoji. */
-const oko = (t: string, [a, b]: Raspon) => ({
+export const oko = (t: string, [a, b]: Raspon) => ({
   prije: (a > OKO ? "… " : "") + t.slice(Math.max(0, a - OKO), a).replace(a > OKO ? /^\S*\s+/ : /^/, ""),
   poslije: t.slice(b, b + OKO).replace(b + OKO < t.length ? /\s+\S*$/ : /$^/, "") + (b + OKO < t.length ? " …" : ""),
 });

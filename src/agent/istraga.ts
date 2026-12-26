@@ -13,6 +13,8 @@ export interface OpcaPretraga { naziv: string; trazi(odlomak: string): Promise<s
 export interface Nalaz { url: string; pocetak: number; kraj: number; rijeci: number; kategorija: Kategorija; izPamcenja: boolean }
 export interface OpcijeIstrage {
   pamcenje: Pamcenje; otvori: (url: string) => Promise<string>;
+  /** Nakon roka ne pocinje nista novo, a odlomci do kojih se nije stiglo broje se kao nepretrazeni. */
+  rokMs?: number;
   /** Stranica bez nalaza vise ne treba. */
   pusti?: (url: string) => void;
   trazilice?: IzvorPretrage[]; opca?: OpcaPretraga;
@@ -52,6 +54,13 @@ export async function istrazi(rad: string, o: OpcijeIstrage): Promise<Istraga> {
   const videno = new Map<string, Promise<void>>(), nestiglo = new Set<Raspon>(), izvori: Istraga["izvori"] = [];
   const greska = (g: unknown) => { const k = (g as Error).message.slice(0, 80); greske[k] = (greske[k] ?? 0) + 1; };
 
+  const kraj = o.rokMs === undefined ? Infinity : pocetak + o.rokMs, isteklo = () => performance.now() >= kraj;
+  const uRoku = <T>(p: Promise<T>): Promise<T> => {
+    if (kraj === Infinity) return p;
+    let t: NodeJS.Timeout | undefined;
+    return Promise.race([p, new Promise<never>((_, ne) => { t = setTimeout(() => ne(new Error("isteklo vrijeme")), Math.max(0, kraj - performance.now())); })]).finally(() => clearTimeout(t));
+  };
+
   function usporedi(url: string, tekst: string, izPamcenja: boolean): void {
     const { podudaranja } = provjeriPodudarnost(rad, new ZbirkaUMemoriji([{ id: url, vrsta: "izvor", tekst }]));
     if (podudaranja.length) izvori.push({ url, tekst }); else o.pusti?.(url);
@@ -74,8 +83,9 @@ export async function istrazi(rad: string, o: OpcijeIstrage): Promise<Istraga> {
         const spremljen = poznat === undefined && tekst !== undefined;
         if (tekst === undefined) {
           if (trosak.otvoreno >= najviseStranica) throw new Error("dosegnuta granica stranica");
+          if (isteklo()) throw new Error("isteklo vrijeme");
           trosak.otvoreno++;
-          tekst = await o.otvori(url);
+          tekst = await uRoku(o.otvori(url));
         }
         if (spremljen) trosak.izPamcenja++; else pamcenje.zapamti(url, tekst);
         usporedi(url, tekst, izPamcenja);
@@ -97,16 +107,16 @@ export async function istrazi(rad: string, o: OpcijeIstrage): Promise<Istraga> {
       let adrese = pamcenje.upit(s.naziv, niz);
       if (adrese) trosak.upitaIzPamcenja++;
       else {
-        if (trosak.upita >= najviseUpita) { nestiglo.add(r); return; }
+        if (trosak.upita >= najviseUpita || isteklo()) { nestiglo.add(r); return; }
         trosak.upita++;
         try {
-          const k = await s.trazi(niz);
+          const k = await uRoku(s.trazi(niz));
           adrese = k.map((x) => x.url);
           pamcenje.zapamtiUpit(s.naziv, niz, adrese);
           for (const x of k) if (x.tekst !== undefined) await pogledaj(x.url, x.tekst);
         } catch (g) { greska(g); continue; }
       }
-      for (const url of adrese.slice(0, naOdlomku)) { if (rijesen(r)) return; await pogledaj(url); }
+      for (const url of adrese.slice(0, naOdlomku)) { if (rijesen(r)) return; if (isteklo()) nestiglo.add(r); await pogledaj(url); }
     }
   });
 
@@ -116,13 +126,14 @@ export async function istrazi(rad: string, o: OpcijeIstrage): Promise<Istraga> {
     let adrese = pamcenje.upit(opca.naziv, t);
     if (adrese) trosak.opcihIzPamcenja++;
     else {
-      if (trosak.opcih >= najviseOpcih) { nestiglo.add(r); return; }
+      if (trosak.opcih >= najviseOpcih || isteklo()) { nestiglo.add(r); return; }
       trosak.opcih++;
-      try { pamcenje.zapamtiUpit(opca.naziv, t, adrese = await opca.trazi(t)); } catch (g) { greska(g); nestiglo.add(r); return; }
+      try { pamcenje.zapamtiUpit(opca.naziv, t, adrese = await uRoku(opca.trazi(t))); } catch (g) { greska(g); nestiglo.add(r); return; }
       nestiglo.delete(r);
     }
     // Usporedno, jer su adrese redom s razlicitih hostova.
     await Promise.all(adrese.slice(0, naOdlomku).map((u) => pogledaj(u)));
+    if (isteklo()) nestiglo.add(r);
   });
 
   trosak.ms = Math.round(performance.now() - pocetak);
