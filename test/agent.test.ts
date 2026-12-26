@@ -1,0 +1,141 @@
+import assert from "node:assert/strict";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import { Citac, javnaAdresa, tekstIzHtmla } from "../src/agent/citac.ts";
+import { HaikuPretraga } from "../src/agent/haiku.ts";
+import { istrazi, podijeli, pravniTekst } from "../src/agent/istraga.ts";
+import { Pamcenje } from "../src/agent/pamcenje.ts";
+
+const A = "Stari kameni most spajao je dvije obale rijeke puna tri stoljeća, sve dok ga proljetna bujica nije odnijela zajedno s mlinom i drvenom kapelicom. Mještani su potom godinama prelazili splavi koju je vukao par volova.";
+const B = "Pčelari s otoka bilježe datume cvatnje kadulje u male bilježnice koje se nasljeđuju s koljena na koljeno. Usporedbom tih zapisa vidi se da cvatnja danas počinje gotovo dva tjedna ranije nego prije pola stoljeća.";
+const SVOJE = "Ovaj odlomak napisao je autor sam za potrebe provjere i ne postoji nigdje drugdje na mreži. U njemu se slučajno spominju ljubičasti kišobrani, pokvareni metronom i susjed koji petkom vježba trubu na balkonu bez publike.";
+const RAD = `${A}\n${SVOJE}\n${B}`;
+const WEB: Record<string, string> = { "https://a.example/most": `Uvod. ${A} Kraj.`, "https://b.example/pcele": `Naslov. ${B}`, "https://c.example/sum": "Sasvim druga tema o uzgoju krumpira na pjeskovitom tlu uz redovito navodnjavanje i okopavanje." };
+const mreza = () => { const otvoreno: string[] = []; return { otvoreno, otvori: async (u: string) => { otvoreno.push(u); if (!(u in WEB)) throw new Error("404"); return WEB[u]; } }; };
+const opca = () => { const pitano: string[] = []; return { pitano, naziv: "lazna", trazi: async (t: string) => { pitano.push(t); return ["https://c.example/sum", ...(t.includes("kameni most") ? ["https://a.example/most"] : []), ...(t.includes("Pčelari") ? ["https://b.example/pcele"] : [])]; } }; };
+
+test("drugi prolaz nalazi iste izvore iz pamcenja, bez ijednog upita", async () => {
+  const pamcenje = new Pamcenje(), m1 = mreza(), o1 = opca();
+  const prvi = await istrazi(RAD, { pamcenje, otvori: m1.otvori, opca: o1, agenata: 4 });
+  assert.deepEqual([...new Set(prvi.nalazi.map((n) => n.url))], ["https://a.example/most", "https://b.example/pcele"]);
+  assert.equal(new Set(m1.otvoreno).size, m1.otvoreno.length, "ista adresa otvara se jednom, bez obzira na broj agenata");
+  assert.equal(o1.pitano.length, 3);
+  const m2 = mreza(), o2 = opca();
+  const drugi = await istrazi(RAD, { pamcenje, otvori: m2.otvori, opca: o2, agenata: 4 });
+  assert.deepEqual(drugi.nalazi.map(({ url, pocetak, kraj }) => [url, pocetak, kraj]), prvi.nalazi.map(({ url, pocetak, kraj }) => [url, pocetak, kraj]));
+  assert.ok(drugi.nalazi.every((n) => n.izPamcenja));
+  assert.equal(o2.pitano.length, 0, "i neuspjeli upit se pamti");
+  assert.equal(drugi.trosak.opcihIzPamcenja, 1);
+});
+
+test("izvor zapamcen uz jedan rad nadje se u drugom radu", async () => {
+  const pamcenje = new Pamcenje();
+  await istrazi(A, { pamcenje, otvori: mreza().otvori, opca: opca() });
+  const r = await istrazi(`${SVOJE}\n${A}`, { pamcenje, otvori: mreza().otvori });
+  assert.equal(r.nalazi[0].url, "https://a.example/most");
+  assert.equal(r.trosak.upita + r.trosak.opcih, 0);
+});
+
+test("model samo predlaze: stranica bez podudarnosti nije nalaz", async () => {
+  const r = await istrazi(SVOJE, { pamcenje: new Pamcenje(), otvori: mreza().otvori, opca: opca() });
+  assert.deepEqual(r.nalazi, []);
+  assert.equal(r.rijeseno, 0);
+});
+
+test("granica potrosnje vrijedi za sve agente zajedno i ostatak se prijavi", async () => {
+  const o = opca();
+  const r = await istrazi(`${SVOJE}\n${SVOJE.toUpperCase()}\n${SVOJE.replaceAll("a", "e")}`, { pamcenje: new Pamcenje(), otvori: mreza().otvori, opca: o, agenata: 8, najviseOpcih: 1 });
+  assert.equal(o.pitano.length, 1);
+  assert.equal(r.nepretrazeno, 2);
+});
+
+test("tekst trazilice koristi se bez otvaranja, a greska ne rusi istragu", async () => {
+  const m = mreza();
+  const r = await istrazi(RAD, { pamcenje: new Pamcenje(), otvori: m.otvori, trazilice: [
+    { naziv: "pokvarena", trazi: async () => { throw new Error("503"); } },
+    { naziv: "s-tekstom", trazi: async () => [{ url: "https://b.example/pcele", tekst: WEB["https://b.example/pcele"] }] }] });
+  assert.equal(r.nalazi[0].url, "https://b.example/pcele");
+  assert.deepEqual(m.otvoreno, []);
+  assert.ok(r.greske["503"] > 0);
+});
+
+test("pamcenje cuva cijeli tekst samo kad smije, preko ponovnog otvaranja datoteke", () => {
+  const mapa = mkdtempSync(join(tmpdir(), "pamcenje-"));
+  try {
+    const put = join(mapa, "p.sqlite"), nn = "https://narodne-novine.nn.hr/x.html";
+    let p = new Pamcenje(put);
+    p.zapamti("https://a.example/most", A); p.zapamti(nn, B); p.zapamtiUpit("t", "q", ["https://a.example/most"]);
+    p.zatvori();
+    p = new Pamcenje(put);
+    assert.equal(p.tekst("https://a.example/most"), undefined);
+    assert.equal(p.tekst(nn), B);
+    assert.equal(p.kandidati(RAD).length, 2);
+    assert.deepEqual(p.upit("t", "q"), ["https://a.example/most"]);
+    assert.equal(p.upit("druga", "q"), undefined);
+    p.zatvori();
+  } finally { rmSync(mapa, { recursive: true }); }
+});
+
+test("promijenjena stranica mijenja otiske, a upit istekne", () => {
+  let sada = 1e12;
+  const p = new Pamcenje(":memory:", { sada: () => sada });
+  p.zapamti("https://a.example/", A);
+  const prije = p.stanje().otisaka;
+  p.zapamti("https://a.example/", A);
+  assert.equal(p.stanje().otisaka, prije);
+  p.zapamti("https://a.example/", B);
+  assert.deepEqual(p.kandidati(A), []);
+  assert.equal(p.kandidati(B).length, 1);
+  p.zapamtiUpit("t", "q", []);
+  assert.deepEqual(p.upit("t", "q"), []);
+  sada += 31 * 86_400_000;
+  assert.equal(p.upit("t", "q"), undefined);
+});
+
+test("niz od 10 rijeci uvijek nadje zapamcenu stranicu", () => {
+  const p = new Pamcenje(), rijeci = A.split(" ");
+  p.zapamti("https://a.example/", A);
+  for (let i = 0; i + 10 <= rijeci.length; i++) assert.equal(p.kandidati(`xx yy ${rijeci.slice(i, i + 10).join(" ")} zz`).length, 1, `pomak ${i}`);
+});
+
+test("odlomci pokrivaju rad i preskacu popis literature", () => {
+  const o = podijeli(`${RAD}\nLiteratura\nHorvat, I. (2020). Mostovi i rijeke u povijesti. Zagreb: Izmišljena naklada.\n`);
+  assert.equal(o.length, 3);
+  assert.deepEqual(podijeli("Prekratko."), []);
+  assert.ok(pravniTekst("Prema članku 5. Zakona o radu") && !pravniTekst(B));
+});
+
+test("citac otvara samo javne adrese, a razlicite hostove usporedno", async () => {
+  for (const u of ["http://a.example/", "https://127.0.0.1/", "https://[::1]/", "https://localhost/", "https://x.internal/", "https://a.example:8443/", "https://u:p@a.example/", "nije"]) assert.equal(javnaAdresa(u), false, u);
+  let uTijeku = 0, najvise = 0;
+  const c = new Citac(() => ({ dohvati: async () => { najvise = Math.max(najvise, ++uTijeku); await new Promise((r) => setTimeout(r, 20)); uTijeku--; return Buffer.from("<p>Tekst &scaron;kole</p><script>x()</script>"); } }));
+  const t = await Promise.all(["https://a.example/1", "https://a.example/1", "https://b.example/1"].map(c.tekst));
+  assert.deepEqual(t, ["Tekst škole", "Tekst škole", "Tekst škole"]);
+  assert.equal(c.otvoreno, 2);
+  assert.equal(najvise, 2);
+  await assert.rejects(c.tekst("https://127.0.0.1/"), /nije javna/);
+  assert.equal(tekstIzHtmla("<p>pod<b>ebljano</b></p><p>novi &#269;lan</p>"), "podebljano novi član");
+});
+
+test("Haiku: adrese dolaze samo iz rezultata pretrage, a pauza se nastavi", async () => {
+  const pozivi: any[] = [];
+  const usage = { input_tokens: 1000, output_tokens: 100, server_tool_use: { web_search_requests: 1, web_fetch_requests: 0 } };
+  const rezultat = (url: string) => ({ type: "web_search_tool_result", tool_use_id: "t", content: [{ type: "web_search_result", url, title: "", encrypted_content: "", page_age: null }] });
+  const odgovori = [
+    { stop_reason: "pause_turn", usage, content: [rezultat("https://a.example/most")] },
+    { stop_reason: "end_turn", usage, content: [{ type: "web_search_tool_result", tool_use_id: "t", content: { type: "web_search_tool_result_error", error_code: "unavailable" } }, rezultat("https://b.example/pcele"), { type: "text", text: "Izvor je https://izmisljen.example/" }] },
+  ];
+  const h = new HaikuPretraga({ create: async (p: any) => { pozivi.push(structuredClone(p)); return odgovori.shift(); } } as any);
+  assert.deepEqual(await h.trazi(A), ["https://a.example/most", "https://b.example/pcele"]);
+  assert.equal(pozivi[1].messages.length, 2);
+  assert.ok(Math.abs(h.usd - 0.0203) < 1e-9);
+});
+
+test("stranica casopisa donosi i puni PDF, a neuspio PDF ne rusi sazetak", async () => {
+  const zvano: string[] = [];
+  const c = new Citac(() => ({ dohvati: async (u) => { zvano.push(u); if (u.endsWith("/pdf")) throw new Error("403"); return Buffer.from('<meta name="citation_pdf_url" content="/clanak/pdf"><p>Sažetak</p>'); } }));
+  assert.equal((await c.tekst("https://a.example/clanak")).trim(), "Sažetak");
+  assert.deepEqual(zvano, ["https://a.example/clanak", "https://a.example/clanak/pdf"]);
+});

@@ -1,0 +1,126 @@
+// Istraga jednog rada: isti se agent pokrene u onoliko primjeraka koliko treba, a svi uzimaju
+// odlomke iz istog reda. Redoslijed ide od najjeftinijeg: pamcenje, izravna pretraga izvora,
+// pa tek onda model. Svaka se otvorena stranica usporedi s cijelim radom, zato jedan nalaz
+// zatvara i druge odlomke. U izvjestaj ulazi samo ono sto je motor podudario.
+import { popisLiterature, type Raspon } from "../navodi.ts";
+import { nizovi, type Trazilica } from "../pretraga-izvora.ts";
+import { provjeriPodudarnost, ZbirkaUMemoriji, type Kategorija } from "../provjera.ts";
+import type { Pamcenje } from "./pamcenje.ts";
+
+export interface IzvorPretrage extends Trazilica { /** Bez toga trazilica dobiva svaki odlomak. */ prikladna?: (odlomak: string) => boolean }
+/** Pretraga cijelog weba, npr. Haiku; vraca samo adrese, nikad zakljucak. */
+export interface OpcaPretraga { naziv: string; trazi(odlomak: string): Promise<string[]> }
+export interface Nalaz { url: string; pocetak: number; kraj: number; rijeci: number; kategorija: Kategorija; izPamcenja: boolean }
+export interface OpcijeIstrage {
+  pamcenje: Pamcenje; otvori: (url: string) => Promise<string>; trazilice?: IzvorPretrage[]; opca?: OpcaPretraga;
+  agenata?: number; najviseUpita?: number; najviseOpcih?: number; najviseStranica?: number; naOdlomku?: number;
+}
+export interface Istraga {
+  nalazi: Nalaz[]; odlomaka: number; rijeseno: number;
+  /** Odlomci do kojih se nije stiglo zbog granice potrosnje; nepoznato nije cisto. */
+  nepretrazeno: number;
+  trosak: { upita: number; upitaIzPamcenja: number; opcih: number; opcihIzPamcenja: number; otvoreno: number; izPamcenja: number; ms: number };
+  greske: Record<string, number>;
+}
+
+/** Rad bez popisa literature, u komadima od 30 do 80 rijeci na granici recenice. */
+export function podijeli(tekst: string): Raspon[] {
+  const literatura = popisLiterature(tekst), izlaz: Raspon[] = [];
+  let od = -1, do_ = 0, n = 0;
+  const zatvori = () => { if (od >= 0 && n >= 8) izlaz.push([od, do_]); od = -1; n = 0; };
+  for (const m of tekst.matchAll(/[^\n.!?]+(?:[.!?]+(?=\s|$)|[.!?]+|\n|$)/g)) {
+    const a = m.index, b = a + m[0].length;
+    if (literatura.some(([x, y]) => a < y && b > x)) { zatvori(); continue; }
+    if (od < 0) od = a;
+    do_ = b; n += m[0].split(/\s+/).filter(Boolean).length;
+    if (n >= 80 || (n >= 30 && /[.!?\n]\s*$/.test(m[0]))) zatvori();
+  }
+  zatvori();
+  return izlaz;
+}
+
+export async function istrazi(rad: string, o: OpcijeIstrage): Promise<Istraga> {
+  const { pamcenje, trazilice = [], opca, agenata = 8, najviseUpita = 60, najviseOpcih = 30, najviseStranica = 200, naOdlomku = 10 } = o;
+  const pocetak = performance.now(), odlomci = podijeli(rad), nalazi: Nalaz[] = [], greske: Record<string, number> = {};
+  const trosak = { upita: 0, upitaIzPamcenja: 0, opcih: 0, opcihIzPamcenja: 0, otvoreno: 0, izPamcenja: 0, ms: 0 };
+  const videno = new Map<string, Promise<void>>(), nestiglo = new Set<Raspon>();
+  const greska = (g: unknown) => { const k = (g as Error).message.slice(0, 80); greske[k] = (greske[k] ?? 0) + 1; };
+
+  function usporedi(url: string, tekst: string, izPamcenja: boolean): void {
+    for (const p of provjeriPodudarnost(rad, new ZbirkaUMemoriji([{ id: url, vrsta: "izvor", tekst }])).podudaranja)
+      nalazi.push({ url, pocetak: p.pocetak, kraj: p.kraj, rijeci: p.rijeci, kategorija: p.kategorija, izPamcenja });
+  }
+  // Pola odlomka mora biti pokriveno dokazom; ostatak moze doci iz drugog izvora.
+  function rijesen([a, b]: Raspon): boolean {
+    const dijelovi = nalazi.filter((n) => n.pocetak < b && n.kraj > a).map((n) => [Math.max(a, n.pocetak), Math.min(b, n.kraj)]).sort((x, y) => x[0] - y[0]);
+    let zbroj = 0, dokle = a;
+    for (const [x, y] of dijelovi) { zbroj += Math.max(0, y - Math.max(x, dokle)); dokle = Math.max(dokle, y); }
+    return zbroj * 2 >= b - a;
+  }
+  function pogledaj(url: string, poznat?: string, izPamcenja = false): Promise<void> {
+    let p = videno.get(url);
+    if (p) return p;
+    videno.set(url, p = (async () => {
+      try {
+        let tekst = poznat ?? pamcenje.tekst(url);
+        const spremljen = poznat === undefined && tekst !== undefined;
+        if (tekst === undefined) {
+          if (trosak.otvoreno >= najviseStranica) throw new Error("dosegnuta granica stranica");
+          trosak.otvoreno++;
+          tekst = await o.otvori(url);
+        }
+        if (spremljen) trosak.izPamcenja++; else pamcenje.zapamti(url, tekst);
+        usporedi(url, tekst, izPamcenja);
+      } catch (g) { greska(g); }
+    })());
+    return p;
+  }
+  const uRedu = async <T>(posao: readonly T[], radi: (x: T) => Promise<void>) => {
+    const red = [...posao];
+    await Promise.all(Array.from({ length: Math.min(agenata, red.length) }, async () => { for (let x; (x = red.shift()) !== undefined;) await radi(x); }));
+  };
+
+  await uRedu(pamcenje.kandidati(rad), (k) => pogledaj(k.url, undefined, true));
+
+  await uRedu(odlomci, async (r) => {
+    const t = rad.slice(...r);
+    for (const s of trazilice.filter((x) => x.prikladna?.(t) ?? true)) for (const niz of [...new Set([...nizovi(t, 2), ...nizovi(t, 2, 4)])]) {
+      if (rijesen(r)) return;
+      let adrese = pamcenje.upit(s.naziv, niz);
+      if (adrese) trosak.upitaIzPamcenja++;
+      else {
+        if (trosak.upita >= najviseUpita) { nestiglo.add(r); return; }
+        trosak.upita++;
+        try {
+          const k = await s.trazi(niz);
+          adrese = k.map((x) => x.url);
+          pamcenje.zapamtiUpit(s.naziv, niz, adrese);
+          for (const x of k) if (x.tekst !== undefined) await pogledaj(x.url, x.tekst);
+        } catch (g) { greska(g); continue; }
+      }
+      for (const url of adrese.slice(0, naOdlomku)) { if (rijesen(r)) return; await pogledaj(url); }
+    }
+  });
+
+  if (opca) await uRedu(odlomci, async (r) => {
+    if (rijesen(r)) return;
+    const t = rad.slice(...r).trim();
+    let adrese = pamcenje.upit(opca.naziv, t);
+    if (adrese) trosak.opcihIzPamcenja++;
+    else {
+      if (trosak.opcih >= najviseOpcih) { nestiglo.add(r); return; }
+      trosak.opcih++;
+      try { pamcenje.zapamtiUpit(opca.naziv, t, adrese = await opca.trazi(t)); } catch (g) { greska(g); nestiglo.add(r); return; }
+      nestiglo.delete(r);
+    }
+    // Usporedno, jer su adrese redom s razlicitih hostova.
+    await Promise.all(adrese.slice(0, naOdlomku).map((u) => pogledaj(u)));
+  });
+
+  trosak.ms = Math.round(performance.now() - pocetak);
+  nalazi.sort((a, b) => a.pocetak - b.pocetak || b.rijeci - a.rijeci);
+  return { nalazi, odlomaka: odlomci.length, rijeseno: odlomci.filter(rijesen).length, nepretrazeno: [...nestiglo].filter((r) => !rijesen(r)).length, trosak, greske };
+}
+
+/** Propisi: jedina trazilica s ogranicenim podrucjem, pa joj idu samo odlomci pravnog jezika. */
+export const pravniTekst = (t: string): boolean => /(?:^|[^\p{L}])(?:zakon|član(?:ak|k)|pravilnik|uredb|odluk|stav(?:ak|k)|propis|narodn\p{L}* novin|točk\p{L}* \d)/iu.test(t);
