@@ -1,5 +1,5 @@
 // Koliko mjesta uzima pamćenje i koliko traje upit kad naraste. Bez mreže.
-//   node bench/agent-pamcenje.ts [broj stranica, zadano 5000]
+//   node bench/agent-pamcenje.ts [broj stranica, zadano 2000]
 // Stvarne stranice daju veličinu, a umjetne (iste riječi, izmiješane) glasnoću baze za brzinu.
 import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -8,7 +8,7 @@ import { brotliCompressSync } from "node:zlib";
 import { Pamcenje } from "../src/agent/pamcenje.ts";
 import type { Izvor } from "./mjere/web.ts";
 
-const broj = Number(process.argv[2] ?? 5_000), izvori: Izvor[] = JSON.parse(await readFile("podaci/web-tocnost/izvori.json", "utf8"));
+const broj = Number(process.argv[2] ?? 2_000), izvori: Izvor[] = JSON.parse(await readFile("podaci/web-tocnost/izvori.json", "utf8"));
 const mapa = await mkdtemp(join(tmpdir(), "pamcenje-"));
 let x = 1;
 const slucajno = (n: number) => (x = Math.imul(x ^ (x >>> 15), 0x2c1b3c6d) + 0x9e3779b9 | 0, (x >>> 0) % n);
