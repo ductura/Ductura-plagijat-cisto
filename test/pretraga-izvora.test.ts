@@ -10,6 +10,8 @@ test("nizovi su doslovni, ne preklapaju se i ne prelaze interpunkciju", () => {
   assert.equal(n.length, 2); // u 23 riječi stanu samo dva niza izabrana po težini
   for (const x of n) assert.ok(T.includes(x) && x.split(" ").length === 7);
   assert.deepEqual(nizovi("Jedan, dva."), []);
+  assert.equal(nizovi("Pasjak, Rupa, Goričan, Požane")[0], "Pasjak Rupa Goričan Požane");
+  assert.ok(nizovi(T, 3, 4).every((x) => x.split(" ").length === 4));
   assert.equal(nizovi("riječi: „od stavka devet ovoga članka”")[0], "od stavka devet ovoga članka");
 });
 
@@ -31,6 +33,8 @@ test("otvara sve kandidate dok motor ne potvrdi, a tudji tekst ne prijavljuje", 
   assert.deepEqual([i.dokazi.length, i.dokazi[0].url, i.dokazi[0].udio, i.upita, i.otvoreno, i.greske.length], [1, "pravo", 1, 1, 3, 1]);
   const prazno = await provjeriIzravno("Ovo je potpuno izmišljena rečenica koju nitko nikada prije nije nigdje napisao ni objavio.", [t], otvori);
   assert.equal(prazno.dokazi.length, 0);
+  assert.equal((await provjeriIzravno(T, [{ naziv: "p", trazi: async (n) => n.split(" ").length === 4 ? [{ url: "pravo" }] : [] }], otvori)).dokazi[0].url, "pravo");
+  assert.equal((await provjeriIzravno(T, [{ naziv: "p", trazi: async (n) => n.split(" ").length === 4 ? [{ url: "pravo" }] : [] }], otvori, { kratki: 0 })).dokazi.length, 0);
 });
 
 test("pad jedne trazilice ne rusi ostale", async () => {

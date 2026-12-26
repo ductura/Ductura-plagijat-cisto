@@ -39,9 +39,11 @@ export function core(dohvati: Dohvat): Trazilica {
 
 /** Nizovi uzastopnih rijeci bez interpunkcije, iz razlicitih dijelova odlomka; prednost imaju dulje rijeci. */
 export function nizovi(tekst: string, najvise = 3, duljina = 7): string[] {
-  const dijelovi = tekst.split(/[^\p{L}\p{N}\s-]+/u).map((d) => d.trim().split(/\s+/).filter(Boolean));
+  let dijelovi = tekst.split(/[^\p{L}\p{N}\s-]+/u).map((d) => d.trim().split(/\s+/).filter(Boolean));
+  // Popis kratkih stavki nema dovoljno dug komad; trazilice u navodnicima ionako zanemaruju zareze.
+  if (!dijelovi.some((d) => d.length >= 4)) dijelovi = [dijelovi.flat()];
   const prozori: { d: number; od: number; do: number; niz: string; tezina: number }[] = [];
-  for (const n of [duljina, 5, 4]) {
+  for (const n of new Set([duljina, 5, 4].filter((x) => x <= duljina))) {
     dijelovi.forEach((r, d) => { for (let i = 0; i + n <= r.length; i++) { const niz = r.slice(i, i + n).join(" "); prozori.push({ d, od: i, do: i + n, niz, tezina: niz.length }); } });
     if (prozori.length) break;
   }
@@ -54,9 +56,10 @@ export function nizovi(tekst: string, najvise = 3, duljina = 7): string[] {
 }
 
 /** Pita redom i staje cim motor nadje dokaz; bez dokaza vraca najbolje sto je nasao. */
-export async function provjeriIzravno(odlomak: string, trazilice: Trazilica[], otvori: (url: string) => Promise<string>, o: { najviseUpita?: number; najviseKandidata?: number; dovoljno?: number } = {}): Promise<IshodIzravne> {
-  const { najviseUpita = 3, najviseKandidata = 5, dovoljno = 0.5 } = o, ishod: IshodIzravne = { dokazi: [], upita: 0, otvoreno: 0, greske: [] };
-  const redovi = nizovi(odlomak, najviseUpita);
+export async function provjeriIzravno(odlomak: string, trazilice: Trazilica[], otvori: (url: string) => Promise<string>, o: { najviseUpita?: number; najviseKandidata?: number; dovoljno?: number; kratki?: number } = {}): Promise<IshodIzravne> {
+  const { najviseUpita = 3, najviseKandidata = 5, dovoljno = 0.5, kratki = 3 } = o, ishod: IshodIzravne = { dokazi: [], upita: 0, otvoreno: 0, greske: [] };
+  // Kraci nizovi idu tek kad dulji ne uspiju: hvataju tekst u kojem je dio rijeci premjesten.
+  const redovi = [...new Set([...nizovi(odlomak, najviseUpita), ...(kratki ? nizovi(odlomak, kratki, 4) : [])])];
   await Promise.all(trazilice.map(async (t) => {
     const videno = new Set<string>();
     let nasao = false;
