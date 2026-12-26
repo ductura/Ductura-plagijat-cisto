@@ -3,6 +3,8 @@
 import { parseRobots, type RobotsPravila } from "../baza-javnih.ts";
 
 export const NAJMANJA_PAUZA_S = 5;
+/** Sucelja namijenjena programima: OpenAIRE u zaglavlju odgovora dopusta 7200 upita na sat, a OpenAlex vise upita u sekundi. */
+const SUCELJA: Record<string, number> = { "api.openalex.org": 0.2, "api.openaire.eu": 0.5 };
 /** Host koji trazi duzu pauzu se ne koristi; pauza se nikad ne skracuje. */
 export const NAJVECA_PAUZA_S = 3600;
 const NAJVISE_BAJTOVA = 60_000_000;
@@ -37,7 +39,7 @@ export class PristojnaMreza {
     let h = this.#hostovi.get(u.host);
     if (!h) {
       this.#hostovi.set(u.host, h = { pravila: null, slobodan: 0, odbio: false });
-      const r = await this.#zahtjev(`https://${u.host}/robots.txt`, h);
+      const r = await this.#zahtjev(`https://${u.host}/robots.txt`, h, u.host);
       // Bez robots.txt nema zabrane; ako je nedostupan iz drugog razloga, ne zna se.
       if (r.ok) h.pravila = parseRobots(new TextDecoder().decode(await tijelo(r)), AGENT);
       else if (r.status === 404 || r.status === 410) h.pravila = parseRobots("");
@@ -45,11 +47,11 @@ export class PristojnaMreza {
       const trazi = h.pravila?.crawlDelaySekunde ?? 0;
       if (trazi > NAJVECA_PAUZA_S) h.odbio = true;
       // Pauza vrijedi i za prvi zahtjev nakon robots.txt.
-      h.slobodan += Math.max(0, trazi - NAJMANJA_PAUZA_S) * 1000;
+      h.slobodan += Math.max(0, trazi - (SUCELJA[u.host] ?? NAJMANJA_PAUZA_S)) * 1000;
     }
     if (h.odbio || !h.pravila) throw new HostOdbio(u.host);
     if (!h.pravila.dopusteno(u.pathname + u.search)) throw new RobotsZabranjuje(url);
-    const r = await this.#zahtjev(url, h);
+    const r = await this.#zahtjev(url, h, u.host);
     const cilj = r.headers.get("location");
     if (r.status >= 300 && r.status < 400 && cilj) {
       if (skokova === 0) throw new Error("previse preusmjeravanja");
@@ -60,13 +62,13 @@ export class PristojnaMreza {
     return tijelo(r);
   }
 
-  async #zahtjev(url: string, h: { pravila: RobotsPravila | null; slobodan: number }): Promise<Response> {
+  async #zahtjev(url: string, h: { pravila: RobotsPravila | null; slobodan: number }, host: string): Promise<Response> {
     const ms = h.slobodan - this.#o.sada();
     if (ms > 0) await this.#o.cekaj(ms);
     try {
       return await this.#o.fetch(url, { headers: { "user-agent": `${AGENT}/0.1` }, redirect: "manual", signal: AbortSignal.timeout(60_000) });
     } finally {
-      const pauza = Math.max(NAJMANJA_PAUZA_S, h.pravila?.crawlDelaySekunde ?? 0);
+      const pauza = Math.max(SUCELJA[host] ?? NAJMANJA_PAUZA_S, h.pravila?.crawlDelaySekunde ?? 0);
       h.slobodan = this.#o.sada() + pauza * 1000;
     }
   }

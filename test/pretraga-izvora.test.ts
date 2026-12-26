@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { core, doaj, narodneNovine, nizovi, provjeriIzravno, type Trazilica } from "../src/pretraga-izvora.ts";
+import { core, doaj, kljucneRijeci, narodneNovine, nizovi, openAire, openAlex, provjeriIzravno, type Trazilica } from "../src/pretraga-izvora.ts";
 
 const T = "Dozvola se izdaje na rok od najdulje trideset godina i obuhvaća istražno razdoblje te razdoblje eksploatacije koje započinje izravnom dodjelom koncesije investitoru.";
 const b = (s: string) => new TextEncoder().encode(s);
@@ -41,4 +41,29 @@ test("pad jedne trazilice ne rusi ostale", async () => {
   const i = await provjeriIzravno(T, [{ naziv: "a", trazi: async () => { throw new Error("503"); } }, { naziv: "b", trazi: async () => [{ url: "u", tekst: T }] }], async () => "");
   assert.equal(i.dokazi[0].trazilica, "b");
   assert.ok(i.greske.length > 0);
+});
+
+test("OpenAIRE daje sazetak bez oznaka i stranicu zapisa prije DOI-ja", async () => {
+  let u = "";
+  const s = openAire(async (x) => (u = x, b(JSON.stringify({ results: [
+    { descriptions: ["<jats:p>Prvi &amp; drugi</jats:p>"], instances: [{ urls: ["https://doi.org/10.1/x", "http://repozitorij.example/1"] }, { urls: ["https://hrcak.srce.hr/12"] }] },
+    { descriptions: ["Bez adrese"], instances: [{ urls: ["ftp://x"] }] }, { descriptions: null, instances: [{ urls: ["https://a.example/"] }] }] }))));
+  assert.deepEqual((await s.trazi("a b")).map((k) => [k.url, k.tekst!.trim()]), [["https://hrcak.srce.hr/12", "Prvi & drugi"]]);
+  assert.match(u, /^https:\/\/api\.openaire\.eu\/.*search=a\+b/);
+  assert.equal(s.upiti!(T)[0], kljucneRijeci(T, 4));
+});
+
+test("OpenAIRE uz odlomak pita i po recenici, pa vlastiti tekst ne potisne prepisani", () => {
+  const prepisano = "Neki podaci ukazuju da među mladima postoji negativan stav prema učenju matematike.", vlastito = "Najneobjašnjivije međuuniverzitetske interdisciplinarnosti preispitujemo eksperimentalno.";
+  const u = openAire(async () => b("{}")).upiti!(`${vlastito} ${prepisano}`);
+  assert.notEqual(u[0], kljucneRijeci(prepisano, 4));
+  assert.ok(u.includes(kljucneRijeci(prepisano, 4)));
+});
+
+test("OpenAlex bez navodnika odbacuje presirok upit", async () => {
+  const s = (count: number) => openAlex(async () => b(JSON.stringify({ meta: { count }, results: [{ locations: [{ landing_page_url: null, pdf_url: "https://a.example/x.pdf" }] }, { locations: [] }] })));
+  assert.deepEqual(await s(3).trazi("rijetke riječi"), [{ url: "https://a.example/x.pdf" }]);
+  assert.deepEqual(await s(5000).trazi("česte riječi"), []);
+  assert.equal((await s(5000).trazi('"točan niz"')).length, 1);
+  assert.ok(s(1).upiti!(T)[0].startsWith('"'));
 });

@@ -6,7 +6,10 @@ Stanje: radi izvan produkcije. Kod je u `src/agent/`, naredba je `npm run agent 
 
 1. **Podjela.** Rad se bez popisa literature dijeli na odlomke od 30 do 80 riječi.
 2. **Pamćenje.** Otisci cijelog rada uspoređuju se sa svim stranicama koje su agenti ikad otvorili. To ne traži mrežu ni model.
-3. **Izravna pretraga.** Skripta traži točne nizove riječi u tražilici samog izvora. Zasad su to Narodne novine, samo za odlomke pravnog jezika.
+3. **Izravna pretraga, bez modela.** Skripta pita javna sučelja, redom od najjeftinijeg:
+   - **OpenAIRE** (besplatno, bez ključa, do 7200 upita na sat): sažeci iz Hrčka, CROSBI-ja, Dabra i stranih repozitorija. Upit čine četiri najdulje riječi odlomka, pa prežive preslagivanje rečenice. Sažetak stiže s odgovorom, a stranica se otvara samo kad se tekst podudara.
+   - **OpenAlex**: puni tekst dijela radova u otvorenom pristupu. Vraća adrese, a članak se otvara na izvoru. Upit stoji 0,001 USD iz dnevne kvote, zato su najviše dva po odlomku.
+   - **Narodne novine**, samo za odlomke pravnog jezika.
 4. **Haiku.** Samo preostali odlomci idu modelu koji smišlja upite i pretražuje web. Od njega se uzimaju jedino adrese iz rezultata.
 5. **Dokaz.** Svaku stranicu motor uspoređuje s cijelim radom. U izvještaj ulazi samo tekst koji je motor podudario, pa model ne može izmisliti izvor.
 
@@ -48,6 +51,8 @@ Uzorak je malen: pokazuje da pamćenje štedi vrijeme i upite, ne kolika je opć
 
 ## Granice
 
+- Izravna pretraga šalje kratke dijelove teksta rada (do sedam riječi zaredom ili pet pojedinačnih) službama OpenAIRE, OpenAlex i Narodne novine. Za stvarne radove to mora pisati u obavijesti studentu i u ugovoru o obradi.
+- Izravna pretraga ne pokriva obične web-stranice, blogove ni Wikipediju. Za njih i dalje treba model ili plaćena tražilica.
 - Haiku još nije pokrenut kroz API jer nema ključa; provjeren je samo s lažnim odgovorima. Ručni krug s istim načinom pretrage opisan je u `docs/31-web-pretraga-mjerenje.md`.
 - Pamćenje je za jedno računalo. Više poslužitelja tražilo bi postojeću PostgreSQL bazu.
 - Parafraza i prijevod nalaze se samo ako ih pretraga nađe, a motor ovdje dokazuje jednake riječi.

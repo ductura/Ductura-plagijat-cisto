@@ -15,14 +15,16 @@ import { HostOdbio, PristojnaMreza } from "../src/uvoz/mreza.ts";
 import { adreseTeksta } from "../src/uvoz/uvoz.ts";
 import { hrvatski, istaAdresa, istiNiz, izdvoji, IZVORA_PO_VRSTI, PREINAKE, slozi, slucajni, VRSTE_IZVORA, type Izvor, type VrstaIzvora } from "./mjere/web.ts";
 
-const MAPA = "podaci/web-tocnost", IZVORI = `${MAPA}/izvori.json`;
+/** Drugi skup izvora, koji nije koristen pri podesavanju: NOVI_SKUP=1. */
+const NOVI = Boolean(process.env.NOVI_SKUP);
+const MAPA = NOVI ? "podaci/web-tocnost-novi" : "podaci/web-tocnost", IZVORI = `${MAPA}/izvori.json`;
 const NAJVISE_ZAHTJEVA = 1000, UPITA_PO_RADU = 16;
 // Namjerno pomiješane poznate i slabo čitane teme.
 const WIKI = ["Karlovac", "Vukovar", "Sinj", "Lastovo", "Medvednica", "Kupa", "Vransko_jezero", "Papuk", "Učka", "Glagoljica", "Marin_Držić", "Ivana_Brlić-Mažuranić",
   "Tin_Ujević", "Andrija_Mohorovičić", "Slavoljub_Penkala", "Banovina_Hrvatska", "Vojna_krajina", "Seljačka_buna", "Sinjska_alka", "Licitar", "Čipka", "Tambura", "Fotosinteza",
   "Inflacija", "Demokracija", "Sociologija", "Potres", "Željeznica", "Pčela", "Maslina", "Hrvatski_sabor", "Dubrovačka_Republika", "Zadarska_županija", "Varaždin"];
 // Prvi broj svake godine: oznake su sigurne jer numeracija kreće od 1.
-const NN = [1, 4, 7].flatMap((c) => Array.from({ length: 14 }, (_, i) => `${2012 + i}_01_1_${c}`));
+const NN = (NOVI ? [2, 5, 9] : [1, 4, 7]).flatMap((c) => Array.from({ length: 14 }, (_, i) => `${2012 + i}_01_1_${c}`));
 
 const entiteti: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', nbsp: " ", ndash: "-", mdash: "-", bdquo: "„", rdquo: "”", ldquo: "“" };
 const bezOznaka = (h: string) => h.replace(/<(style|script|sup)\b[\s\S]*?<\/\1>/gi, "").replace(/<[^>]+>/g, "")
@@ -48,7 +50,7 @@ async function dohvatiIzvore(): Promise<void> {
     catch (g) { if (g instanceof HostOdbio) throw g; console.log("preskočeno", url, (g as Error).message); }
   };
   const hrcak = async () => {
-    for (const od of ["2023-06-07", "2024-09-10", "2025-10-01", "2022-03-01"]) {
+    for (const od of NOVI ? ["2024-03-05", "2021-11-03", "2025-04-08", "2020-05-06"] : ["2023-06-07", "2024-09-10", "2025-10-01", "2022-03-01"]) {
       if (!treba("hrcak-sazetak") && !treba("hrcak-pdf")) return;
       for await (const s of citajKatalog("hrcak", mreza, { od, najviseStranica: 6 })) {
         for (const z of s.zapisi) {
@@ -69,7 +71,8 @@ async function dohvatiIzvore(): Promise<void> {
   };
   const samo = process.argv[3];
   const poslovi = samo === "hrcak" ? [hrcak] : [
-    async () => { for (const t of WIKI) await stranica("wikipedija", `https://hr.wikipedia.org/wiki/${encodeURIComponent(t)}`); },
+    // Wikipedija je odbila (429), pa se u novom skupu ne dira.
+    async () => { if (!NOVI) for (const t of WIKI) await stranica("wikipedija", `https://hr.wikipedia.org/wiki/${encodeURIComponent(t)}`); },
     async () => { for (const c of NN) await stranica("narodne-novine", `https://narodne-novine.nn.hr/clanci/sluzbeni/${c}.html`); },
     hrcak,
   ];

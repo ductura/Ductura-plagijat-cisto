@@ -85,8 +85,8 @@ export function izmisljenaRecenica(i: number, sl: () => number): string {
 }
 
 /** Vrste izvora i preinake ravnomjerno: svaka kombinacija šest puta. */
-export function slozi(izvori: readonly Izvor[], sjeme = 20261226): Rad[] {
-  const sl = slucajni(sjeme), poVrsti = new Map(VRSTE_IZVORA.map((v) => {
+export function slozi(izvori: readonly Izvor[], sjeme = 20261226, vrste: readonly VrstaIzvora[] = VRSTE_IZVORA): Rad[] {
+  const sl = slucajni(sjeme), poVrsti = new Map(vrste.map((v) => {
     const svi = izvori.filter((i) => i.vrsta === v), n = Math.min(IZVORA_PO_VRSTI, Math.floor(svi.length / NAJMANJE_IZVORA) * NAJMANJE_IZVORA);
     if (n === 0) throw new Error(`premalo izvora: ${v}`);
     return [v, svi.slice(0, n)];
@@ -95,7 +95,7 @@ export function slozi(izvori: readonly Izvor[], sjeme = 20261226): Rad[] {
   for (let n = 0; n < RADOVA_S_ODLOMCIMA + CISTIH_RADOVA; n++) {
     const odlomci: Odlomak[] = [];
     for (let k = 0; n < RADOVA_S_ODLOMCIMA && k < ODLOMAKA_PO_RADU; k++) {
-      const p = n * ODLOMAKA_PO_RADU + k, vrsta = VRSTE_IZVORA[p % 4], red = poVrsti.get(vrsta)!, j = Math.floor(p / 4);
+      const p = n * ODLOMAKA_PO_RADU + k, vrsta = vrste[p % vrste.length], red = poVrsti.get(vrsta)!, j = Math.floor(p / vrste.length);
       const i = red[j % red.length], preinaka = PREINAKE[(j + Math.floor(j / red.length)) % PREINAKE.length], tekst = izdvoji(i.tekst, preinaka, sl);
       if (!tekst) throw new Error(`izvor bez odlomka: ${i.id}`);
       odlomci.push({ izvor: i.id, vrsta, preinaka, tekst });

@@ -1,10 +1,13 @@
 // Pretraga interneta za jedan rad, za servis i za naredbu. Vraca stranice s podudaranjem, kakve su procitane.
 import { izvornikPdf } from "../citanje/index.ts";
-import { narodneNovine } from "../pretraga-izvora.ts";
+import { narodneNovine, openAire, openAlex, type Dohvat } from "../pretraga-izvora.ts";
 import { NAJMANJA_PAUZA_S } from "../uvoz/mreza.ts";
 import { Citac } from "./citac.ts";
-import { istrazi, pravniTekst, type Istraga, type OpcaPretraga } from "./istraga.ts";
+import { istrazi, pravniTekst, type Istraga, type IzvorPretrage, type OpcaPretraga } from "./istraga.ts";
 import type { Pamcenje } from "./pamcenje.ts";
+
+/** Sucelja koja se smiju pitati bez modela i bez kljuca; najsire i najjeftinije ide prvo. */
+export const izravne = (dohvati: Dohvat): IzvorPretrage[] => [openAire(dohvati), openAlex(dohvati), { ...narodneNovine(dohvati), prikladna: pravniTekst }];
 
 /** Stranica u trenutku citanja. `pomak` je pocetak teksta PDF-a u `tekst`, a `stranice` su poceci stranica u tekstu PDF-a. */
 export interface WebIzvor {
@@ -24,7 +27,7 @@ export function napraviPretragu({ citac: novi = () => new Citac(), ...o }: Posta
   return (tekst) => {
     const moj = red.then(async () => {
       const citac = novi(), procitano = new Date().toISOString();
-      const istraga = await istrazi(tekst, { ...o, otvori: citac.tekst, pusti: citac.pusti, trazilice: [{ ...narodneNovine(citac.bajtovi), prikladna: pravniTekst }] });
+      const istraga = await istrazi(tekst, { ...o, otvori: citac.tekst, pusti: citac.pusti, trazilice: izravne(citac.bajtovi) });
       const izvori = istraga.izvori.map((i): WebIzvor => {
         const p = citac.pdf.get(i.url), izvornik = p && izvornikPdf(p.rad, p.datoteka);
         return { ...i, procitano, naslov: citac.naslovi.get(i.url), html: citac.html.get(i.url), pdf: p && izvornik && { adresa: p.adresa, pomak: p.pomak, ...izvornik } };

@@ -48,7 +48,7 @@ export function podijeli(tekst: string): Raspon[] {
 }
 
 export async function istrazi(rad: string, o: OpcijeIstrage): Promise<Istraga> {
-  const { pamcenje, trazilice = [], opca, agenata = 8, najviseUpita = 60, najviseOpcih = 30, najviseStranica = 200, naOdlomku = 10 } = o;
+  const { pamcenje, trazilice = [], opca, agenata = 8, najviseUpita = 600, najviseOpcih = 30, najviseStranica = 200, naOdlomku = 10 } = o;
   const pocetak = performance.now(), odlomci = podijeli(rad), nalazi: Nalaz[] = [], greske: Record<string, number> = {};
   const trosak = { upita: 0, upitaIzPamcenja: 0, opcih: 0, opcihIzPamcenja: 0, otvoreno: 0, izPamcenja: 0, ms: 0 };
   const videno = new Map<string, Promise<void>>(), nestiglo = new Set<Raspon>(), izvori: Istraga["izvori"] = [];
@@ -61,6 +61,7 @@ export async function istrazi(rad: string, o: OpcijeIstrage): Promise<Istraga> {
     return Promise.race([p, new Promise<never>((_, ne) => { t = setTimeout(() => ne(new Error("isteklo vrijeme")), Math.max(0, kraj - performance.now())); })]).finally(() => clearTimeout(t));
   };
 
+  const podudara = (tekst: string): boolean => provjeriPodudarnost(rad, new ZbirkaUMemoriji([{ id: "x", vrsta: "izvor", tekst }])).podudaranja.length > 0;
   function usporedi(url: string, tekst: string, izPamcenja: boolean): void {
     const { podudaranja } = provjeriPodudarnost(rad, new ZbirkaUMemoriji([{ id: url, vrsta: "izvor", tekst }]));
     if (podudaranja.length) izvori.push({ url, tekst }); else o.pusti?.(url);
@@ -102,7 +103,7 @@ export async function istrazi(rad: string, o: OpcijeIstrage): Promise<Istraga> {
 
   await uRedu(odlomci, async (r) => {
     const t = rad.slice(...r);
-    for (const s of trazilice.filter((x) => x.prikladna?.(t) ?? true)) for (const niz of [...new Set([...nizovi(t, 2), ...nizovi(t, 2, 4)])]) {
+    for (const s of trazilice.filter((x) => x.prikladna?.(t) ?? true)) for (const niz of s.upiti?.(t) ?? [...new Set([...nizovi(t, 2), ...nizovi(t, 2, 4)])]) {
       if (rijesen(r)) return;
       let adrese = pamcenje.upit(s.naziv, niz);
       if (adrese) trosak.upitaIzPamcenja++;
@@ -111,9 +112,20 @@ export async function istrazi(rad: string, o: OpcijeIstrage): Promise<Istraga> {
         trosak.upita++;
         try {
           const k = await uRoku(s.trazi(niz));
-          adrese = k.map((x) => x.url);
-          pamcenje.zapamtiUpit(s.naziv, niz, adrese);
-          for (const x of k) if (x.tekst !== undefined) await pogledaj(x.url, x.tekst);
+          let samoTekst = false;
+          adrese = [];
+          for (const x of k) {
+            if (x.tekst === undefined) { adrese.push(x.url); continue; }
+            // Tekst iz trazilice odlucuje isplati li se stranica otvoriti; pokazuje se prava stranica, a tekst samo kad se ona ne da procitati.
+            if (!podudara(x.tekst)) continue;
+            adrese.push(x.url);
+            await pogledaj(x.url);
+            if (izvori.some((i) => i.url === x.url)) continue;
+            samoTekst = true;
+            usporedi(x.url, x.tekst, false);
+          }
+          // Nalaz bez otvorene stranice ne moze se ponoviti iz adrese, pa se takav upit ne pamti.
+          if (!samoTekst) pamcenje.zapamtiUpit(s.naziv, niz, adrese);
         } catch (g) { greska(g); continue; }
       }
       for (const url of adrese.slice(0, naOdlomku)) { if (rijesen(r)) return; if (isteklo()) nestiglo.add(r); await pogledaj(url); }

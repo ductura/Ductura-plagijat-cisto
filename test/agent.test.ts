@@ -51,14 +51,20 @@ test("granica potrosnje vrijedi za sve agente zajedno i ostatak se prijavi", asy
   assert.equal(r.nepretrazeno, 2);
 });
 
-test("tekst trazilice koristi se bez otvaranja, a greska ne rusi istragu", async () => {
+test("tekst trazilice odlucuje hoce li se stranica otvoriti, a greska ne rusi istragu", async () => {
   const m = mreza();
   const r = await istrazi(RAD, { pamcenje: new Pamcenje(), otvori: m.otvori, trazilice: [
     { naziv: "pokvarena", trazi: async () => { throw new Error("503"); } },
-    { naziv: "s-tekstom", trazi: async () => [{ url: "https://b.example/pcele", tekst: WEB["https://b.example/pcele"] }] }] });
-  assert.equal(r.nalazi[0].url, "https://b.example/pcele");
-  assert.deepEqual(m.otvoreno, []);
+    { naziv: "s-tekstom", trazi: async () => [{ url: "https://c.example/sum", tekst: WEB["https://c.example/sum"] }, { url: "https://b.example/pcele", tekst: B }] }] });
+  assert.deepEqual(r.izvori, [{ url: "https://b.example/pcele", tekst: WEB["https://b.example/pcele"] }], "pokazuje se prava stranica");
+  assert.deepEqual(m.otvoreno, ["https://b.example/pcele"], "stranica bez podudaranja ne otvara se");
   assert.ok(r.greske["503"] > 0);
+});
+
+test("kad se stranica ne da otvoriti, dokaz je tekst trazilice i upit se ne pamti", async () => {
+  const pamcenje = new Pamcenje(), t = { naziv: "t", upiti: () => ["q"], trazi: async () => [{ url: "https://nema.example/", tekst: A }] };
+  for (let i = 0; i < 2; i++) assert.deepEqual((await istrazi(A, { pamcenje, otvori: mreza().otvori, trazilice: [t] })).izvori, [{ url: "https://nema.example/", tekst: A }]);
+  assert.equal(pamcenje.upit("t", "q"), undefined);
 });
 
 test("pamcenje cuva cijeli tekst samo kad smije, preko ponovnog otvaranja datoteke", () => {

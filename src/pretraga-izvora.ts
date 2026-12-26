@@ -1,10 +1,11 @@
 // Izravna pretraga tudjih izvora: tocan niz rijeci ide u trazilicu samog izvora,
 // svi se kandidati otvore i usporede motorom. Tekst izvora ne sprema se nigdje.
 // Koriste se samo trazilice koje robots.txt ili sluzbeni API dopustaju automatima.
+import { tekstIzHtmla } from "./agent/html.ts";
 import { provjeriPodudarnost, ZbirkaUMemoriji } from "./provjera.ts";
 
 export interface Kandidat { url: string; /** Tekst koji je trazilica vec vratila; bez njega se stranica otvara. */ tekst?: string }
-export interface Trazilica { naziv: string; trazi(niz: string): Promise<Kandidat[]> }
+export interface Trazilica { naziv: string; trazi(niz: string): Promise<Kandidat[]>; /** Upiti za jedan odlomak, najbolji prvi; bez toga idu nizovi rijeci. */ upiti?: (odlomak: string) => string[] }
 export type Dohvat = (url: string) => Promise<Uint8Array>;
 export interface Dokaz { url: string; trazilica: string; podudarneRijeci: number; rijeci: number; udio: number }
 export interface IshodIzravne { dokazi: Dokaz[]; upita: number; otvoreno: number; greske: string[] }
@@ -18,6 +19,40 @@ export function narodneNovine(dohvati: Dohvat): Trazilica {
     const p = new URLSearchParams({ upit: `"${niz}"`, naslovi: "ne", sortiraj: "1", kategorija: "1", rpp: "10", qtype: "3", pretraga: "da" });
     const html = dekodiraj(await dohvati(`https://narodne-novine.nn.hr/search.aspx?${p}`));
     return [...new Set([...html.matchAll(/\/clanci\/sluzbeni\/\d{4}_\d\d_\d+_\d+\.html/g)].map((m) => m[0]))].map((x) => ({ url: `https://narodne-novine.nn.hr${x}` }));
+  } };
+}
+
+/** Najdulje rijeci odlomka: prezive izmjenu redoslijeda, a rijetko se nadju zajedno u drugom radu. */
+export const kljucneRijeci = (t: string, n: number): string => [...new Set(t.toLowerCase().match(/\p{L}{6,}/gu) ?? [])].sort((a, b) => b.length - a.length).slice(0, n).join(" ");
+/** Dvije najdulje recenice: odlomak rada cesto uz prepisanu recenicu ima i vlastiti tekst, pa rijeci cijelog odlomka promase. */
+const najduljeRecenice = (t: string): string[] => t.split(/(?<=[.!?])\s+/).sort((a, b) => b.length - a.length).slice(0, 2);
+const navodnici = (t: string, duljina: number): string[] => nizovi(t, 1, duljina).map((x) => `"${x}"`);
+const razliciti = (u: string[]): string[] => [...new Set(u.filter(Boolean))];
+/** Stranica zapisa prije DOI-ja, jer se otvara i pokazuje studentu; samo https. */
+function stranicaZapisa(adrese: readonly (string | null | undefined)[]): string | undefined {
+  const red = (a: string) => (/^https:\/\/hrcak\.srce\.hr\/\d+$/.test(a) ? 0 : /^https:\/\/(?:dx\.)?doi\.org\//.test(a) ? 2 : 1);
+  return [...new Set(adrese.filter((a): a is string => Boolean(a)).map((a) => a.replace(/^http:/, "https:")))].filter((a) => URL.canParse(a) && a.startsWith("https:")).sort((a, b) => red(a) - red(b))[0];
+}
+
+/** OpenAIRE: sazeci iz CROSBI-ja, Hrcka, Dabra i drugih repozitorija. Sazetak stize s rezultatom, pa se stranica otvara tek uz podudaranje. */
+export function openAire(dohvati: Dohvat): Trazilica {
+  return { naziv: "openaire", upiti: (t) => razliciti([kljucneRijeci(t, 4), ...navodnici(t, 7), ...najduljeRecenice(t).map((r) => kljucneRijeci(r, 4))]), async trazi(niz) {
+    const j = await json(dohvati, `https://api.openaire.eu/graph/v2/researchProducts?${new URLSearchParams({ search: niz, pageSize: "10" })}`);
+    return (j.results ?? []).flatMap((r: any) => {
+      const url = stranicaZapisa((r.instances ?? []).flatMap((i: any) => i.urls ?? [])), tekst = (r.descriptions ?? []).map((d: string) => tekstIzHtmla(d)).join("\n");
+      return url && tekst ? [{ url, tekst }] : [];
+    });
+  } };
+}
+
+/** Upit bez navodnika koji pogadja vise radova od ovoga nije o ovom odlomku, pa se stranice ne otvaraju. */
+const NAJVISE_POGODAKA = 25;
+/** OpenAlex: puni tekst dijela radova u otvorenom pristupu. Vraca samo adrese, a clanak se otvara na izvoru. Upit se broji u dnevnu kvotu (0,001 USD), pa su najvise dva po odlomku. */
+export function openAlex(dohvati: Dohvat): Trazilica {
+  return { naziv: "openalex", upiti: (t) => razliciti([...navodnici(t, 7), kljucneRijeci(t, 5)]), async trazi(niz) {
+    const j = await json(dohvati, `https://api.openalex.org/works?${new URLSearchParams({ search: niz, "per-page": "3", select: "id,locations" })}`);
+    if (!niz.startsWith('"') && j.meta.count > NAJVISE_POGODAKA) return [];
+    return (j.results ?? []).flatMap((r: any) => { const url = stranicaZapisa((r.locations ?? []).map((l: any) => l.landing_page_url ?? l.pdf_url)); return url ? [{ url }] : []; });
   } };
 }
 
@@ -59,11 +94,11 @@ export function nizovi(tekst: string, najvise = 3, duljina = 7): string[] {
 export async function provjeriIzravno(odlomak: string, trazilice: Trazilica[], otvori: (url: string) => Promise<string>, o: { najviseUpita?: number; najviseKandidata?: number; dovoljno?: number; kratki?: number } = {}): Promise<IshodIzravne> {
   const { najviseUpita = 3, najviseKandidata = 5, dovoljno = 0.5, kratki = 3 } = o, ishod: IshodIzravne = { dokazi: [], upita: 0, otvoreno: 0, greske: [] };
   // Kraci nizovi idu tek kad dulji ne uspiju: hvataju tekst u kojem je dio rijeci premjesten.
-  const redovi = [...new Set([...nizovi(odlomak, najviseUpita), ...(kratki ? nizovi(odlomak, kratki, 4) : [])])];
+  const nizoviRijeci = [...new Set([...nizovi(odlomak, najviseUpita), ...(kratki ? nizovi(odlomak, kratki, 4) : [])])];
   await Promise.all(trazilice.map(async (t) => {
     const videno = new Set<string>();
     let nasao = false;
-    for (const niz of redovi) {
+    for (const niz of t.upiti?.(odlomak) ?? nizoviRijeci) {
       if (nasao) return;
       let kandidati: Kandidat[];
       try { ishod.upita++; kandidati = await t.trazi(niz); } catch (g) { ishod.greske.push(`${t.naziv}: ${(g as Error).message}`); continue; }
