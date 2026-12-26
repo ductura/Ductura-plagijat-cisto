@@ -43,6 +43,8 @@ test("izmijenjen odlomak nema osam istih rijeci zaredom", () => {
 test("adresa se prepoznaje na mobilnoj i engleskoj inacici", () => {
   assert.ok(istaAdresa("https://hr.m.wikipedia.org/wiki/Stari_Grad", "https://hr.wikipedia.org/wiki/Stari%20Grad"));
   assert.ok(istaAdresa("https://hrcak.srce.hr/en/123", "https://hrcak.srce.hr/123"));
+  assert.ok(istaAdresa("https://narodne-novine.nn.hr/eli/sluzbeni/2022/1/4", "https://narodne-novine.nn.hr/clanci/sluzbeni/2022_01_1_4.html"));
+  assert.ok(!istaAdresa("https://narodne-novine.nn.hr/eli/sluzbeni/2022/1/40", "https://narodne-novine.nn.hr/clanci/sluzbeni/2022_01_1_4.html"));
   assert.ok(!istaAdresa("https://hrcak.srce.hr/1234", "https://hrcak.srce.hr/123"));
 });
 

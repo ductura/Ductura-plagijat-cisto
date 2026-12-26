@@ -1,0 +1,94 @@
+{
+ "datum": "2026-12-26",
+ "pretraga": "Claude WebSearch",
+ "ukupno": {
+  "odlomaka": 72,
+  "trazeno": 72,
+  "prviUpit": 13,
+  "uzNavodnike": 13,
+  "prvih5": 10,
+  "motorPotvrduje": 71
+ },
+ "poVrsti": {
+  "wikipedija": {
+   "odlomaka": 18,
+   "trazeno": 18,
+   "prviUpit": 0,
+   "uzNavodnike": 0,
+   "prvih5": 0,
+   "motorPotvrduje": 18
+  },
+  "hrcak-sazetak": {
+   "odlomaka": 18,
+   "trazeno": 18,
+   "prviUpit": 7,
+   "uzNavodnike": 7,
+   "prvih5": 5,
+   "motorPotvrduje": 18
+  },
+  "hrcak-pdf": {
+   "odlomaka": 18,
+   "trazeno": 18,
+   "prviUpit": 4,
+   "uzNavodnike": 4,
+   "prvih5": 3,
+   "motorPotvrduje": 17
+  },
+  "narodne-novine": {
+   "odlomaka": 18,
+   "trazeno": 18,
+   "prviUpit": 2,
+   "uzNavodnike": 2,
+   "prvih5": 2,
+   "motorPotvrduje": 18
+  }
+ },
+ "poPreinaci": {
+  "doslovno": {
+   "odlomaka": 24,
+   "trazeno": 24,
+   "prviUpit": 6,
+   "uzNavodnike": 6,
+   "prvih5": 6,
+   "motorPotvrduje": 24
+  },
+  "kratko": {
+   "odlomaka": 24,
+   "trazeno": 24,
+   "prviUpit": 5,
+   "uzNavodnike": 5,
+   "prvih5": 4,
+   "motorPotvrduje": 24
+  },
+  "izmijenjeno": {
+   "odlomaka": 24,
+   "trazeno": 24,
+   "prviUpit": 2,
+   "uzNavodnike": 2,
+   "prvih5": 0,
+   "motorPotvrduje": 23
+  }
+ },
+ "krizno": {
+  "wikipedija": {
+   "doslovno": "0/6",
+   "kratko": "0/6",
+   "izmijenjeno": "0/6"
+  },
+  "hrcak-sazetak": {
+   "doslovno": "3/6",
+   "kratko": "3/6",
+   "izmijenjeno": "1/6"
+  },
+  "hrcak-pdf": {
+   "doslovno": "2/6",
+   "kratko": "1/6",
+   "izmijenjeno": "1/6"
+  },
+  "narodne-novine": {
+   "doslovno": "1/6",
+   "kratko": "1/6",
+   "izmijenjeno": "0/6"
+  }
+ }
+}
