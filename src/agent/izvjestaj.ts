@@ -1,0 +1,61 @@
+// Izvjestaj istrage: isti prikaz kao u aplikaciji, u jednoj HTML datoteci koja radi i bez mreze.
+// U radu je podudarno crveno, u izvoru zuto, a poveznica otvara stranicu bas na tom mjestu.
+import { readFileSync } from "node:fs";
+import type { Raspon } from "../navodi.ts";
+import { odlomakIzvora, provjeriPodudarnost, rasponIzvora, ZbirkaUMemoriji } from "../provjera.ts";
+import { opisZapazanja } from "../tekst.ts";
+import { jednakoUIzvoru } from "../usporedba.ts";
+
+export interface ProcitanIzvor { url: string; tekst: string; naslov?: string }
+const OKO = 220;
+
+/** Adresa koja u pregledniku skoci na odlomak i oznaci ga (text fragment). PDF to ne podrzava. */
+export function adresaMjesta(url: string, odlomak: string): string {
+  if (/\.pdf(?:$|[?#])/i.test(url)) return url;
+  const r = odlomak.trim().split(/\s+/), k = (x: string[]) => encodeURIComponent(x.join(" ")).replaceAll("-", "%2D");
+  return `${url.split("#")[0]}#:~:text=${r.length <= 10 ? k(r) : `${k(r.slice(0, 5))},${k(r.slice(-5))}`}`;
+}
+/** Nekoliko rijeci prije i poslije, da se vidi gdje odlomak stoji. */
+const oko = (t: string, [a, b]: Raspon) => ({
+  prije: (a > OKO ? "… " : "") + t.slice(Math.max(0, a - OKO), a).replace(a > OKO ? /^\S*\s+/ : /^/, ""),
+  poslije: t.slice(b, b + OKO).replace(b + OKO < t.length ? /\s+\S*$/ : /$^/, "") + (b + OKO < t.length ? " …" : ""),
+});
+
+/** Odgovor istog oblika kakav prikazu daje API. */
+export function podaciIzvjestaja(tekst: string, izvori: readonly ProcitanIzvor[], datum: string) {
+  const { izvori: udjeli, ...r } = provjeriPodudarnost(tekst, new ZbirkaUMemoriji(izvori.map((i, n) => ({ id: String(n), vrsta: "izvor", tekst: i.tekst }))));
+  const s = new Set(r.podudaranja.map((p) => p.izvorId)), rijeci = new Map(udjeli.map((u) => [u.izvorId, u.rijeci]));
+  return {
+    stanje: "gotovo", tekst, iskljucenja: [], znacenje: null,
+    izvori: [...s].sort((a, b) => (rijeci.get(b) ?? 0) - (rijeci.get(a) ?? 0)).map((id) => {
+      const { url, naslov } = izvori[Number(id)];
+      return { id, vrsta: "javni-izvor", naslov: naslov || url.replace(/^https?:\/\//, ""), autori: new URL(url).host, licenca: `pročitano ${datum}`, poveznica: url, rijeci: rijeci.get(id) ?? 0, iskljucen: false };
+    }),
+    izvjestaj: { ...r, zapazanja: r.zapazanja.map((x) => ({ ...x, opis: opisZapazanja(x) })), podudaranja: r.podudaranja.map(({ uIzvoru, ...p }) => {
+      const i = izvori[Number(p.izvorId)], odlomak = odlomakIzvora(i.tekst, uIzvoru);
+      return { ...p, mjesta: [], odlomakIzvora: odlomak, jednakoIzvora: jednakoUIzvoru(tekst, p.jednako, odlomak), okoIzvora: oko(i.tekst, rasponIzvora(i.tekst, uIzvoru)), adresaMjesta: adresaMjesta(i.url, odlomak) };
+    }) },
+  };
+}
+
+export function izvjestajHtml(podaci: ReturnType<typeof podaciIzvjestaja>): string {
+  const citaj = (f: string) => readFileSync(new URL(`../../prikaz/${f}`, import.meta.url));
+  const css = citaj("izvjestaj.css").toString().replace(/url\("\.\/(pisma\/[\w-]+\.woff2)"\)/g, (_, f) => `url("data:font/woff2;base64,${citaj(f).toString("base64")}")`);
+  const js = ["dijelovi.js", "tekstovi.js", "izvjestaj.js"].map((f) => citaj(f).toString().replace(/^import .*$/gm, "").replace(/^export /gm, "")).join("\n");
+  // "<" u podacima ne smije zatvoriti skriptu.
+  const json = JSON.stringify(podaci).replaceAll("<", "\\u003c");
+  return `<!doctype html>
+<html lang="hr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src data:">
+<title>Provjera podudarnosti</title><style>${css}</style></head>
+<body><header class="traka"><span class="ime">Ductura</span><h1>Provjera podudarnosti</h1>
+<button type="button" class="gumb tihi" id="tema" aria-pressed="false">Svijetli prikaz</button><button type="button" class="gumb" id="izvoz">Izvezi PDF</button></header>
+<main id="izvjestaj"></main>
+<script type="application/json" id="podaci">${json}</script>
+<script type="module">${js}
+prikaziIzvjestaj(document.getElementById("izvjestaj"), JSON.parse(document.getElementById("podaci").textContent), null);
+document.getElementById("izvoz").onclick = () => print();
+document.getElementById("tema").onclick = (e) => { const s = document.documentElement.dataset.tema !== "svijetla"; document.documentElement.dataset.tema = s ? "svijetla" : "tamna"; e.target.setAttribute("aria-pressed", String(s)); };
+</script></body></html>
+`;
+}

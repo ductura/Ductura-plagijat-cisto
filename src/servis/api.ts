@@ -4,6 +4,7 @@ import { JAVNO, type Kljucevi } from "../baza/kljuc.ts";
 import { uTransakciji } from "../baza/pg-zbirka.ts";
 import { mjestaRaspona, oznaciUProcesu, procitajRad } from "../citanje/index.ts";
 import { odlomakIzvora, rasponIzvora } from "../provjera.ts";
+import { jednakoUIzvoru } from "../usporedba.ts";
 import { opisZapazanja } from "../tekst.ts";
 import type { Akter, Domacin } from "./domacin.ts";
 import { otisakTeksta, type SpremljenIzvjestaj, type SpremljenIzvor } from "./radnik.ts";
@@ -90,12 +91,15 @@ export function napraviApi(pool: Pool, kljucevi: Kljucevi, domacin: Domacin): (z
         odlomakIzvora: tekstovi.get(x.izvorId)?.tekst.slice(uIzvoru.pocetak, uIzvoru.kraj) || null,
         stranicaIzvora: stranica(x.izvorId, uIzvoru.pocetak),
       })) },
-      izvjestaj: { ...izvjestaj, zapazanja: izvjestaj.zapazanja.map((x) => ({ ...x, opis: opisZapazanja(x) })), podudaranja: izvjestaj.podudaranja.map(({ uIzvoru, ...x }) => ({
-        ...x, mjesta: mjestaRaspona(c.rad, [x.pocetak, x.kraj]),
+      izvjestaj: { ...izvjestaj, zapazanja: izvjestaj.zapazanja.map((x) => ({ ...x, opis: opisZapazanja(x) })), podudaranja: izvjestaj.podudaranja.map(({ uIzvoru, ...x }) => {
         // Samo podudarni odlomak, bez okolnog teksta.
-        odlomakIzvora: tekstovi.has(x.izvorId) ? odlomakIzvora(tekstovi.get(x.izvorId)!.tekst, uIzvoru) : null,
-        stranicaIzvora: tekstovi.get(x.izvorId)?.stranice && stranica(x.izvorId, rasponIzvora(tekstovi.get(x.izvorId)!.tekst, uIzvoru)[0]),
-      })) },
+        const odlomak = tekstovi.has(x.izvorId) ? odlomakIzvora(tekstovi.get(x.izvorId)!.tekst, uIzvoru) : null;
+        return {
+          ...x, mjesta: mjestaRaspona(c.rad, [x.pocetak, x.kraj]),
+          odlomakIzvora: odlomak, jednakoIzvora: odlomak === null ? undefined : jednakoUIzvoru(c.rad.tekst, x.jednako, odlomak),
+          stranicaIzvora: tekstovi.get(x.izvorId)?.stranice && stranica(x.izvorId, rasponIzvora(tekstovi.get(x.izvorId)!.tekst, uIzvoru)[0]),
+        };
+      }) },
     });
   }
 

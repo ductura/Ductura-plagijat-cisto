@@ -8,7 +8,7 @@ Svijetli prikaz: [slika](slike/izvjestaj-svijetlo.png). Mobitel: [slika](slike/i
 
 ## Što radi
 
-- Klik na odlomak u radu, u popisu ili na traci otvara usporedbu: odlomak rada crveno, odlomak izvora žuto. **Prethodno** i **Sljedeće** idu redom kojim odlomci stoje u radu, a **Pokaži u radu** vraća na tekst. Sve osim trake radi i tipkovnicom.
+- Klik na odlomak u radu, u popisu ili na traci otvara usporedbu: odlomak rada crveno, odlomak izvora žuto. U oba su označene samo jednake riječi, a zamijenjena riječ nije. **Prethodno** i **Sljedeće** idu redom kojim odlomci stoje u radu, a **Pokaži u radu** vraća na tekst. Sve osim trake radi i tipkovnicom.
 - Desno su tri dijela: **Izvori**, **Vrste** (filtar) i **Nije uspoređeno**. Na užem zaslonu gumbi **Rad** i **Izvori** mijenjaju pogled.
 - Broj na rubu lista je broj izvora. Podcrtane su samo jednake riječi; promijenjena riječ u odlomku nije podcrtana.
 - Jednake riječi koje ulaze u postotak **crvene** su (odluka vlasnika 24. 12. 2026.). Uredan citat s navodom i sličnost po značenju nisu crveni. Kategorije se i dalje razlikuju crtom i nazivom, pa boja nije jedini znak. Riječi ostaju neutralne: „podudarnost”, bez zaključka o radu. Filtar mijenja prikaz, ne postotak.

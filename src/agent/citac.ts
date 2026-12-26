@@ -25,6 +25,7 @@ export function javnaAdresa(url: string): boolean {
 export class Citac {
   #mreze = new Map<string, PristojnaMreza>();
   #uTijeku = new Map<string, Promise<string>>();
+  readonly naslovi = new Map<string, string>();
   otvoreno = 0;
   #nova: () => Pick<PristojnaMreza, "dohvati">;
   constructor(nova: () => Pick<PristojnaMreza, "dohvati"> = () => new PristojnaMreza()) { this.#nova = nova; }
@@ -47,7 +48,8 @@ export class Citac {
       // Casopisi i repozitoriji na stranici imaju samo sazetak, a puni tekst navode u ovoj oznaci.
       const html = dekodiraj(b), oznaka = /<meta\b[^>]*\bname=["']citation_pdf_url["'][^>]*>/i.exec(html)?.[0], adresa = oznaka && /\bcontent=["']([^"']+)["']/i.exec(oznaka)?.[1];
       const pdf = adresa && URL.canParse(adresa, url) ? new URL(adresa.replaceAll("&amp;", "&"), url).href.replace(/^http:/, "https:") : undefined;
-      const tekst = tekstIzHtmla(html);
+      const tekst = tekstIzHtmla(html.replace(/<title\b[^>]*>[\s\S]*?<\/title\s*>/i, " ")), naslov = tekstIzHtmla(/<title\b[^>]*>([\s\S]*?)<\/title/i.exec(html)?.[1] ?? "");
+      if (naslov) this.naslovi.set(url, naslov.slice(0, 200));
       return pdf && pdf !== url ? `${tekst}\n${await this.#pdf(pdf).catch(() => "")}` : tekst;
     }
     return this.#tekstPdfa(b);

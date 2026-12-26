@@ -16,7 +16,10 @@ export interface OpcijeIstrage {
   agenata?: number; najviseUpita?: number; najviseOpcih?: number; najviseStranica?: number; naOdlomku?: number;
 }
 export interface Istraga {
-  nalazi: Nalaz[]; odlomaka: number; rijeseno: number;
+  nalazi: Nalaz[];
+  /** Tekst stranica s nalazom, za izvjestaj; trajno se ne sprema. */
+  izvori: { url: string; tekst: string }[];
+  odlomaka: number; rijeseno: number;
   /** Odlomci do kojih se nije stiglo zbog granice potrosnje; nepoznato nije cisto. */
   nepretrazeno: number;
   trosak: { upita: number; upitaIzPamcenja: number; opcih: number; opcihIzPamcenja: number; otvoreno: number; izPamcenja: number; ms: number };
@@ -43,11 +46,13 @@ export async function istrazi(rad: string, o: OpcijeIstrage): Promise<Istraga> {
   const { pamcenje, trazilice = [], opca, agenata = 8, najviseUpita = 60, najviseOpcih = 30, najviseStranica = 200, naOdlomku = 10 } = o;
   const pocetak = performance.now(), odlomci = podijeli(rad), nalazi: Nalaz[] = [], greske: Record<string, number> = {};
   const trosak = { upita: 0, upitaIzPamcenja: 0, opcih: 0, opcihIzPamcenja: 0, otvoreno: 0, izPamcenja: 0, ms: 0 };
-  const videno = new Map<string, Promise<void>>(), nestiglo = new Set<Raspon>();
+  const videno = new Map<string, Promise<void>>(), nestiglo = new Set<Raspon>(), izvori: Istraga["izvori"] = [];
   const greska = (g: unknown) => { const k = (g as Error).message.slice(0, 80); greske[k] = (greske[k] ?? 0) + 1; };
 
   function usporedi(url: string, tekst: string, izPamcenja: boolean): void {
-    for (const p of provjeriPodudarnost(rad, new ZbirkaUMemoriji([{ id: url, vrsta: "izvor", tekst }])).podudaranja)
+    const { podudaranja } = provjeriPodudarnost(rad, new ZbirkaUMemoriji([{ id: url, vrsta: "izvor", tekst }]));
+    if (podudaranja.length) izvori.push({ url, tekst });
+    for (const p of podudaranja)
       nalazi.push({ url, pocetak: p.pocetak, kraj: p.kraj, rijeci: p.rijeci, kategorija: p.kategorija, izPamcenja });
   }
   // Pola odlomka mora biti pokriveno dokazom; ostatak moze doci iz drugog izvora.
@@ -119,7 +124,7 @@ export async function istrazi(rad: string, o: OpcijeIstrage): Promise<Istraga> {
 
   trosak.ms = Math.round(performance.now() - pocetak);
   nalazi.sort((a, b) => a.pocetak - b.pocetak || b.rijeci - a.rijeci);
-  return { nalazi, odlomaka: odlomci.length, rijeseno: odlomci.filter(rijesen).length, nepretrazeno: [...nestiglo].filter((r) => !rijesen(r)).length, trosak, greske };
+  return { nalazi, izvori, odlomaka: odlomci.length, rijeseno: odlomci.filter(rijesen).length, nepretrazeno: [...nestiglo].filter((r) => !rijesen(r)).length, trosak, greske };
 }
 
 /** Propisi: jedina trazilica s ogranicenim podrucjem, pa joj idu samo odlomci pravnog jezika. */

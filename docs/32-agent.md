@@ -12,6 +12,10 @@ Stanje: radi izvan produkcije. Kod je u `src/agent/`, naredba je `npm run agent 
 
 Agent se umnožava brojem (`--agenata 8`). Svi primjerci rade isto i uzimaju odlomke iz istog reda. Različite stranice otvaraju usporedno, isti host jedan po jedan uz robots.txt i pauzu od 5 sekundi, a istu adresu samo jednom. Granice upita, poziva modela i stranica vrijede za sve primjerke zajedno, a odlomci do kojih se nije stiglo broje se kao nepretraženi, ne kao čisti.
 
+## Izvještaj
+
+Naredba sprema `podaci/izvjestaj.html`: isti prikaz kao u aplikaciji (`docs/29-izvjestaj.md`), u jednoj datoteci bez mreže. Za svaki nalaz stoje odlomak rada (crveno), odlomak izvora s okolnim tekstom (žuto) te adresa i datum čitanja. **Otvori izvor na tom mjestu** skoči na odlomak na izvornoj stranici i preglednik ga ondje označi svojom bojom. Kod PDF-a otvara se samo datoteka. Ako se stranica u međuvremenu promijenila, odlomak iz izvještaja ostaje, a oznake na stranici nema.
+
 ## Što ostaje u pamćenju
 
 Jedna SQLite datoteka, bez poslužitelja:

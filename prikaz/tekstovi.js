@@ -44,6 +44,7 @@ export const T = {
   drugiRad: "Drugi rad",
   vlastitiRad: "Raniji rad iste osobe",
   original: "Otvori originalni PDF",
+  naMjestu: "Otvori izvor na tom mjestu",
   sviIzvori: "Svi izvori",
   prethodno: "Prethodno",
   sljedece: "Sljedeće",

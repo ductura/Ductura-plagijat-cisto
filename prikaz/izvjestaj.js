@@ -119,6 +119,11 @@ export function prikaziIzvjestaj(korijen, x, radnje, original) {
     el("div", { class: "red" }, el("button", { type: "button", class: "gumb tihi", onclick: () => pomakni(-1) }, T.prethodno), el("button", { type: "button", class: "gumb tihi", onclick: () => pomakni(1) }, T.sljedece)),
     el("button", { type: "button", class: "veza", onclick: () => { pogled.postavi("rad"); doTeksta(odabran).focus({ preventScroll: true }); } }, T.pokazi));
 
+  /** Oznacene su samo rijeci koje su jednake; promijenjena rijec ostaje bez oznake. */
+  const izvorni = (p) => p.jednakoIzvora?.length
+    ? komadiOdlomka(p.odlomakIzvora, { pocetak: 0, kraj: p.odlomakIzvora.length, jednako: p.jednakoIzvora }).map((k) => k.jednako ? el("span", {}, k.tekst) : k.tekst)
+    : el("span", {}, p.odlomakIzvora);
+
   function usporedi(n) {
     const p = nalazi[n], i = x.izvori.find((y) => y.id === p.izvorId), red = redoslijed(nalazi, bez);
     brojac.textContent = red.includes(n) ? `${red.indexOf(n) + 1} od ${red.length}` : "";
@@ -126,8 +131,9 @@ export function prikaziIzvjestaj(korijen, x, radnje, original) {
       el("div", { class: "izvor" }, el("span", { class: "rb", "aria-label": `Izvor ${broj.get(i.id)}` }, String(broj.get(i.id))), el("div", {}, opisIzvora(i))),
       el("p", { class: "red", "data-kategorija": p.kategorija }, el("span", { class: "oznaka" }, naziv(p.kategorija)), el("span", { class: "gdje" }, gdje(p))),
       el("h3", {}, T.uRadu), el("blockquote", { class: "uradu", "data-kategorija": p.kategorija }, komadiOdlomka(x.tekst, p).map((k) => k.jednako ? el("span", { class: "jednako" }, k.tekst) : k.tekst)),
-      el("h3", {}, T.uIzvoru), p.odlomakIzvora ? el("blockquote", { class: "uizvoru" }, el("span", {}, p.odlomakIzvora)) : el("p", {}, T.bezOdlomka),
+      el("h3", {}, T.uIzvoru), p.odlomakIzvora ? el("blockquote", { class: "uizvoru" }, p.okoIzvora?.prije, izvorni(p), p.okoIzvora?.poslije) : el("p", {}, T.bezOdlomka),
       ...(original && p.stranicaIzvora ? [el("a", { class: "gumb", target: "_blank", rel: "noopener", href: original(p.izvorId, p.stranicaIzvora) }, `${T.original}, stranica ${p.stranicaIzvora}`)] : []),
+      ...(/^https:\/\//.test(p.adresaMjesta ?? "") ? [el("a", { class: "gumb", target: "_blank", rel: "noopener noreferrer", href: p.adresaMjesta }, T.naMjestu)] : []),
       ...(i.vrsta === "predani-rad" ? [el("p", {}, T.samoOdlomak)] : []));
   }
 
