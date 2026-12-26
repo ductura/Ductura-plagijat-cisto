@@ -1,0 +1,88 @@
+{
+ "datum": "2026-12-26",
+ "trazilica": "doaj",
+ "zbroj": {
+  "wikipedija doslovno": {
+   "odlomaka": 1,
+   "dokazano": 0,
+   "tocnaAdresa": 0
+  },
+  "hrcak-sazetak doslovno": {
+   "odlomaka": 1,
+   "dokazano": 0,
+   "tocnaAdresa": 0
+  },
+  "hrcak-pdf doslovno": {
+   "odlomaka": 1,
+   "dokazano": 0,
+   "tocnaAdresa": 0
+  },
+  "narodne-novine doslovno": {
+   "odlomaka": 1,
+   "dokazano": 0,
+   "tocnaAdresa": 0
+  },
+  "wikipedija kratko": {
+   "odlomaka": 1,
+   "dokazano": 0,
+   "tocnaAdresa": 0
+  }
+ },
+ "redci": [
+  {
+   "id": 0,
+   "vrsta": "wikipedija",
+   "preinaka": "doslovno",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 1,
+   "vrsta": "hrcak-sazetak",
+   "preinaka": "doslovno",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 2,
+   "vrsta": "hrcak-pdf",
+   "preinaka": "doslovno",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 3,
+   "vrsta": "narodne-novine",
+   "preinaka": "doslovno",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 2,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 4,
+   "vrsta": "wikipedija",
+   "preinaka": "kratko",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 2,
+   "otvoreno": 0,
+   "greske": []
+  }
+ ]
+}

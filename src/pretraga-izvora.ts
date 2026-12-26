@@ -1,0 +1,82 @@
+// Izravna pretraga tudjih izvora: tocan niz rijeci ide u trazilicu samog izvora,
+// svi se kandidati otvore i usporede motorom. Tekst izvora ne sprema se nigdje.
+// Koriste se samo trazilice koje robots.txt ili sluzbeni API dopustaju automatima.
+import { provjeriPodudarnost, ZbirkaUMemoriji } from "./provjera.ts";
+
+export interface Kandidat { url: string; /** Tekst koji je trazilica vec vratila; bez njega se stranica otvara. */ tekst?: string }
+export interface Trazilica { naziv: string; trazi(niz: string): Promise<Kandidat[]> }
+export type Dohvat = (url: string) => Promise<Uint8Array>;
+export interface Dokaz { url: string; trazilica: string; podudarneRijeci: number; rijeci: number; udio: number }
+export interface IshodIzravne { dokazi: Dokaz[]; upita: number; otvoreno: number; greske: string[] }
+
+const dekodiraj = (b: Uint8Array): string => new TextDecoder().decode(b);
+const json = async (dohvati: Dohvat, url: string): Promise<any> => JSON.parse(dekodiraj(await dohvati(url)));
+
+/** Narodne novine, sluzbeni dio (kategorija 1); oglasni dio robots.txt zabranjuje. */
+export function narodneNovine(dohvati: Dohvat): Trazilica {
+  return { naziv: "narodne-novine", async trazi(niz) {
+    const p = new URLSearchParams({ upit: `"${niz}"`, naslovi: "ne", sortiraj: "1", kategorija: "1", rpp: "10", qtype: "3", pretraga: "da" });
+    const html = dekodiraj(await dohvati(`https://narodne-novine.nn.hr/search.aspx?${p}`));
+    return [...new Set([...html.matchAll(/\/clanci\/sluzbeni\/\d{4}_\d\d_\d+_\d+\.html/g)].map((m) => m[0]))].map((x) => ({ url: `https://narodne-novine.nn.hr${x}` }));
+  } };
+}
+
+/** DOAJ: sazeci clanaka iz casopisa u otvorenom pristupu, medju njima i s Hrcka. */
+export function doaj(dohvati: Dohvat): Trazilica {
+  return { naziv: "doaj", async trazi(niz) {
+    const j = await json(dohvati, `https://doaj.org/api/search/articles/${encodeURIComponent(`bibjson.abstract:"${niz}"`)}?pageSize=10`);
+    return (j.results ?? []).map((r: any) => ({ url: r.bibjson?.link?.find((l: any) => l.type === "fulltext")?.url ?? `https://doaj.org/article/${r.id}`, tekst: r.bibjson?.abstract }));
+  } };
+}
+
+/** CORE: puni tekstovi iz repozitorija i casopisa. */
+export function core(dohvati: Dohvat): Trazilica {
+  return { naziv: "core", async trazi(niz) {
+    const j = await json(dohvati, `https://api.core.ac.uk/v3/search/works?${new URLSearchParams({ q: `fullText:"${niz}"`, limit: "10" })}`);
+    return (j.results ?? []).map((r: any) => ({ url: r.sourceFulltextUrls?.[0] ?? r.downloadUrl ?? `https://core.ac.uk/works/${r.id}`, tekst: [r.abstract, r.fullText].filter(Boolean).join("\n") || undefined }));
+  } };
+}
+
+/** Nizovi uzastopnih rijeci bez interpunkcije, iz razlicitih dijelova odlomka; prednost imaju dulje rijeci. */
+export function nizovi(tekst: string, najvise = 3, duljina = 7): string[] {
+  const dijelovi = tekst.split(/[^\p{L}\p{N}\s-]+/u).map((d) => d.trim().split(/\s+/).filter(Boolean));
+  const prozori: { d: number; od: number; do: number; niz: string; tezina: number }[] = [];
+  for (const n of [duljina, 5, 4]) {
+    dijelovi.forEach((r, d) => { for (let i = 0; i + n <= r.length; i++) { const niz = r.slice(i, i + n).join(" "); prozori.push({ d, od: i, do: i + n, niz, tezina: niz.length }); } });
+    if (prozori.length) break;
+  }
+  const izbor: typeof prozori = [];
+  for (const p of prozori.sort((a, b) => b.tezina - a.tezina)) {
+    if (izbor.length === najvise) break;
+    if (!izbor.some((x) => x.d === p.d && x.od < p.do && p.od < x.do)) izbor.push(p);
+  }
+  return izbor.map((p) => p.niz);
+}
+
+/** Pita redom i staje cim motor nadje dokaz; bez dokaza vraca najbolje sto je nasao. */
+export async function provjeriIzravno(odlomak: string, trazilice: Trazilica[], otvori: (url: string) => Promise<string>, o: { najviseUpita?: number; najviseKandidata?: number; dovoljno?: number } = {}): Promise<IshodIzravne> {
+  const { najviseUpita = 3, najviseKandidata = 5, dovoljno = 0.5 } = o, ishod: IshodIzravne = { dokazi: [], upita: 0, otvoreno: 0, greske: [] };
+  const redovi = nizovi(odlomak, najviseUpita);
+  await Promise.all(trazilice.map(async (t) => {
+    const videno = new Set<string>();
+    let nasao = false;
+    for (const niz of redovi) {
+      if (nasao) return;
+      let kandidati: Kandidat[];
+      try { ishod.upita++; kandidati = await t.trazi(niz); } catch (g) { ishod.greske.push(`${t.naziv}: ${(g as Error).message}`); continue; }
+      for (const k of kandidati.filter((x) => !videno.has(x.url)).slice(0, najviseKandidata)) {
+        videno.add(k.url);
+        try {
+          if (k.tekst === undefined) ishod.otvoreno++;
+          const r = provjeriPodudarnost(odlomak, new ZbirkaUMemoriji([{ id: "i", vrsta: "izvor", tekst: k.tekst ?? await otvori(k.url) }]));
+          if (!r.podudarneRijeci) continue;
+          const udio = r.podudarneRijeci / r.rijeciRada;
+          ishod.dokazi.push({ url: k.url, trazilica: t.naziv, podudarneRijeci: r.podudarneRijeci, rijeci: r.rijeciRada, udio });
+          if (udio >= dovoljno) nasao = true;
+        } catch (g) { ishod.greske.push(`${k.url}: ${(g as Error).message}`); }
+      }
+    }
+  }));
+  ishod.dokazi.sort((a, b) => b.udio - a.udio);
+  return ishod;
+}
