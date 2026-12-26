@@ -21,11 +21,12 @@ export function slucajni(sjeme: number): () => number {
 
 export function hrvatski(tekst: string): boolean {
   const r = normalizeWords(tekst), n = r.filter((x) => ["je", "su", "se", "koji", "koja", "koje", "od", "za", "na", "što", "kao"].includes(x)).length;
-  return r.length >= 40 && n / r.length > 0.06 && !/\b(the|and|није|што)\b/i.test(tekst);
+  const strane = r.filter((x) => ["the", "and", "of", "није", "што"].includes(x)).length;
+  return r.length >= 40 && n / r.length > 0.06 && strane / r.length < 0.02;
 }
 
 const broj = (r: string) => normalizeWords(r).length;
-const upotrebljiva = (r: string) => broj(r) >= 10 && broj(r) <= 45 && /^\p{Lu}/u.test(r) && /[.!?]$/.test(r) && (r.match(/\d/g) ?? []).length < 8 && !/https?:|\.{3}|[|=]/.test(r);
+const upotrebljiva = (r: string) => broj(r) >= 10 && broj(r) <= 45 && /^\p{Lu}/u.test(r) && /[.!?]$/.test(r) && (r.match(/\d/g) ?? []).length < 8 && !/https?:|\.{3}|[|=]|\b(?:the|and|of)\b/i.test(r);
 
 /** Uzastopne rečenice: `kratko` je jedna od 10 do 22 riječi, ostalo 40 do 80 riječi. */
 export function izdvoji(tekst: string, preinaka: Preinaka, sl: () => number): string | null {

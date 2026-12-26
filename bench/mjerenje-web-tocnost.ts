@@ -21,7 +21,8 @@ const NAJVISE_ZAHTJEVA = 1000, UPITA_PO_RADU = 16;
 const WIKI = ["Karlovac", "Vukovar", "Sinj", "Lastovo", "Medvednica", "Kupa", "Vransko_jezero", "Papuk", "Učka", "Glagoljica", "Marin_Držić", "Ivana_Brlić-Mažuranić",
   "Tin_Ujević", "Andrija_Mohorovičić", "Slavoljub_Penkala", "Banovina_Hrvatska", "Vojna_krajina", "Seljačka_buna", "Sinjska_alka", "Licitar", "Čipka", "Tambura", "Fotosinteza",
   "Inflacija", "Demokracija", "Sociologija", "Potres", "Željeznica", "Pčela", "Maslina", "Hrvatski_sabor", "Dubrovačka_Republika", "Zadarska_županija", "Varaždin"];
-const NN = [2012, 2014, 2016, 2018, 2020, 2022, 2023, 2024, 2025].flatMap((g) => [10, 40, 70, 100].map((b) => [g, b]));
+// Prvi broj svake godine: oznake su sigurne jer numeracija kreće od 1.
+const NN = [1, 4, 7].flatMap((c) => Array.from({ length: 14 }, (_, i) => `${2012 + i}_01_1_${c}`));
 
 const entiteti: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', nbsp: " ", ndash: "-", mdash: "-", bdquo: "„", rdquo: "”", ldquo: "“" };
 const bezOznaka = (h: string) => h.replace(/<(style|script|sup)\b[\s\S]*?<\/\1>/gi, "").replace(/<[^>]+>/g, "")
@@ -36,7 +37,7 @@ async function dohvatiIzvore(): Promise<void> {
   const ima = (v: VrstaIzvora) => izvori.filter((i) => i.vrsta === v).length;
   const treba = (v: VrstaIzvora) => ima(v) < IZVORA_PO_VRSTI;
   const dodaj = async (i: Izvor) => {
-    if (izvori.some((x) => x.id === i.id) || !hrvatski(i.tekst) || PREINAKE.some((p) => !izdvoji(i.tekst, p, slucajni(1)))) return;
+    if (izvori.some((x) => x.id === i.id) || !hrvatski(i.tekst) || PREINAKE.some((p) => !izdvoji(i.tekst, p, slucajni(1)))) { console.log("neupotrebljivo", i.id, i.tekst.length); return; }
     izvori.push(i);
     await writeFile(IZVORI, JSON.stringify(izvori));
     console.log(i.vrsta, ima(i.vrsta), i.id);
@@ -68,7 +69,7 @@ async function dohvatiIzvore(): Promise<void> {
   };
   const poslovi = [
     async () => { for (const t of WIKI) await stranica("wikipedija", `https://hr.wikipedia.org/wiki/${encodeURIComponent(t)}`); },
-    async () => { for (const [g, b] of NN) for (const c of [b * 20, b * 20 + 3]) await stranica("narodne-novine", `https://narodne-novine.nn.hr/clanci/sluzbeni/${g}_${String(Math.ceil(b / 12)).padStart(2, "0")}_${b}_${c}.html`); },
+    async () => { for (const c of NN) await stranica("narodne-novine", `https://narodne-novine.nn.hr/clanci/sluzbeni/${c}.html`); },
     hrcak,
   ];
   for (const r of await Promise.allSettled(poslovi.map((p) => p()))) if (r.status === "rejected") console.log("prekinuto:", String(r.reason));
@@ -123,8 +124,33 @@ async function mjeri(radova: number): Promise<void> {
 /** Doslovan tekst traži se točno ta rečenica, a kod izmijenjenog bilo koji dio izvora. */
 const sirina = (izvor: string, recenica: string, preinaka: string) => (preinaka === "izmijenjeno" ? izvor : recenica);
 
+/** Najdulja rečenica odlomka, najviše 25 riječi. Drugi krug su isti upiti u navodnicima, samo za promašaje. */
+async function rucno(naredba: "upiti" | "ocijeni"): Promise<void> {
+  const izvori: Izvor[] = JSON.parse(await readFile(IZVORI, "utf8")), poId = new Map(izvori.map((i) => [i.id, i]));
+  const odlomci = slozi(izvori).flatMap((r) => r.odlomci), citaj = (k: number): Promise<Record<string, string[]>> => readFile(`${MAPA}/adrese-${k}.json`, "utf8").then(JSON.parse, () => ({}));
+  const krug = [await citaj(1), await citaj(2)];
+  const mjesto = (k: number, i: number) => (krug[k][i] ?? []).findIndex((a) => poId.get(odlomci[i].izvor)!.adrese.some((b) => istaAdresa(a, b))) + 1;
+  if (naredba === "upiti") {
+    const drugi = Object.keys(krug[0]).length > 0;
+    const upiti = odlomci.map((o, i) => ({ i, q: pripremiUpiteZaFraze(o.tekst, { maxUpita: 1 })[0] })).filter(({ i }) => !drugi || mjesto(0, i) === 0);
+    console.log(JSON.stringify(upiti.map(({ i, q }) => ({ id: i, upit: drugi ? q.upit : q.fraza })), null, 1));
+    return;
+  }
+  const ocjene = odlomci.map((o, i) => ({ vrsta: o.vrsta, preinaka: o.preinaka, trazeno: i in krug[0], prvi: mjesto(0, i), drugi: mjesto(1, i),
+    motor: provjeriPodudarnost(o.tekst, new ZbirkaUMemoriji([{ id: "i", vrsta: "izvor", tekst: poId.get(o.izvor)!.tekst }])).podudarneRijeci > 0 }));
+  const zbroj = (x: typeof ocjene) => ({ odlomaka: x.length, trazeno: x.filter((o) => o.trazeno).length, prviUpit: x.filter((o) => o.prvi > 0).length,
+    uzNavodnike: x.filter((o) => o.prvi > 0 || o.drugi > 0).length, prvih5: x.filter((o) => [o.prvi, o.drugi].some((m) => m > 0 && m <= 5)).length, motorPotvrduje: x.filter((o) => o.motor).length });
+  const ishod = { datum: new Date().toISOString().slice(0, 10), pretraga: "Claude WebSearch", ukupno: zbroj(ocjene),
+    poVrsti: Object.fromEntries(VRSTE_IZVORA.map((v) => [v, zbroj(ocjene.filter((o) => o.vrsta === v))])),
+    poPreinaci: Object.fromEntries(PREINAKE.map((v) => [v, zbroj(ocjene.filter((o) => o.preinaka === v))])),
+    krizno: Object.fromEntries(VRSTE_IZVORA.map((v) => [v, Object.fromEntries(PREINAKE.map((p) => { const x = zbroj(ocjene.filter((o) => o.vrsta === v && o.preinaka === p)); return [p, `${x.uzNavodnike}/${x.odlomaka}`]; }))])) };
+  await writeFile("bench/rezultati-web-claude.json", JSON.stringify(ishod, null, 1) + "\n");
+  console.log(JSON.stringify(ishod, null, 1));
+}
+
 const [, , naredba, n] = process.argv;
 if (naredba === "izvori") await dohvatiIzvore();
 else if (naredba === "proba") await mjeri(Number(n ?? 1));
 else if (naredba === "mjeri") await mjeri(30);
-else throw new Error("naredba je izvori, proba ili mjeri");
+else if (naredba === "upiti" || naredba === "ocijeni") await rucno(naredba);
+else throw new Error("naredba je izvori, proba, mjeri, upiti ili ocijeni");
