@@ -1,0 +1,77 @@
+// Ulaz za glavnu Ducturu: tajna, odnos iz poziva, isti izvjestaj za studenta i nastavnika, rad se nigdje ne sprema.
+import test, { after, before } from "node:test";
+import assert from "node:assert/strict";
+import type pg from "pg";
+import { DemoDomacin, napuni } from "../demo/domacin.ts";
+import type { WebPretraga } from "../src/agent/pretraga-rada.ts";
+import { Kljucevi } from "../src/baza/kljuc.ts";
+import { obradiJedan } from "../src/servis/radnik.ts";
+import { napraviUgradnju, UgradjeniDomacin } from "../src/servis/ugradnja.ts";
+import { lokalniPostgres } from "./lokalni-postgres.ts";
+
+const TAJNA = "t".repeat(32), USTANOVA = "bbbbbbbb-0000-4000-8000-000000000001", OSOBA = "44444444-0000-4000-8000-000000000001";
+const kljucevi = new Kljucevi(Buffer.alloc(32, 9), 1), izvori = new DemoDomacin(), URL_VIJESTI = "https://vijesti.example/otok";
+const VIJEST = "Pčelari s otoka bilježe datume cvatnje kadulje u male bilježnice koje se nasljeđuju s koljena na koljeno i čuvaju u kuhinjskim ladicama.";
+const RAD = `Ovo je vlastiti uvod rada o svakodnevici na obali i u gradu, napisan samo za ovu provjeru.\n\n${VIJEST}`;
+const web: WebPretraga = async () => ({ odlomaka: 2, nepretrazeno: 0, cijeliWeb: true, izvori: [{ url: URL_VIJESTI, tekst: VIJEST, html: `<p>${VIJEST}</p>`, naslov: "Vijest", procitano: "2026-12-26T10:00:00.000Z" }] });
+let pool: pg.Pool, ugasi: () => Promise<void>, sat = 0, domacin: UgradjeniDomacin, ulaz: (z: Request) => Promise<Response>;
+
+before(async () => {
+  ({ pool, ugasi } = await lokalniPostgres());
+  await napuni(pool, kljucevi, izvori);
+  domacin = new UgradjeniDomacin(izvori, () => sat);
+  ulaz = napraviUgradnju(pool, kljucevi, domacin, TAJNA);
+});
+after(() => ugasi());
+
+const poziv = (radId: string, x: object = {}) => ({ ustanovaId: USTANOVA, osobaId: OSOBA, odnos: "autor", predan: true, radId, datoteka: Buffer.from(RAD).toString("base64"), ...x });
+const zovi = (radnja: string, tijelo: unknown, tajna = TAJNA) => ulaz(new Request(`http://x/ugradnja/v1/${radnja}`, { method: "POST", headers: { authorization: `Bearer ${tajna}` }, body: typeof tijelo === "string" ? tijelo : JSON.stringify(tijelo) }));
+const obradi = async () => { while (await obradiJedan(pool, kljucevi, domacin, (g) => { throw g; }, null, web)); };
+
+test("bez tajne nema odgovora, a prekratka se tajna odbija", async () => {
+  assert.equal((await zovi("stanje", poziv("a"), "x".repeat(32))).status, 401);
+  assert.throws(() => napraviUgradnju(pool, kljucevi, domacin, "kratka"), /32/);
+});
+
+test("neispravan poziv je 400, a nepoznata radnja 404", async () => {
+  for (const t of ["{", "null", poziv("a", { odnos: "admin" }), poziv("a", { ustanovaId: "x" }), poziv(""), poziv("a", { datoteka: "" }), poziv("a", { predan: 1 })]) assert.equal((await zovi("stanje", t)).status, 400);
+  assert.equal((await zovi("izvor", poziv("a"))).status, 400);
+  assert.equal((await zovi("obrisi", poziv("a"))).status, 404);
+});
+
+test("stanje nista ne pokrece, a izvjestaj je isti za studenta i nastavnika", async () => {
+  assert.deepEqual(await (await zovi("stanje", poziv("rad-1"))).json(), { stanje: "nema" });
+  assert.equal((await zovi("provjera", poziv("rad-1"))).status, 202);
+  assert.equal((await (await zovi("stanje", poziv("rad-1"))).json()).stanje, "u-redu");
+  await obradi();
+  const student = await (await zovi("stanje", poziv("rad-1"))).json(), nastavnik = await (await zovi("stanje", poziv("rad-1", { odnos: "nastavnik" }))).json();
+  assert.deepEqual(student, nastavnik);
+  const i = student.izvori.find((x: any) => x.poveznica === URL_VIJESTI);
+  assert.ok(i && student.izvjestaj.postotak > 0);
+  assert.equal(student.znacenje, null);
+  const r = await zovi("izvor", poziv("rad-1", { izvor: i.id }));
+  assert.equal(r.status, 200);
+  assert.match(await r.text(), /<mark class="ductura"[^>]*>Pčelari/);
+});
+
+test("nastavnik ne vidi ni da postoji provjera prije predaje, niti je moze pokrenuti", async () => {
+  assert.equal((await zovi("provjera", poziv("rad-2", { predan: false }))).status, 202);
+  await obradi();
+  assert.equal((await (await zovi("stanje", poziv("rad-2", { predan: false }))).json()).stanje, "gotovo");
+  assert.deepEqual(await (await zovi("stanje", poziv("rad-2", { odnos: "nastavnik" }))).json(), { stanje: "nema" });
+  assert.equal((await zovi("stanje", poziv("rad-2", { odnos: "nastavnik", predan: false }))).status, 404);
+  assert.equal((await zovi("provjera", poziv("rad-2", { odnos: "nastavnik", predan: false }))).status, 404);
+});
+
+test("rad ne ulazi u zbirku i druga ustanova ga ne vidi", async () => {
+  const { rows } = await pool.query("select count(*)::int as n from podudarnost.dokumenti where ustanova_id = $1", [USTANOVA]);
+  assert.equal(rows[0].n, 0);
+  assert.deepEqual(await (await zovi("stanje", poziv("rad-1", { ustanovaId: USTANOVA.replace("b", "c") }))).json(), { stanje: "nema" });
+});
+
+test("rad i kopije istjecu iz memorije", async () => {
+  assert.ok(await domacin.rad(USTANOVA, "rad-1"));
+  sat += 2 * 3_600_000 + 1;
+  assert.equal(await domacin.rad(USTANOVA, "rad-1"), null);
+  assert.equal(await domacin.webKopije.citaj({ ustanovaId: USTANOVA, radId: "rad-1", prijePredaje: false }), null);
+});

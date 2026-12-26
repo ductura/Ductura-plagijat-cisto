@@ -1,0 +1,57 @@
+{
+ "datum": "2026-12-26",
+ "pamcenje": {
+  "stranica": 45,
+  "rijeci": 348300,
+  "otisaka": 76304,
+  "upita": 74,
+  "bajtova": 1507328
+ },
+ "prolazi": [
+  {
+   "prolaz": "prvi",
+   "prepisanih": 6,
+   "nadjeno": 3,
+   "laznih": 0,
+   "upita": 47,
+   "upitaIzPamcenja": 0,
+   "opcih": 0,
+   "opcihIzPamcenja": 0,
+   "otvoreno": 43,
+   "izPamcenja": 0,
+   "ms": 616191,
+   "sekundi": 616.2,
+   "greske": {}
+  },
+  {
+   "prolaz": "isti rad ponovno",
+   "prepisanih": 6,
+   "nadjeno": 3,
+   "laznih": 0,
+   "upita": 0,
+   "upitaIzPamcenja": 44,
+   "opcih": 0,
+   "opcihIzPamcenja": 0,
+   "otvoreno": 0,
+   "izPamcenja": 43,
+   "ms": 1680,
+   "sekundi": 1.7,
+   "greske": {}
+  },
+  {
+   "prolaz": "novi rad, isti izvori",
+   "prepisanih": 3,
+   "nadjeno": 3,
+   "laznih": 0,
+   "upita": 33,
+   "upitaIzPamcenja": 4,
+   "opcih": 0,
+   "opcihIzPamcenja": 0,
+   "otvoreno": 2,
+   "izPamcenja": 11,
+   "ms": 244235,
+   "sekundi": 244.2,
+   "greske": {}
+  }
+ ]
+}

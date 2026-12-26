@@ -36,7 +36,15 @@ Za ostale se stranice cijeli tekst ne čuva, nego se za dokaz ponovno otvore. Ra
 
 ## Mjerenje
 
-Prolazi uživo i veličina pamćenja mjere se skriptama `bench/agent-prolazi.ts` i `bench/agent-pamcenje.ts`; brojke se upisuju kad mjerenje završi.
+Prolazi uživo (`bench/agent-prolazi.ts`), izmišljeni radovi s umetnutim odlomcima:
+
+| Prolaz | Nađeno | Lažnih | Novih upita | Otvoreno | Iz pamćenja | Trajanje |
+|---|---|---|---|---|---|---|
+| prvi | 3/6 | 0 | 47 | 43 | 0 | 616 s |
+| isti rad ponovno | 3/6 | 0 | 0 | 0 | 43 | 1,7 s |
+| novi rad, isti izvori | 3/3 | 0 | 33 | 2 | 11 | 244 s |
+
+Uzorak je malen: pokazuje da pamćenje štedi vrijeme i upite, ne kolika je opća točnost.
 
 ## Granice
 
@@ -44,3 +52,11 @@ Prolazi uživo i veličina pamćenja mjere se skriptama `bench/agent-prolazi.ts`
 - Pamćenje je za jedno računalo. Više poslužitelja tražilo bi postojeću PostgreSQL bazu.
 - Parafraza i prijevod nalaze se samo ako ih pretraga nađe, a motor ovdje dokazuje jednake riječi.
 - Upis u pamćenje jedan je po stranici i ide redom.
+
+## Ugradnja u glavnu Ducturu
+
+`src/servis/ugradnja.ts` je sučelje koje zove `Institution_server` (`server/external/similarity`): predaja teksta, stanje s izvještajem i preslika izvora s oznakom. Svaki zahtjev nosi zajedničku tajnu, a tekst se ne zapisuje u bazu servisa.
+
+    PODUDARNOST_TAJNA=<najmanje 32 znaka> npm run ugradnja -- --primjeri
+
+Bez `--web` ništa ne izlazi na internet. U Ducturi je provjera zadano isključena (odluka D-260: pravno mišljenje, procjena učinka i ugovor o obradi prije stvarnih radova).

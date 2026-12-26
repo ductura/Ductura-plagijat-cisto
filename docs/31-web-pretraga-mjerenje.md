@@ -37,6 +37,34 @@ Istih 16 promašaja. Mali model (Haiku) sam smišlja upite, bira domene i odabir
 
 Ukupno 55 upita, prosječno 3,4 po odlomku. Dvije pogrešno odabrane stranice motor je odbacio (0 podudarnih riječi), a jednu nije mogao otvoriti jer mreža okruženja ne dopušta tu domenu. Dva točna izvora bila su među rezultatima, ali ih agent nije odabrao, pa motor treba otvoriti sve kandidate, a ne samo jednoga.
 
+## Četvrti krug: izravna pretraga izvora
+
+Skripta bez modela šalje upite izravno tražilicama samih izvora.
+
+| Izvor | Nađeno |
+|---|---|
+| Narodne novine, doslovno | 5/6 |
+| Narodne novine, kratko | 4/6 |
+| Narodne novine, izmijenjeno | 0/6 |
+| Narodne novine, izmijenjeno, naknadni upiti | 3/6 |
+| DOAJ | 0/96 |
+
+U izmišljenim tekstovima nije bilo lažnih dokaza (0/24, naknadno 0/6). DOAJ pretražuje samo naslove i sažetke, pa ne nalazi tekst rada.
+
+## Peti krug: otvaraju se svi kandidati
+
+Umjesto jedne stranice motor otvara svaku adresu koju pretraga da (`bench/web-svi-kandidati.ts`): 1701 adresa, od toga ih se 1117 otvorilo.
+
+| Izvor | Nađeno |
+|---|---|
+| Hrčak, sažeci | 10/18 |
+| Hrčak, PDF | 7/18 |
+| Narodne novine | 9/18 |
+| Hrvatska Wikipedija | 0/18 |
+| **Ukupno** | **26/72** |
+
+Doslovno 11/24, kratko 11/24, izmijenjeno 4/24. Otvaranje svih kandidata udvostručuje prvi krug (13/72). Kad motor dobije pravi izvor, nalazi 71/72, pa granica nije usporedba nego pretraga: pravi izvor većinom ne dođe među kandidate ili se ne da otvoriti.
+
 ## Granice
 
 - Prva ocjena drugog kruga bila je 6/16. Hrčak isti članak nudi na više adresa s nepovezanim brojevima; `bench/web-hrcak-zapisi.ts` ih sada razrješava. Prvi krug se time nije promijenio.

@@ -14,7 +14,8 @@
     "agent": "node alati/agent.ts",
     "model": "node alati/preuzmi-model.ts",
     "radovi": "node alati/radovi-iz-dabra.ts",
-    "demo": "node demo/server.ts"
+    "demo": "node demo/server.ts",
+    "ugradnja": "node alati/ugradnja.ts"
   },
   "type": "module",
   "version": "0.1.0",
