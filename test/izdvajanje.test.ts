@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { izvjestajHtml, podaciIzvjestaja } from "../src/agent/izvjestaj.ts";
 import { istrazi } from "../src/agent/istraga.ts";
 import { Pamcenje } from "../src/agent/pamcenje.ts";
-import { adreseIStavke, propisi, ustaljeno } from "../src/izdvajanje.ts";
+import { adreseIStavke, izLiterature, nazivi, propisi, ustaljeno } from "../src/izdvajanje.ts";
 
 const FRAZA = "Statistička značajnost određena je na razini manjoj od pet posto za sve primijenjene testove u obradi podataka.";
 const PREUZETO = "Vrtovi uz stari nasip nastali su kad je grad zatrpao drugi rukavac i ostavio usku traku plodne zemlje bez vlasnika i bez puta.";
@@ -44,4 +44,14 @@ test("izdvojeno ne ulazi u postotak, a preuzeti odlomak ulazi i sve se vidi u iz
   assert.ok(x.izvjestaj.izuzeto.mjesta.some((m) => m.vrsta === "ustaljeno"));
   assert.match(izvjestajHtml(x), /Ustaljene formulacije/);
   pamcenje.zatvori();
+});
+test("naslov iz vlastitog popisa literature i naziv koji rad ponavlja se izdvajaju, a preuzeta recenica ne", () => {
+  const djelo = "Marović, Gradski vrtovi kao mjesto učenja i susreta", naziv = "Zavod za gradske vrtove i nasipe", t = `Kako tvrdi ${djelo}, vrtovi zbližavaju ljude. ${PREUZETO} ${`Podatke vodi ${naziv} u svojoj knjizi. `.repeat(4)}Omjeri su 24, 25, 26, 27, 28 i 29 redom.
+Literatura
+Marović, I. (2020). Gradski vrtovi kao mjesto učenja i susreta. Zagreb: Prostor.
+Horvat, A. (2019). Nasipi i ljudi uz rijeku. Zagreb: Prostor.
+Babić, M. (2018). Voda u gradu. Zagreb: Prostor.
+`, m = (x: string) => ({ url: host(1), pocetak: t.indexOf(x), kraj: t.indexOf(x) + x.length, rijeci: x.split(" ").length }), n = [djelo, naziv, PREUZETO, "24, 25, 26, 27, 28"].map(m), tekst = (l: { pocetak: number; kraj: number }[]) => l.map((x) => t.slice(x.pocetak, x.kraj));
+  assert.deepEqual(tekst(izLiterature(t, n)), [djelo]);
+  assert.deepEqual(tekst(nazivi(t, n)), [naziv, "24, 25, 26, 27, 28"]);
 });

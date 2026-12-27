@@ -1,6 +1,6 @@
 // Dijelovi koje mnogi radovi s razlogom imaju iste: propisi, ustaljene formulacije, adrese i stavke literature izvan popisa.
 // Ne ulaze u postotak, ali se u izvjestaju uvijek vide s mjestom, pa ih nastavnik moze pogledati. Nista se ne izostavlja presutno.
-import type { Raspon } from "./navodi.ts";
+import { popisLiterature, type Raspon } from "./navodi.ts";
 
 export type VrstaIzdvojenog = "propis" | "ustaljeno" | "adresa";
 export interface Izdvojeno { vrsta: VrstaIzdvojenog; pocetak: number; kraj: number }
@@ -35,6 +35,34 @@ export function ustaljeno(nalazi: readonly MjestoNalaza[]): Izdvojeno[] {
     for (const m of nalazi) if (m.pocetak < n.kraj && n.pocetak < m.kraj && (Math.min(m.kraj, n.kraj) - Math.max(m.pocetak, n.pocetak)) >= 0.9 * (n.kraj - n.pocetak)) hostovi.add(new URL(m.url).host.replace(/^www\./, ""));
     if (hostovi.size >= USTALJENO_HOSTOVA) r.push([n.pocetak, n.kraj]);
   }
+  return spoji(r).map(([pocetak, kraj]) => ({ vrsta: "ustaljeno", pocetak, kraj }));
+}
+const rijeciOd = (t: string): string[] => t.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+const NAZIV_RIJECI = 14, NAZIV_PUTA = 3, NASLOV_RIJECI = 30;
+/** Naslov ili podaci o djelu koje rad sam navodi u popisu literature, npr. u biljesci. Red rijeci mora biti isti. */
+export function izLiterature(tekst: string, nalazi: readonly MjestoNalaza[]): Izdvojeno[] {
+  const popis = popisLiterature(tekst), trojke = new Set<string>();
+  for (const [a, b] of popis) for (const stavka of tekst.slice(a, b).split(/\n+/)) { const w = rijeciOd(stavka); for (let i = 0; i + 3 <= w.length; i++) trojke.add(w.slice(i, i + 3).join(" ")); }
+  if (!trojke.size) return [];
+  const r = nalazi.filter((n) => {
+    if (n.rijeci > NASLOV_RIJECI) return false;
+    const w = rijeciOd(tekst.slice(n.pocetak, n.kraj));
+    let ima = 0;
+    for (let i = 0; i + 3 <= w.length; i++) if (trojke.has(w.slice(i, i + 3).join(" "))) ima++;
+    return w.length >= 4 && ima >= 0.7 * (w.length - 2);
+  }).map((n): Raspon => [n.pocetak, n.kraj]);
+  return spoji(r).map(([pocetak, kraj]) => ({ vrsta: "adresa", pocetak, kraj }));
+}
+/** Naziv ustanove, propisa ili pojma koji sam rad ponavlja, i nizovi u kojima su vecinom brojke. */
+export function nazivi(tekst: string, nalazi: readonly MjestoNalaza[]): Izdvojeno[] {
+  const sve = ` ${rijeciOd(tekst).join(" ")} `, vec = new Map<string, boolean>();
+  const r = nalazi.filter((n) => {
+    if (n.rijeci > NAZIV_RIJECI) return false;
+    const w = rijeciOd(tekst.slice(n.pocetak, n.kraj)), t = ` ${w.join(" ")} `;
+    let da = vec.get(t);
+    if (da === undefined) vec.set(t, da = w.filter((x) => /^\p{N}+$/u.test(x)).length * 2 > w.length || sve.split(t).length > NAZIV_PUTA);
+    return da;
+  }).map((n): Raspon => [n.pocetak, n.kraj]);
   return spoji(r).map(([pocetak, kraj]) => ({ vrsta: "ustaljeno", pocetak, kraj }));
 }
 function spoji(r: readonly Raspon[]): [number, number][] {

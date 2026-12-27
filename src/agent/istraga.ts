@@ -6,7 +6,7 @@ import { popisLiterature, type Raspon } from "../navodi.ts";
 import { nizovi, type Trazilica } from "../pretraga-izvora.ts";
 import { odaberiIzvore } from "./izbor.ts";
 import { naViseJezgri } from "./usporedba.ts";
-import { adreseIStavke, propisi, ustaljeno, type Izdvojeno } from "../izdvajanje.ts";
+import { adreseIStavke, izLiterature, nazivi, propisi, ustaljeno, type Izdvojeno } from "../izdvajanje.ts";
 import { kaoSrpski, prilagoditelj } from "../srodni.ts";
 import { provjeriPodudarnost, ZbirkaUMemoriji, type Kategorija, type Podudaranje } from "../provjera.ts";
 import { nemaStranice } from "../uvoz/mreza.ts";
@@ -201,7 +201,7 @@ export async function istrazi(rad: string, o: OpcijeIstrage): Promise<Istraga> {
 
   trosak.ms = Math.round(performance.now() - pocetak);
   nalazi.sort((a, b) => a.pocetak - b.pocetak || b.rijeci - a.rijeci);
-  const izdvojeno = [...adreseIStavke(rad), ...propisi(rad, nalazi), ...ustaljeno(nalazi)];
+  const izdvojeno = [...adreseIStavke(rad), ...propisi(rad, nalazi), ...ustaljeno(nalazi), ...izLiterature(rad, nalazi), ...nazivi(rad, nalazi)];
   const ostaju = odaberiIzvore(nalazi, rad.length);
   for (const i of izvori) if (!ostaju.has(i.url)) o.pusti?.(i.url);
   return { nalazi: nalazi.filter((n) => ostaju.has(n.url)), izvori: izvori.filter((i) => ostaju.has(i.url)), ponovljenih: izvori.length - ostaju.size, izdvojeno, odlomaka: odlomci.length, rijeseno: odlomci.filter(rijesen).length, nepretrazeno: [...nestiglo].filter((r) => !rijesen(r)).length, trosak, greske };

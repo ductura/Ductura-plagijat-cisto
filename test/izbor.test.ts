@@ -18,3 +18,9 @@ test("izbor ne smanjuje podudarni dio rada", () => {
     for (const n of nalazi) assert.ok(ima.subarray(n.pocetak, n.kraj).filter((x) => x === 0).length <= 20);
   }
 });
+test("ista stranica pod drugom adresom prikazuje se jednom", () => {
+  const na = (url: string) => ({ url, pocetak: 0, kraj: 300 });
+  assert.deepEqual([...odaberiIzvore([na("https://a.hr/rad"), na("http://www.a.hr/rad/"), na("https://b.hr/en/islandora/object/1"), na("https://b.hr/islandora/object/1")], 400)], ["https://a.hr/rad", "https://b.hr/en/islandora/object/1"]);
+  const drugi = odaberiIzvore([na("https://a.hr/rad"), { url: "http://a.hr/rad", pocetak: 250, kraj: 380 }], 400);
+  assert.equal(drugi.size, 2, "drukciji sadrzaj na istoj adresi ne smije nestati");
+});
