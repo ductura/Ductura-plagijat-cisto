@@ -277,6 +277,7 @@ export function prikaziIzvjestaj(korijen, x, radnje, original) {
     nije: () => [opseg(), el("section", {}, el("h2", {}, "Što ne ulazi u postotak"),
       r.izuzeto.mjesta.length > 0 && el("p", {}, T.izuzetoNapomena),
       izuzeto("literatura", r.izuzeto.literatura), izuzeto("biljeska", r.izuzeto.biljeske), izuzeto("predlozak", r.izuzeto.predlozak),
+      Object.entries(r.izuzeto.izdvojeno ?? {}).map(([vrsta, n]) => izuzeto(vrsta, n)),
       el("p", {}, `Ne ulaze ni podudaranja kraća od ${r.postavke.najmanjeRijeci} riječi.`)),
     r.zapazanja.length > 0 && el("section", {}, el("h2", {}, "Zapis teksta u datoteci"), el("ul", { class: "zapazanja" }, r.zapazanja.map((z) => el("li", {}, z.opis)))),
     !ima && iskljuceni()],

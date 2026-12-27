@@ -6,6 +6,7 @@ import { createHash } from "node:crypto";
 import { korijenRijeci, STOP_RIJECI } from "./parafraza.ts";
 import { jednakiNizovi, lanci, type Par, type PostavkeLanca } from "./poravnanje.ts";
 import { imaNavod, navodnici, popisLiterature, uvuceniOdlomci, type Raspon } from "./navodi.ts";
+import type { Izdvojeno, VrstaIzdvojenog } from "./izdvajanje.ts";
 import { PREDLOZAK_FRAZE } from "./predlozak.ts";
 import { STOP_FRAZE, stopPolozaji } from "./stop.ts";
 import { pripremiTekst, type RijecTeksta, type Zapazanje } from "./tekst.ts";
@@ -172,7 +173,7 @@ export interface IzvjestajPodudarnosti {
   /** Koliko je kratkih podudaranja izostavljeno uz `bezPokrivenih`. */
   pokrivenih?: number;
   /** Koliko rijeci nije usporedjeno i gdje su; nikad se ne izostavlja presutno. */
-  izuzeto: { literatura: number; biljeske: number; predlozak: number; mjesta: { vrsta: "literatura" | "biljeska" | "predlozak"; pocetak: number; kraj: number }[] };
+  izuzeto: { literatura: number; biljeske: number; predlozak: number; /** Rijeci iz `OpcijeProvjere.izdvojeno`. */ izdvojeno?: Record<VrstaIzdvojenog, number>; mjesta: { vrsta: "literatura" | "biljeska" | "predlozak" | VrstaIzdvojenog; pocetak: number; kraj: number }[] };
   zapazanja: Zapazanje[];
   /** Stranice PDF-a bez citljivog teksta; postotak ih ne pokriva. */
   neprocitaneStranice: number[];
@@ -182,6 +183,8 @@ export interface OpcijeProvjere {
   najmanjeRijeci?: number;
   /** Tekst zadatka ili obrasca koji je zadao nastavnik; ne broji se. */
   predlosci?: readonly string[];
+  /** Propisi, ustaljene formulacije i adrese (izdvajanje.ts); ne broje se, a u izvjestaju stoje s mjestom. */
+  izdvojeno?: readonly Izdvojeno[];
   /** Blok-citati poznati iz datoteke (uvlaka u DOCX-u ili PDF-u). */
   blokCitati?: readonly Raspon[];
   /** Kraj glavnog teksta; popis literature trazi se samo do njega. */
@@ -316,15 +319,18 @@ export function provjeriPodudarnost(tekst: string, zbirka: Zbirka, opcije: Opcij
   const najmanje = Math.max(N, opcije.najmanjeRijeci ?? NAJMANJE_RIJECI);
   const { sve, zapazanja, rijeci, literatura, biljeske, bezPopisa, k, otisci: otisciRada, navodi, uvuceno } = pripremiRad(tekst, opcije);
   const predlozak = rijeciPredloska(rijeci, opcije.predlosci ?? []);
+  const stalno = new Set(predlozak), izdvojenih: Record<VrstaIzdvojenog, number> = { propis: 0, ustaljeno: 0, adresa: 0 };
+  for (const x of opcije.izdvojeno ?? []) rijeci.forEach((r, i) => { if (r.pocetak >= x.pocetak && r.kraj <= x.kraj && !predlozak.has(i)) { predlozak.add(i); izdvojenih[x.vrsta]++; } });
   const izvjestaj: IzvjestajPodudarnosti = {
     verzija: VERZIJA_PROVJERE, stanje: "provjeren", postotak: 0,
     rijeciRada: sve.length, brojeneRijeci: rijeci.length - predlozak.size, podudarneRijeci: 0,
     poKategoriji: { "correctly-cited": 0, "cited-without-quotes": 0, uncited: 0, "own-earlier": 0 },
     podudaranja: [], izvori: [],
-    izuzeto: { literatura: sve.length - bezPopisa.length, biljeske: bezPopisa.length - rijeci.length, predlozak: predlozak.size, mjesta: [
+    izuzeto: { literatura: sve.length - bezPopisa.length, biljeske: bezPopisa.length - rijeci.length, predlozak: stalno.size, ...(opcije.izdvojeno && { izdvojeno: izdvojenih }), mjesta: [
       ...literatura.map(([pocetak, kraj]) => ({ vrsta: "literatura" as const, pocetak, kraj })),
       ...biljeske.map(([pocetak, kraj]) => ({ vrsta: "biljeska" as const, pocetak, kraj })),
-      ...spoji([...predlozak].map((i) => [i, i + 1])).map(([a, b]) => ({ vrsta: "predlozak" as const, pocetak: rijeci[a].pocetak, kraj: rijeci[b - 1].kraj })),
+      ...(opcije.izdvojeno ?? []).map(({ vrsta, pocetak, kraj }) => ({ vrsta, pocetak, kraj })),
+      ...spoji([...stalno].map((i) => [i, i + 1])).map(([a, b]) => ({ vrsta: "predlozak" as const, pocetak: rijeci[a].pocetak, kraj: rijeci[b - 1].kraj })),
     ].sort((a, b) => a.pocetak - b.pocetak) },
     zapazanja, neprocitaneStranice: [], postavke: { najmanjeRijeci: najmanje },
   };

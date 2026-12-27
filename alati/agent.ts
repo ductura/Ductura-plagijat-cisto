@@ -9,9 +9,11 @@ import { parseArgs } from "node:util";
 import { Arhiva } from "../src/agent/arhiva.ts";
 import { Citac } from "../src/agent/citac.ts";
 import { HaikuPretraga } from "../src/agent/haiku.ts";
-import { izvjestajHtml, podaciIzvjestaja, type StanjePretrage } from "../src/agent/izvjestaj.ts";
+import { izvjestajHtml, podaciIzvjestaja, type StanjePretrage, type ZnacenjeRada } from "../src/agent/izvjestaj.ts";
 import { spremiKopije } from "../src/agent/kopije.ts";
 import { istrazi, type Istraga } from "../src/agent/istraga.ts";
+import { izvoriZaZnacenje, poZnacenju } from "../src/agent/prijevodi.ts";
+import { imaModel, ucitajLabse } from "../src/model-labse.ts";
 import { Pamcenje } from "../src/agent/pamcenje.ts";
 import { opisOpsega, otvoriOrmar } from "../src/zbirke/ormar.ts";
 import { procitajRad } from "../src/citanje/index.ts";
@@ -31,10 +33,10 @@ const pamcenje = new Pamcenje(v.pamcenje), citac = new Citac(undefined, new Arhi
 const dan = (d: Date) => d.toLocaleDateString("hr-HR", { timeZone: "Europe/Zagreb" }), datum = dan(new Date()), otvori = jednom(citac.tekst), pocetak = Date.now();
 await mkdir(dirname(v.izvjestaj), { recursive: true });
 /** Prvi rezultat i konacni izvjestaj idu u istu datoteku; prva se otvorena sama osvjezava. */
-async function zapisi(i: Istraga, web: StanjePretrage) {
+async function zapisi(i: Istraga, web: StanjePretrage, znacenje?: ZnacenjeRada) {
   const izvori = i.izvori.map(({ url, tekst, spremljeno: s }) => s ? { url, tekst, naslov: s.naslov, procitano: dan(new Date(s.procitano)) }
     : { url, tekst, naslov: citac.naslovi.get(url), pdf: citac.pdf.get(url), html: citac.html.get(url) });
-  const podaci = podaciIzvjestaja(rad.rad.tekst, izvori, datum, web, await (web.traje ? literatura : saStranima), [...(zbirke ? opisOpsega(zbirke.opseg()) : []), `Stranice koje je sustav već čitao: ${pamcenje.stanje().stranica}`]);
+  const podaci = podaciIzvjestaja(rad.rad.tekst, izvori, datum, web, await (web.traje ? literatura : saStranima), [...(zbirke ? opisOpsega(zbirke.opseg()) : []), `Stranice koje je sustav već čitao: ${pamcenje.stanje().stranica}`], znacenje, i.izdvojeno);
   await spremiKopije(v.izvjestaj, izvori, podaci, datum);
   await writeFile(v.izvjestaj, izvjestajHtml(podaci));
   return podaci;
@@ -53,7 +55,14 @@ console.log(`Prvi rezultat nakon ${((Date.now() - pocetak) / 1000).toFixed(1)} s
 const r = await istrazi(rad.rad.tekst, { ...osnovno, osvjezi, najviseOpcih, opca: haiku, trazilice: izravne(citac.bajtovi) });
 for (const n of r.nalazi) console.log(`${n.rijeci} riječi (${n.kategorija})${n.izPamcenja ? ", iz pamćenja" : ""}: ${n.url}\n   ${rad.rad.tekst.slice(n.pocetak, n.kraj).replace(/\s+/g, " ").slice(0, 160)}`);
 console.log({ odlomaka: r.odlomaka, sIzvorom: r.rijeseno, nepretrazeno: r.nepretrazeno, ...r.trosak, usd: haiku?.usd ?? 0, greske: r.greske, pamcenje: pamcenje.stanje() });
-const podaci = await zapisi(r, { odlomaka: r.odlomaka, nepretrazeno: r.nepretrazeno, cijeliWeb: Boolean(haiku) });
+/** Prevedeni odlomci traze lokalni model (npm run model); bez njega izvjestaj kaze da ta usporedba nije provedena. */
+async function prevedeno(): Promise<ZnacenjeRada | undefined> {
+  if (!imaModel()) return undefined;
+  const izvori = await izvoriZaZnacenje(rad.rad.tekst, citac.bajtovi, otvori, (g) => console.error(`Engleski izvor nije pročitan: ${(g as Error).message}`));
+  const z = izvori.length ? await poZnacenju(rad.rad.tekst, izvori, await ucitajLabse(), r.nalazi.map((n) => [n.pocetak, n.kraj])) : undefined;
+  return z && { ...z, izvori };
+}
+const podaci = await zapisi(r, { odlomaka: r.odlomaka, nepretrazeno: r.nepretrazeno, cijeliWeb: Boolean(haiku) }, await prevedeno().catch((g: Error) => { console.error(`Usporedba po značenju nije provedena: ${g.message}`); return undefined; }));
 if (podaci.izvjestaj.pokrivenih) console.log(`Izostavljeno kratkih podudaranja koja pokriva dulji nalaz: ${podaci.izvjestaj.pokrivenih}.`);
 console.log(`Izvještaj: ${v.izvjestaj}`);
 const l = await saStranima;

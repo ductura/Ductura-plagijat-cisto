@@ -15,7 +15,7 @@ export const POPRAVAK = {
 /** Stoji izvan kategorija podudaranja jer se ne broji ni u jedan zbroj. */
 export const ZNACENJE = { naziv: "Moguća sličnost po značenju", opis: "Rečenica govori slično kao izvor, drugim riječima ili na drugom jeziku. Ne ulazi u postotak." };
 /** Dijelovi rada koji se ne usporedjuju; mjesta se uvijek mogu otvoriti. */
-export const IZUZETO = { literatura: "Popis literature", biljeska: "Bilješke samo s podacima o izvoru", predlozak: "Predložak zadatka i stalne fraze" };
+export const IZUZETO = { literatura: "Popis literature", biljeska: "Bilješke samo s podacima o izvoru", predlozak: "Predložak zadatka i stalne fraze", propis: "Tekst propisa", ustaljeno: "Ustaljene formulacije koje stoje na mnogo mjesta", adresa: "Web-adrese i stavke literature u tekstu" };
 export const RAZLOZI = {
   "bez-teksta": "Datoteka nema čitljiv tekst. Skenirane stranice treba pretvoriti u tekst i učitati ponovno.",
   "nepoznat-format": "Format datoteke nije podržan. Učitajte DOCX, PDF ili običan tekst.",
