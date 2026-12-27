@@ -3,7 +3,8 @@
 import { isIP } from "node:net";
 
 import { procitajRad, type ProcitanRad } from "../citanje/index.ts";
-import { PristojnaMreza } from "../uvoz/mreza.ts";
+import { nedostupna, PristojnaMreza } from "../uvoz/mreza.ts";
+import type { Arhiva } from "./arhiva.ts";
 import { tekstIzHtmla } from "./html.ts";
 import type { ProcitanPdf } from "./izvjestaj.ts";
 
@@ -31,7 +32,9 @@ export class Citac {
   pusti = (url: string): void => { this.pdf.delete(url); this.html.delete(url); };
   otvoreno = 0;
   #nova: () => Pick<PristojnaMreza, "dohvati">;
-  constructor(nova: () => Pick<PristojnaMreza, "dohvati"> = () => new PristojnaMreza()) { this.#nova = nova; }
+  #arhiva?: Pick<Arhiva, "dohvati">;
+  /** S arhivom se nestala stranica cita iz javne snimke, a naslov to kaze. */
+  constructor(nova: () => Pick<PristojnaMreza, "dohvati"> = () => new PristojnaMreza(), arhiva?: Pick<Arhiva, "dohvati">) { this.#nova = nova; this.#arhiva = arhiva; }
 
   bajtovi = (url: string): Promise<Uint8Array> => {
     if (!javnaAdresa(url)) return Promise.reject(new Error("adresa nije javna"));
@@ -45,7 +48,17 @@ export class Citac {
     return p;
   };
   async #procitaj(url: string): Promise<string> {
-    const b = await this.bajtovi(url);
+    let b: Uint8Array;
+    try { b = await this.bajtovi(url); } catch (g) {
+      const s = nedostupna(g) ? await this.#arhiva?.dohvati(url).catch(() => undefined) : undefined;
+      if (!s) throw g;
+      const t = await this.#obradi(url, s.bajtovi);
+      this.naslovi.set(url, `${(this.naslovi.get(url) ?? url.replace(/^https:\/\//, "")).slice(0, 130)} (javna arhiva Common Crawl, snimka od ${s.snimljeno.split("-").reverse().map(Number).join(". ")}.)`);
+      return t;
+    }
+    return this.#obradi(url, b);
+  }
+  async #obradi(url: string, b: Uint8Array): Promise<string> {
     this.otvoreno++;
     if (Buffer.from(b.subarray(0, 4)).toString("latin1") !== "%PDF") {
       // Casopisi i repozitoriji na stranici imaju samo sazetak, a puni tekst navode u ovoj oznaci.

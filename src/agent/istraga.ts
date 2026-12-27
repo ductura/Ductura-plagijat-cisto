@@ -5,6 +5,7 @@
 import { popisLiterature, type Raspon } from "../navodi.ts";
 import { nizovi, type Trazilica } from "../pretraga-izvora.ts";
 import { provjeriPodudarnost, ZbirkaUMemoriji, type Kategorija } from "../provjera.ts";
+import { nemaStranice } from "../uvoz/mreza.ts";
 import type { Pamcenje } from "./pamcenje.ts";
 
 export interface IzvorPretrage extends Trazilica { /** Bez toga trazilica dobiva svaki odlomak. */ prikladna?: (odlomak: string) => boolean }
@@ -90,7 +91,7 @@ export async function istrazi(rad: string, o: OpcijeIstrage): Promise<Istraga> {
         }
         if (spremljen) trosak.izPamcenja++; else pamcenje.zapamti(url, tekst);
         usporedi(url, tekst, izPamcenja);
-      } catch (g) { greska(g); }
+      } catch (g) { if (nemaStranice(g)) pamcenje.povuci(url); greska(g); }
     })());
     return p;
   }

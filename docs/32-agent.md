@@ -13,6 +13,8 @@ Stanje: radi izvan produkcije. Kod je u `src/agent/`, naredba je `npm run agent 
 4. **Haiku.** Samo preostali odlomci idu modelu koji smišlja upite i pretražuje web. Od njega se uzimaju jedino adrese iz rezultata.
 5. **Dokaz.** Svaku stranicu motor uspoređuje s cijelim radom. U izvještaj ulazi samo tekst koji je motor podudario, pa model ne može izmisliti izvor.
 
+**Kad je poznata stranica nestala.** Ako stranica javlja 404 ili 410, ili poslužitelj ne radi, agent čita njezinu zadnju snimku iz javne arhive Common Crawl (tri najnovija izdanja). Naslov izvora tada kaže da je riječ o arhivi i navodi datum snimke. Imenik arhive sortiran je po adresi, pa se traži binarno preko mreže, bez lokalne baze i bez slanja teksta rada. Jedna adresa traži oko 15 zahtjeva i 15-ak sekundi. Arhiva se ne može pretraživati po tekstu, pa ne služi za pronalaženje izvora. Stranica koja nas odbije (401, 403, 429) ili to zabrani u robots.txt ne čita se ni iz arhive.
+
 Agent se umnožava brojem (`--agenata 8`). Svi primjerci rade isto i uzimaju odlomke iz istog reda. Različite stranice otvaraju usporedno, isti host jedan po jedan uz robots.txt i pauzu od 5 sekundi, a istu adresu samo jednom. Granice upita, poziva modela i stranica vrijede za sve primjerke zajedno, a odlomci do kojih se nije stiglo broje se kao nepretraženi, ne kao čisti.
 
 ## Izvještaj
@@ -20,6 +22,7 @@ Agent se umnožava brojem (`--agenata 8`). Svi primjerci rade isto i uzimaju odl
 Naredba sprema `podaci/izvjestaj.html`: isti prikaz kao u aplikaciji (`docs/29-izvjestaj.md`), u jednoj datoteci koja se otvara bez mreže. Za svaki nalaz stoje odlomak rada (crveno), odlomak izvora s okolnim tekstom (također crveno) te adresa i datum čitanja.
 
 - **Otvori izvor s crvenom oznakom** otvara stranicu ili PDF kako ih je agent pročitao, s crvenim riječima koje su jednake u radu. Web-stranica zadržava svoj izgled: stilovi i slike učitavaju se s izvorne adrese, a skripte, oglasi i okviri su uklonjeni. Na vrhu stoje adresa i datum čitanja. Kad se stranica promijeni ili nestane, tekst i oznake ostaju, ali slika i stilova tada možda nema. Ako HTML nije dostupan (propis iz pamćenja), kopija je samo tekst.
+- **Kratka podudaranja.** Nalaz do 12 riječi ne prikazuje se kad ga u cijelosti pokriva neprekinut nalaz iste kategorije iz drugog izvora, dulji barem tri riječi. Postotak ostaje isti, a izvještaj kaže koliko ih je izostavljeno. Takav izvor ipak može biti pravi. U aplikaciji se ovo ne primjenjuje: ondje nastavnik može izuzeti dulji izvor, pa kraći mora ostati u podacima.
 - **Otvori izvornu adresu** otvara živu stranicu. Ondje skoči na odlomak, ali boju oznake bira preglednik jer tuđu stranicu ne možemo mijenjati. PDF se otvara na pravoj stranici.
 
 Kopije su u mapi `podaci/izvjestaj-izvori/` pokraj izvještaja, samo za stranice s nalazom. Nova provjera s istim nazivom izvještaja ih zamjenjuje. Izvještaj poslan bez te mape radi, ali gumb za kopiju tada nema što otvoriti. Kopije su tuđi tekst za vlastitu provjeru dokaza: ne ulaze u pamćenje, u zajedničku bazu ni u git. PDF sa skriptom ne sprema se kao PDF, nego kao tekst.
@@ -34,6 +37,8 @@ Jedna SQLite datoteka, bez poslužitelja:
 | rijetki otisci, 32 bita svaki | nalaze svaki zajednički niz od 10 ili više riječi |
 | kontrolni zbroj upita i nađene adrese, 30 dana | isti upit ne plaća se dvaput |
 | cijeli tekst, stisnut | samo za Narodne novine |
+| prijašnje verzije: zbroj, broj riječi i razdoblje | vidi se da se stranica promijenila; stari se tekst ne čuva |
+| datum uklanjanja | stranica koja javi 404 ili 410, a nema je ni u arhivi, više se ne nudi kao izvor; kad se vrati, upisuje se ponovno |
 
 Za ostale se stranice cijeli tekst ne čuva, nego se za dokaz ponovno otvore. Razlog je pravo autora na tuđi tekst (pravilo u `docs/27-uvoz-hrcak-dabar.md`). Mijenja se jednom postavkom, `smijeTekst`. O studentskom radu u pamćenju ne ostaje ništa čitljivo.
 
@@ -48,6 +53,18 @@ Prolazi uživo (`bench/agent-prolazi.ts`), izmišljeni radovi s umetnutim odlomc
 | novi rad, isti izvori | 3/3 | 0 | 33 | 2 | 11 | 244 s |
 
 Uzorak je malen: pokazuje da pamćenje štedi vrijeme i upite, ne kolika je opća točnost.
+
+### Lažne uzbune
+
+`node bench/agent-uredni.ts` uspoređuje 180 urednih radova sa svih 107 stranica oba mjerna skupa, kao da ih je pretraga sve našla: 60 s vlastitim tekstom, 60 s urednim citatom i 60 s ustaljenim izrazima. Radovi su izmišljeni.
+
+| | Prije | Poslije |
+|---|---|---|
+| radova s lažnom uzbunom | 15/180 | 0/180 |
+| dodatnih izvora uz 144 preuzeta odlomka | 100 | 48 |
+| pronađen pravi izvor | 143/144 | 143/144 |
+
+Svih 15 uzbuna došlo je od jedne rečenice, „stupa na snagu osmoga dana od dana objave u Narodnim novinama”. Ona je sada među ustaljenim izrazima. Popravak je provjeren na istom skupu na kojem je mana nađena, pa 0/180 ne znači da ih na stvarnim radovima neće biti. Pregledani dodatni izvori koji su ostali doista sadrže isti tekst, npr. usporedne odluke Vlade. Manja inačica skupa vrti se u svakom `npm test`.
 
 ## Granice
 

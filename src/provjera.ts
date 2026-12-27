@@ -10,7 +10,7 @@ import { PREDLOZAK_FRAZE } from "./predlozak.ts";
 import { STOP_FRAZE, stopPolozaji } from "./stop.ts";
 import { pripremiTekst, type RijecTeksta, type Zapazanje } from "./tekst.ts";
 
-export const VERZIJA_PROVJERE = "podudarnost-v3";
+export const VERZIJA_PROVJERE = "podudarnost-v4";
 /** Ista vrijednost kao MIN_MATCH_WORDS na serveru. */
 export const NAJMANJE_RIJECI = 8;
 const N = 5;
@@ -156,6 +156,8 @@ export interface IzvjestajPodudarnosti {
   poKategoriji: Record<Kategorija, number>;
   podudaranja: Podudaranje[];
   izvori: { izvorId: string; rijeci: number; postotak: number }[];
+  /** Koliko je kratkih podudaranja izostavljeno uz `bezPokrivenih`. */
+  pokrivenih?: number;
   /** Koliko rijeci nije usporedjeno i gdje su; nikad se ne izostavlja presutno. */
   izuzeto: { literatura: number; biljeske: number; predlozak: number; mjesta: { vrsta: "literatura" | "biljeska" | "predlozak"; pocetak: number; kraj: number }[] };
   zapazanja: Zapazanje[];
@@ -173,6 +175,17 @@ export interface OpcijeProvjere {
   tijeloDo?: number;
   /** Dijelovi koji se ne usporedjuju, npr. biljeske s podacima o izvoru. */
   izuzmi?: readonly Raspon[];
+  /**
+   * Izostavlja kratka podudaranja koja u cijelosti pokriva dulji neprekinuti nalaz iste kategorije iz drugog izvora.
+   * Postotak ostaje isti, krace je samo popis izvora. Tko naknadno izuzima izvore, mora racunati bez ovoga.
+   */
+  bezPokrivenih?: boolean;
+}
+/** Najvise rijeci kratkog podudaranja i koliko dulji nalaz mora biti dulji. */
+const KRATKO = 12, DULJE = 3;
+function pokriveno(p: Podudaranje, svi: readonly Podudaranje[]): boolean {
+  return p.rijeci <= KRATKO && svi.some((q) => q.izvorId !== p.izvorId && q.kategorija === p.kategorija && q.jednako.length === 1
+    && q.pocetak <= p.pocetak && q.kraj >= p.kraj && q.rijeci >= p.rijeci + DULJE);
 }
 
 const bezRaspona = (r: RijecTeksta[], x: readonly Raspon[]) => {
@@ -305,10 +318,9 @@ export function provjeriPodudarnost(tekst: string, zbirka: Zbirka, opcije: Opcij
   const k = korijeni(rijeci);
 
   // Rijec pripada kategoriji jednom, i kad je u vise izvora; izvor ima prednost pred ranijim radom.
-  const kategorijaRijeci = new Map<number, Kategorija>();
+  const kategorijaRijeci = new Map<number, Kategorija>(), rijeciNalaza = new Map<Podudaranje, number[]>();
   for (const [izvorId, pogoci] of pogociPoIzvoru(otisci(rijeci, k), zbirka)) {
     const raniji = zbirka.vrsta(izvorId) === "vlastiti-raniji";
-    const izvora = new Set<number>();
     for (const n of odlomci(pogoci, k, najmanje)) {
       if (n.dijelovi.reduce((a, [x, y]) => a + brojene(x, y), 0) < najmanje) continue; // samo uobicajena fraza ili obrazac
       for (const d of podijeli(n, oznaka)) {
@@ -322,22 +334,35 @@ export function provjeriPodudarnost(tekst: string, zbirka: Zbirka, opcije: Opcij
         const navedeno = imaNavod(tekst, s) || (d.navodnik >= navodi.length && imaNavod(tekst, [pocetak, kraj]));
         const kategorija: Kategorija = raniji ? "own-earlier"
           : navedeno ? (uNavodnicima ? "correctly-cited" : "cited-without-quotes") : "uncited";
-        izvjestaj.podudaranja.push({
+        const nalaz: Podudaranje = {
           izvorId, kategorija, pocetak, kraj, uNavodnicima,
           rijeci: jednako.reduce((a, [x, y]) => a + brojene(x, y), 0),
           jednako: jednako.map(([x, y]) => [rijeci[x].pocetak, rijeci[y - 1].kraj]),
           uIzvoru: { od: n.izvorOd, do: n.izvorDo },
-        });
+        }, svoje: number[] = [];
+        izvjestaj.podudaranja.push(nalaz);
+        rijeciNalaza.set(nalaz, svoje);
         for (const [x, y] of jednako) for (let i = x; i < y; i++) {
           if (predlozak.has(i)) continue;
-          if (kategorija !== "correctly-cited") izvora.add(i);
+          if (kategorija !== "correctly-cited") svoje.push(i);
           const stara = kategorijaRijeci.get(i);
           if (stara === undefined || stara === "own-earlier") kategorijaRijeci.set(i, kategorija);
         }
       }
     }
-    if (izvora.size > 0) izvjestaj.izvori.push({ izvorId, rijeci: izvora.size, postotak: postotak(izvora.size, izvjestaj.brojeneRijeci) });
   }
+  if (opcije.bezPokrivenih) {
+    const svi = izvjestaj.podudaranja;
+    izvjestaj.podudaranja = svi.filter((p) => !pokriveno(p, svi));
+    izvjestaj.pokrivenih = svi.length - izvjestaj.podudaranja.length;
+  }
+  const poIzvoru = new Map<string, Set<number>>();
+  for (const p of izvjestaj.podudaranja) {
+    const s = poIzvoru.get(p.izvorId) ?? new Set();
+    poIzvoru.set(p.izvorId, s);
+    for (const i of rijeciNalaza.get(p)!) s.add(i);
+  }
+  for (const [izvorId, s] of poIzvoru) if (s.size > 0) izvjestaj.izvori.push({ izvorId, rijeci: s.size, postotak: postotak(s.size, izvjestaj.brojeneRijeci) });
   for (const k of kategorijaRijeci.values()) izvjestaj.poKategoriji[k]++;
   izvjestaj.podudarneRijeci = kategorijaRijeci.size - izvjestaj.poKategoriji["correctly-cited"];
   izvjestaj.postotak = postotak(izvjestaj.podudarneRijeci, izvjestaj.brojeneRijeci);

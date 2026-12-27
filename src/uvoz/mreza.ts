@@ -10,7 +10,13 @@ export const NAJVECA_PAUZA_S = 3600;
 const NAJVISE_BAJTOVA = 60_000_000;
 const AGENT = "podudarnost-uvoz";
 
-export class HostOdbio extends Error {}
+/** Bez statusa je odbijanje; status od 500 navise znaci da posluzitelj ne radi. */
+export class HostOdbio extends Error { readonly status?: number; constructor(poruka: string, status?: number) { super(poruka); this.status = status; } }
+export class OdgovorGreska extends Error { readonly status: number; constructor(status: number) { super(`odgovor ${status}`); this.status = status; } }
+export const nemaStranice = (g: unknown): boolean => g instanceof OdgovorGreska && (g.status === 404 || g.status === 410);
+/** Stranica je nestala ili posluzitelj ne radi. Odbijanje (401, 403, 418, 429) i robots.txt nisu nedostupnost, pa se ne zaobilaze. */
+export const nedostupna = (g: unknown): boolean => nemaStranice(g) || ((g instanceof OdgovorGreska || g instanceof HostOdbio) && (g.status ?? 0) >= 500)
+  || (g instanceof TypeError && g.message === "fetch failed") || (g as Error)?.name === "TimeoutError";
 export class RobotsZabranjuje extends Error {}
 
 export interface OkolinaMreze {
@@ -22,7 +28,7 @@ const stvarna: OkolinaMreze = { fetch: (u, o) => fetch(u, o), sada: Date.now, ce
 
 export class PristojnaMreza {
   #o: OkolinaMreze;
-  #hostovi = new Map<string, { pravila: RobotsPravila | null; slobodan: number; odbio: boolean }>();
+  #hostovi = new Map<string, { pravila: RobotsPravila | null; slobodan: number; odbio: boolean; status?: number }>();
   #red: Promise<unknown> = Promise.resolve();
   constructor(o: OkolinaMreze = stvarna) { this.#o = o; }
 
@@ -39,17 +45,17 @@ export class PristojnaMreza {
     let h = this.#hostovi.get(u.host);
     if (!h) {
       this.#hostovi.set(u.host, h = { pravila: null, slobodan: 0, odbio: false });
-      const r = await this.#zahtjev(`https://${u.host}/robots.txt`, h, u.host);
+      const r = await this.#zahtjev(`https://${u.host}/robots.txt`, h, u.host).catch((g) => { h!.status = 599; throw g; });
       // Bez robots.txt nema zabrane; ako je nedostupan iz drugog razloga, ne zna se.
       if (r.ok) h.pravila = parseRobots(new TextDecoder().decode(await tijelo(r)), AGENT);
       else if (r.status === 404 || r.status === 410) h.pravila = parseRobots("");
-      else h.odbio = true;
+      else { h.odbio = true; h.status = r.status; }
       const trazi = h.pravila?.crawlDelaySekunde ?? 0;
       if (trazi > NAJVECA_PAUZA_S) h.odbio = true;
       // Pauza vrijedi i za prvi zahtjev nakon robots.txt.
       h.slobodan += Math.max(0, trazi - (SUCELJA[u.host] ?? NAJMANJA_PAUZA_S)) * 1000;
     }
-    if (h.odbio || !h.pravila) throw new HostOdbio(u.host);
+    if (h.odbio || !h.pravila) throw new HostOdbio(u.host, h.status);
     if (!h.pravila.dopusteno(u.pathname + u.search)) throw new RobotsZabranjuje(url);
     const r = await this.#zahtjev(url, h, u.host);
     const cilj = r.headers.get("location");
@@ -57,8 +63,8 @@ export class PristojnaMreza {
       if (skokova === 0) throw new Error("previse preusmjeravanja");
       return this.#dohvati(new URL(cilj, url).href, skokova - 1);
     }
-    if ([401, 403, 418, 429, 503].includes(r.status)) { h.odbio = true; throw new HostOdbio(`${u.host}: ${r.status}`); }
-    if (!r.ok) throw new Error(`odgovor ${r.status}`);
+    if ([401, 403, 418, 429, 503].includes(r.status)) { h.odbio = true; h.status = r.status; throw new HostOdbio(`${u.host}: ${r.status}`, r.status); }
+    if (!r.ok) throw new OdgovorGreska(r.status);
     return tijelo(r);
   }
 

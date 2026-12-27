@@ -28,7 +28,7 @@ export const oko = (t: string, [a, b]: Raspon) => ({
 
 /** Odgovor istog oblika kakav prikazu daje API. */
 export function podaciIzvjestaja(tekst: string, izvori: readonly ProcitanIzvor[], datum: string) {
-  const { izvori: udjeli, ...r } = provjeriPodudarnost(tekst, new ZbirkaUMemoriji(izvori.map((i, n) => ({ id: String(n), vrsta: "izvor", tekst: i.tekst }))));
+  const { izvori: udjeli, ...r } = provjeriPodudarnost(tekst, new ZbirkaUMemoriji(izvori.map((i, n) => ({ id: String(n), vrsta: "izvor", tekst: i.tekst }))), { bezPokrivenih: true });
   const s = new Set(r.podudaranja.map((p) => p.izvorId)), rijeci = new Map(udjeli.map((u) => [u.izvorId, u.rijeci]));
   return {
     stanje: "gotovo", tekst, iskljucenja: [], znacenje: null,

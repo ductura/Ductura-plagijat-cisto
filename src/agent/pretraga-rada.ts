@@ -2,6 +2,7 @@
 import { izvornikPdf } from "../citanje/index.ts";
 import { narodneNovine, openAire, openAlex, type Dohvat } from "../pretraga-izvora.ts";
 import { NAJMANJA_PAUZA_S } from "../uvoz/mreza.ts";
+import { Arhiva } from "./arhiva.ts";
 import { Citac } from "./citac.ts";
 import { istrazi, pravniTekst, type Istraga, type IzvorPretrage, type OpcaPretraga } from "./istraga.ts";
 import type { Pamcenje } from "./pamcenje.ts";
@@ -22,7 +23,7 @@ export type WebPretraga = (tekst: string) => Promise<WebIshod>;
 export interface PostavkePretrage { pamcenje: Pamcenje; opca?: OpcaPretraga; agenata?: number; najviseOpcih?: number; rokMs?: number; citac?: () => Citac }
 
 /** Jedan po jedan rad u procesu, s pauzom izmedju, da se isti host ne pita prebrzo. */
-export function napraviPretragu({ citac: novi = () => new Citac(), ...o }: PostavkePretrage): (tekst: string) => Promise<{ web: WebIshod; istraga: Istraga }> {
+export function napraviPretragu({ citac: novi = () => new Citac(undefined, new Arhiva()), ...o }: PostavkePretrage): (tekst: string) => Promise<{ web: WebIshod; istraga: Istraga }> {
   let red: Promise<unknown> = Promise.resolve();
   return (tekst) => {
     const moj = red.then(async () => {
