@@ -104,15 +104,17 @@ Po preinaci: doslovno 10/24, kratko 11/24, izmijenjeno 7/24 (prije 7/24). Lažni
 
 ### Vrijeme jednog rada
 
-Jedan rad trećeg skupa (407 riječi, 10 odlomaka), sam na računalu, bez zbirke. Jedno mjerenje, 27. 12. 2026.
+Jedan rad trećeg skupa (407 riječi, 10 odlomaka), sam na računalu, bez zbirke. Po jedno mjerenje, 27. 12. 2026.
 
 | Pamćenje | Prvi rezultat | Cijela provjera | Izvora |
 |---|---|---|---|
 | prazno | nema ga (pamćenje je prazno) | 103 s | 6 |
-| puno | 30 s, 2 izvora | 67 s | 6 |
+| puno, bez teksta stranica (prije) | 30 s, 2 izvora | 67 s | 6 |
+| puno, s tekstom stranica (sada) | 0,6 s, svih 6 izvora | 69 s | 6 |
 
-- Prvi rezultat iz pamćenja stiže tek na granici od 30 s. Agent zna adrese odmah, ali tekst stranice ne čuva, pa je za dokaz ponovno otvara uz pauzu od 5 s po hostu. Iznimka su propisi.
-- S punim pamćenjem nema novih upita, a 9 stranica otvoreno je i tada.
+- Prije je prvi rezultat stizao tek na granici od 30 s jer je agent svaku poznatu stranicu ponovno otvarao, uz pauzu od 5 s po hostu. Otkad čuva tekst, mreža u prvom koraku ne treba.
+- S punim pamćenjem nema novih upita. Cijela provjera nije brža jer drugi korak ponovno otvara stranice s podudaranjem.
+- Puno pamćenje ovdje znači da je isti rad već provjeren. Za novi rad vrijedi samo za izvore koje je agent već otvorio.
 - Radovi u jednom procesu pretražuju internet jedan za drugim. Prvi rezultat drugih radova to ne zadržava.
 
 ## Granice
