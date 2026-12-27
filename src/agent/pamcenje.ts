@@ -1,7 +1,7 @@
 // Pamcenje agenata: jedna SQLite datoteka koja raste s radom, bez posluzitelja.
-// Za svaku otvorenu stranicu ostaju adresa, kontrolni zbroj i rijetki otisci (32 bita po otisku),
-// pa se isti izvor sljedeci put nadje bez pretrage. Cijeli se tekst, stisnut, cuva samo za
-// adrese koje `smijeTekst` dopusti; ostale se za dokaz ponovno otvore.
+// Za svaku otvorenu stranicu ostaju adresa, naslov, kontrolni zbroj, rijetki otisci (32 bita po
+// otisku) i cijeli tekst, stisnut. Zato je pamcenje i baza izvora: isti se izvor sljedeci put
+// nadje i dokaze bez mreze. Odluka vlasnika 27. 12. 2026.; `smijeTekst` moze iskljuciti adrese.
 // O studentskom radu ne ostaje nista: upit se pamti samo kao kontrolni zbroj.
 import { createHash } from "node:crypto";
 import { DatabaseSync, type StatementSync } from "node:sqlite";
@@ -15,17 +15,17 @@ const DAN = 86_400_000;
 const zbroj = (s: string): Buffer => createHash("sha256").update(s).digest().subarray(0, 16);
 
 export interface Pogodak { url: string; pogodaka: number }
-/** Sluzbeni tekstovi propisa nisu autorsko djelo; za ostalo odluku donosi vlasnik. */
-export const samoPropisi = (url: string): boolean => new URL(url).host === "narodne-novine.nn.hr";
+/** Stranica kakva je procitana u trenutku `procitano`. */
+export interface Spremljena { tekst: string; procitano: number; naslov?: string }
 
 export class Pamcenje {
   #b: DatabaseSync;
-  #u: Record<"stranica" | "novaStranica" | "brisi" | "vidi" | "otisak" | "traziOtisak" | "adresa" | "verzija" | "povuci" | "tekst" | "upit" | "noviUpit", StatementSync>;
+  #u: Record<"stranica" | "novaStranica" | "brisi" | "vidi" | "otisak" | "traziOtisak" | "adresa" | "verzija" | "povuci" | "tekst" | "dopuni" | "upit" | "noviUpit", StatementSync>;
   #smijeTekst: (url: string) => boolean;
   #sada: () => number;
 
   constructor(put = ":memory:", o: { smijeTekst?: (url: string) => boolean; sada?: () => number } = {}) {
-    this.#smijeTekst = o.smijeTekst ?? samoPropisi;
+    this.#smijeTekst = o.smijeTekst ?? (() => true);
     this.#sada = o.sada ?? Date.now;
     const b = this.#b = new DatabaseSync(put);
     b.exec(`PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 5000; PRAGMA cache_size = -65536;
@@ -34,34 +34,41 @@ export class Pamcenje {
       CREATE TABLE IF NOT EXISTS upit (k BLOB PRIMARY KEY, kad INTEGER NOT NULL, adrese TEXT NOT NULL) STRICT, WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS verzija (s INTEGER NOT NULL, od INTEGER NOT NULL, do INTEGER NOT NULL, zbroj BLOB NOT NULL, rijeci INTEGER NOT NULL) STRICT;
       CREATE INDEX IF NOT EXISTS verzija_s ON verzija (s);`);
-    // Datoteke iz ranijih inacica nemaju ova dva stupca.
+    // Datoteke iz ranijih inacica nemaju ova tri stupca.
     const stupci = new Set((b.prepare("SELECT name FROM pragma_table_info('stranica')").all() as { name: string }[]).map((x) => x.name));
-    for (const s of ["od", "povuceno"]) if (!stupci.has(s)) b.exec(`ALTER TABLE stranica ADD COLUMN ${s} INTEGER`);
+    for (const [s, t] of [["od", "INTEGER"], ["povuceno", "INTEGER"], ["naslov", "TEXT"]]) if (!stupci.has(s)) b.exec(`ALTER TABLE stranica ADD COLUMN ${s} ${t}`);
     this.#u = {
-      stranica: b.prepare("SELECT id, zbroj, povuceno FROM stranica WHERE url = ?"),
-      novaStranica: b.prepare("INSERT INTO stranica (url, zbroj, rijeci, vidjeno, od, tekst) VALUES (?, ?, ?, ?4, ?4, ?5) ON CONFLICT (url) DO UPDATE SET zbroj = excluded.zbroj, rijeci = excluded.rijeci, vidjeno = excluded.vidjeno, od = CASE WHEN zbroj = excluded.zbroj THEN od ELSE excluded.od END, povuceno = NULL, tekst = excluded.tekst RETURNING id"),
+      stranica: b.prepare("SELECT id, zbroj, povuceno, tekst IS NOT NULL AS imaTekst FROM stranica WHERE url = ?"),
+      novaStranica: b.prepare("INSERT INTO stranica (url, zbroj, rijeci, vidjeno, od, tekst, naslov) VALUES (?, ?, ?, ?4, ?4, ?5, ?6) ON CONFLICT (url) DO UPDATE SET zbroj = excluded.zbroj, rijeci = excluded.rijeci, vidjeno = excluded.vidjeno, od = CASE WHEN zbroj = excluded.zbroj THEN od ELSE excluded.od END, povuceno = NULL, tekst = excluded.tekst, naslov = coalesce(excluded.naslov, naslov) RETURNING id"),
       brisi: b.prepare("DELETE FROM otisak WHERE s = ?"),
       otisak: b.prepare("INSERT OR IGNORE INTO otisak (h, s) VALUES (?, ?)"),
       traziOtisak: b.prepare(`SELECT s FROM otisak WHERE h = ? LIMIT ${CEST + 1}`),
       adresa: b.prepare("SELECT url FROM stranica WHERE id = ?"),
-      vidi: b.prepare("UPDATE stranica SET vidjeno = ? WHERE id = ?"),
+      vidi: b.prepare("UPDATE stranica SET vidjeno = ?, naslov = coalesce(?, naslov) WHERE id = ?"),
       verzija: b.prepare("INSERT INTO verzija (s, od, do, zbroj, rijeci) SELECT id, coalesce(od, vidjeno), vidjeno, zbroj, rijeci FROM stranica WHERE id = ?"),
       povuci: b.prepare("UPDATE stranica SET povuceno = ?, tekst = NULL WHERE id = ? AND povuceno IS NULL"),
-      tekst: b.prepare("SELECT tekst FROM stranica WHERE url = ?"),
+      tekst: b.prepare("SELECT tekst, vidjeno, naslov FROM stranica WHERE url = ?"),
+      dopuni: b.prepare("UPDATE stranica SET tekst = ? WHERE id = ?"),
       upit: b.prepare("SELECT adrese FROM upit WHERE k = ? AND kad > ?"),
       noviUpit: b.prepare("INSERT OR REPLACE INTO upit (k, kad, adrese) VALUES (?, ?, ?)"),
     };
   }
 
   /** Nepromijenjena stranica ne pise se ponovno, a od promijenjene ostaje zapis prijasnje verzije (zbroj i razdoblje, bez teksta). */
-  zapamti(url: string, tekst: string): void {
-    const z = zbroj(tekst), stara = this.#u.stranica.get(url) as { id: number; zbroj: Uint8Array; povuceno: number | null } | undefined, ista = stara && z.equals(stara.zbroj);
-    if (stara && ista && stara.povuceno === null) { this.#u.vidi.run(this.#sada(), stara.id); return; }
-    const stisnut = this.#smijeTekst(url) ? brotliCompressSync(tekst, { params: { [constants.BROTLI_PARAM_QUALITY]: 9, [constants.BROTLI_PARAM_MODE]: constants.BROTLI_MODE_TEXT } }) : null;
+  zapamti(url: string, tekst: string, naslov?: string): void {
+    const z = zbroj(tekst), stara = this.#u.stranica.get(url) as { id: number; zbroj: Uint8Array; povuceno: number | null; imaTekst: number } | undefined, ista = stara && z.equals(stara.zbroj);
+    const stisni = () => this.#smijeTekst(url) ? brotliCompressSync(tekst, { params: { [constants.BROTLI_PARAM_QUALITY]: 9, [constants.BROTLI_PARAM_MODE]: constants.BROTLI_MODE_TEXT } }) : null;
+    if (stara && ista && stara.povuceno === null) {
+      this.#u.vidi.run(this.#sada(), naslov ?? null, stara.id);
+      // Stranice zapamcene dok se tekst nije cuvao dobiju ga pri sljedecem otvaranju.
+      if (!stara.imaTekst) this.#u.dopuni.run(stisni(), stara.id);
+      return;
+    }
+    const stisnut = stisni();
     this.#b.exec("BEGIN IMMEDIATE");
     try {
       if (stara) { if (!ista) this.#u.verzija.run(stara.id); this.#u.brisi.run(stara.id); }
-      const { id } = this.#u.novaStranica.get(url, z, normalizeWords(tekst).length, this.#sada(), stisnut) as { id: number };
+      const { id } = this.#u.novaStranica.get(url, z, normalizeWords(tekst).length, this.#sada(), stisnut, naslov ?? null) as { id: number };
       // Redom po otisku: susjedni upisi padaju na iste listove stabla.
       for (const h of Uint32Array.from(brziOtisci(tekst, N, W), (o) => o.hash).sort()) this.#u.otisak.run(h, id);
       this.#b.exec("COMMIT");
@@ -92,9 +99,9 @@ export class Pamcenje {
       .map(([id, pogodaka]) => ({ url: (this.#u.adresa.get(id) as { url: string }).url, pogodaka }));
   }
 
-  tekst(url: string): string | undefined {
-    const r = this.#u.tekst.get(url) as { tekst: Uint8Array | null } | undefined;
-    return r?.tekst ? brotliDecompressSync(r.tekst).toString("utf8") : undefined;
+  spremljena(url: string): Spremljena | undefined {
+    const r = this.#u.tekst.get(url) as { tekst: Uint8Array | null; vidjeno: number; naslov: string | null } | undefined;
+    return r?.tekst ? { tekst: brotliDecompressSync(r.tekst).toString("utf8"), procitano: r.vidjeno, ...(r.naslov && { naslov: r.naslov }) } : undefined;
   }
 
   /** Isti upit u roku od 30 dana ne placa se dvaput, ni kad nije nasao nista. */
@@ -106,9 +113,9 @@ export class Pamcenje {
     this.#u.noviUpit.run(zbroj(`${trazilica}\n${upit}`), this.#sada(), JSON.stringify(adrese));
   }
 
-  stanje(): { stranica: number; promjena: number; povuceno: number; rijeci: number; otisaka: number; upita: number; bajtova: number } {
+  stanje(): { stranica: number; sTekstom: number; promjena: number; povuceno: number; rijeci: number; otisaka: number; upita: number; bajtova: number } {
     const jedan = (q: string) => Object.values(this.#b.prepare(q).get()!)[0] as number;
-    return { stranica: jedan("SELECT count(*) FROM stranica"), promjena: jedan("SELECT count(*) FROM verzija"), povuceno: jedan("SELECT count(povuceno) FROM stranica"), rijeci: jedan("SELECT coalesce(sum(rijeci), 0) FROM stranica"), otisaka: jedan("SELECT count(*) FROM otisak"), upita: jedan("SELECT count(*) FROM upit"),
+    return { stranica: jedan("SELECT count(*) FROM stranica"), sTekstom: jedan("SELECT count(tekst) FROM stranica"), promjena: jedan("SELECT count(*) FROM verzija"), povuceno: jedan("SELECT count(povuceno) FROM stranica"), rijeci: jedan("SELECT coalesce(sum(rijeci), 0) FROM stranica"), otisaka: jedan("SELECT count(*) FROM otisak"), upita: jedan("SELECT count(*) FROM upit"),
       bajtova: jedan("SELECT page_count * page_size FROM pragma_page_count(), pragma_page_size()") };
   }
   zatvori(): void { this.#b.close(); }

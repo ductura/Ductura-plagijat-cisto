@@ -7,6 +7,7 @@ import { Citac, javnaAdresa, tekstIzHtmla } from "../src/agent/citac.ts";
 import { HaikuPretraga } from "../src/agent/haiku.ts";
 import { istrazi, podijeli, pravniTekst } from "../src/agent/istraga.ts";
 import { Pamcenje } from "../src/agent/pamcenje.ts";
+import { OdgovorGreska } from "../src/uvoz/mreza.ts";
 
 const A = "Stari kameni most spajao je dvije obale rijeke puna tri stoljeća, sve dok ga proljetna bujica nije odnijela zajedno s mlinom i drvenom kapelicom. Mještani su potom godinama prelazili splavi koju je vukao par volova.";
 const B = "Pčelari s otoka bilježe datume cvatnje kadulje u male bilježnice koje se nasljeđuju s koljena na koljeno. Usporedbom tih zapisa vidi se da cvatnja danas počinje gotovo dva tjedna ranije nego prije pola stoljeća.";
@@ -28,6 +29,26 @@ test("drugi prolaz nalazi iste izvore iz pamcenja, bez ijednog upita", async () 
   assert.ok(drugi.nalazi.every((n) => n.izPamcenja));
   assert.equal(o2.pitano.length, 0, "i neuspjeli upit se pamti");
   assert.equal(drugi.trosak.opcihIzPamcenja, 1);
+});
+
+test("poznata se stranica dokazuje bez mreze, a uz osvjezi otvara se samo ona s podudaranjem", async () => {
+  const pamcenje = new Pamcenje(":memory:", { sada: () => 5 }), a = "https://a.example/most", m = mreza();
+  await istrazi(RAD, { pamcenje, otvori: m.otvori, opca: opca(), naslov: (u) => `Naslov ${u}` });
+  m.otvoreno.length = 0;
+  const bez = await istrazi(A, { pamcenje, otvori: m.otvori });
+  assert.deepEqual([m.otvoreno, bez.izvori], [[], [{ url: a, tekst: WEB[a], spremljeno: { procitano: 5, naslov: `Naslov ${a}` } }]]);
+  const svjez = await istrazi(RAD, { pamcenje, otvori: m.otvori, opca: opca(), osvjezi: true });
+  assert.deepEqual([m.otvoreno.sort(), svjez.izvori.some((i) => i.spremljeno)], [[a, "https://b.example/pcele"], false]);
+});
+
+test("spremljeni tekst ostaje dokaz kad posluzitelj odbije ili se stranica promijeni, a uklonjena se vise ne nudi", async () => {
+  const a = "https://a.example/most", s = async (otvori: () => Promise<string>) => {
+    const pamcenje = new Pamcenje(); pamcenje.zapamti(a, A);
+    return (await istrazi(A, { pamcenje, otvori, osvjezi: true })).izvori.map((i) => [i.tekst, Boolean(i.spremljeno)]);
+  };
+  assert.deepEqual(await s(async () => { throw new Error("503"); }), [[A, true]]);
+  assert.deepEqual(await s(async () => B), [[A, true]]);
+  assert.deepEqual(await s(async () => { throw new OdgovorGreska(404); }), []);
 });
 
 test("izvor zapamcen uz jedan rad nadje se u drugom radu", async () => {
@@ -67,16 +88,21 @@ test("kad se stranica ne da otvoriti, dokaz je tekst trazilice i upit se ne pamt
   assert.equal(pamcenje.upit("t", "q"), undefined);
 });
 
-test("pamcenje cuva cijeli tekst samo kad smije, preko ponovnog otvaranja datoteke", () => {
+test("pamcenje cuva tekst i naslov svake stranice osim iskljucenih, preko ponovnog otvaranja datoteke", () => {
   const mapa = mkdtempSync(join(tmpdir(), "pamcenje-"));
   try {
     const put = join(mapa, "p.sqlite"), nn = "https://narodne-novine.nn.hr/x.html";
-    let p = new Pamcenje(put);
-    p.zapamti("https://a.example/most", A); p.zapamti(nn, B); p.zapamtiUpit("t", "q", ["https://a.example/most"]);
+    const bez = { smijeTekst: (u: string) => u !== nn };
+    let p = new Pamcenje(put, bez);
+    p.zapamti("https://a.example/most", A, "Most"); p.zapamti(nn, B); p.zapamtiUpit("t", "q", ["https://a.example/most"]);
     p.zatvori();
     p = new Pamcenje(put);
-    assert.equal(p.tekst("https://a.example/most"), undefined);
-    assert.equal(p.tekst(nn), B);
+    const s = p.spremljena("https://a.example/most")!;
+    assert.deepEqual([s.tekst, s.naslov], [A, "Most"]);
+    assert.equal(p.spremljena(nn), undefined);
+    p.zapamti(nn, B);
+    assert.equal(p.spremljena(nn)!.tekst, B, "stranica bez teksta dobije ga pri sljedecem otvaranju");
+    assert.deepEqual([p.stanje().stranica, p.stanje().sTekstom], [2, 2]);
     assert.equal(p.kandidati(RAD).length, 2);
     assert.deepEqual(p.upit("t", "q"), ["https://a.example/most"]);
     assert.equal(p.upit("druga", "q"), undefined);

@@ -23,21 +23,22 @@ if (!procitan.ok) throw new Error(procitan.razlog);
 const rad = procitan;
 await mkdir(dirname(v.pamcenje), { recursive: true });
 const pamcenje = new Pamcenje(v.pamcenje), citac = new Citac(undefined, new Arhiva()), haiku = process.env.ANTHROPIC_API_KEY ? new HaikuPretraga() : undefined;
-const datum = new Date().toLocaleDateString("hr-HR", { timeZone: "Europe/Zagreb" }), otvori = jednom(citac.tekst), pocetak = Date.now();
+const dan = (d: Date) => d.toLocaleDateString("hr-HR", { timeZone: "Europe/Zagreb" }), datum = dan(new Date()), otvori = jednom(citac.tekst), pocetak = Date.now();
 await mkdir(dirname(v.izvjestaj), { recursive: true });
 /** Prvi rezultat i konacni izvjestaj idu u istu datoteku; prva se otvorena sama osvjezava. */
 async function zapisi(i: Istraga, web: StanjePretrage) {
-  const izvori = i.izvori.map((x) => ({ ...x, naslov: citac.naslovi.get(x.url), pdf: citac.pdf.get(x.url), html: citac.html.get(x.url) }));
+  const izvori = i.izvori.map(({ url, tekst, spremljeno: s }) => s ? { url, tekst, naslov: s.naslov, procitano: dan(new Date(s.procitano)) }
+    : { url, tekst, naslov: citac.naslovi.get(url), pdf: citac.pdf.get(url), html: citac.html.get(url) });
   const podaci = podaciIzvjestaja(rad.rad.tekst, izvori, datum, web);
   await spremiKopije(v.izvjestaj, izvori, podaci, datum);
   await writeFile(v.izvjestaj, izvjestajHtml(podaci));
   return podaci;
 }
-const osnovno = { pamcenje, otvori, pusti: citac.pusti, agenata };
+const osnovno = { pamcenje, otvori, naslov: (url: string) => citac.naslovi.get(url), pusti: citac.pusti, agenata };
 const brzo = await istrazi(rad.rad.tekst, { ...osnovno, ...PRVI_KORAK });
 await zapisi(brzo, { odlomaka: brzo.odlomaka, nepretrazeno: brzo.odlomaka, cijeliWeb: false, traje: true });
 console.log(`Prvi rezultat nakon ${((Date.now() - pocetak) / 1000).toFixed(1)} s, izvora: ${brzo.izvori.length}. Pretraga interneta još traje: ${v.izvjestaj}`);
-const r = await istrazi(rad.rad.tekst, { ...osnovno, najviseOpcih, opca: haiku, trazilice: izravne(citac.bajtovi) });
+const r = await istrazi(rad.rad.tekst, { ...osnovno, osvjezi: true, najviseOpcih, opca: haiku, trazilice: izravne(citac.bajtovi) });
 for (const n of r.nalazi) console.log(`${n.rijeci} riječi (${n.kategorija})${n.izPamcenja ? ", iz pamćenja" : ""}: ${n.url}\n   ${rad.rad.tekst.slice(n.pocetak, n.kraj).replace(/\s+/g, " ").slice(0, 160)}`);
 console.log({ odlomaka: r.odlomaka, sIzvorom: r.rijeseno, nepretrazeno: r.nepretrazeno, ...r.trosak, usd: haiku?.usd ?? 0, greske: r.greske, pamcenje: pamcenje.stanje() });
 const podaci = await zapisi(r, { odlomaka: r.odlomaka, nepretrazeno: r.nepretrazeno, cijeliWeb: Boolean(haiku) });

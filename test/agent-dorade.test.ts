@@ -93,7 +93,7 @@ test("pamcenje biljezi verzije, a uklonjena stranica vise nije kandidat dok se n
   p.zapamti(u, A); sada = 200; p.zapamti(u, A); sada = 300; p.zapamti(u, B);
   assert.deepEqual(p.povijest(u), { verzije: [{ od: 100, do: 200, rijeci: A.split(" ").length }], povuceno: null });
   sada = 400;
-  const r = await istrazi(B, { pamcenje: p, otvori: async () => { throw new OdgovorGreska(404); } });
+  const r = await istrazi(B, { pamcenje: p, osvjezi: true, otvori: async () => { throw new OdgovorGreska(404); } });
   assert.deepEqual(r.nalazi, []);
   assert.equal(p.povijest(u)!.povuceno, 400);
   assert.deepEqual([p.kandidati(B), p.stanje().otisaka], [[], 0]);

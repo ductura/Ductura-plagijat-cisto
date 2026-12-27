@@ -27,7 +27,7 @@ Naredba sprema `podaci/izvjestaj.html`: isti prikaz kao u aplikaciji (`docs/29-i
 - **Kratka podudaranja.** Nalaz do 12 riječi ne prikazuje se kad ga u cijelosti pokriva neprekinut nalaz iste kategorije iz drugog izvora, dulji barem tri riječi. Postotak ostaje isti, a izvještaj kaže koliko ih je izostavljeno. Takav izvor ipak može biti pravi. U aplikaciji se ovo ne primjenjuje: ondje nastavnik može izuzeti dulji izvor, pa kraći mora ostati u podacima.
 - **Otvori izvornu adresu** otvara živu stranicu. Ondje skoči na odlomak, ali boju oznake bira preglednik jer tuđu stranicu ne možemo mijenjati. PDF se otvara na pravoj stranici.
 
-Kopije su u mapi `podaci/izvjestaj-izvori/` pokraj izvještaja, samo za stranice s nalazom. Nova provjera s istim nazivom izvještaja ih zamjenjuje. Izvještaj poslan bez te mape radi, ali gumb za kopiju tada nema što otvoriti. Kopije su tuđi tekst za vlastitu provjeru dokaza: ne ulaze u pamćenje, u zajedničku bazu ni u git. PDF sa skriptom ne sprema se kao PDF, nego kao tekst.
+Kopije su u mapi `podaci/izvjestaj-izvori/` pokraj izvještaja, samo za stranice s nalazom. Nova provjera s istim nazivom izvještaja ih zamjenjuje. Izvještaj poslan bez te mape radi, ali gumb za kopiju tada nema što otvoriti. Kopije su tuđi tekst za vlastitu provjeru dokaza: ne ulaze u zajedničku bazu ni u git, a pamćenje od njih čuva samo tekst. PDF sa skriptom ne sprema se kao PDF, nego kao tekst.
 
 ## Što ostaje u pamćenju
 
@@ -38,11 +38,20 @@ Jedna SQLite datoteka, bez poslužitelja:
 | adresa, kontrolni zbroj, broj riječi | prepoznaje nepromijenjenu stranicu |
 | rijetki otisci, 32 bita svaki | nalaze svaki zajednički niz od 10 ili više riječi |
 | kontrolni zbroj upita i nađene adrese, 30 dana | isti upit ne plaća se dvaput |
-| cijeli tekst, stisnut | samo za Narodne novine |
+| naslov i cijeli tekst, stisnut | poznati se izvor nađe i dokaže bez ponovnog otvaranja |
 | prijašnje verzije: zbroj, broj riječi i razdoblje | vidi se da se stranica promijenila; stari se tekst ne čuva |
 | datum uklanjanja | stranica koja javi 404 ili 410, a nema je ni u arhivi, više se ne nudi kao izvor; kad se vrati, upisuje se ponovno |
 
-Za ostale se stranice cijeli tekst ne čuva, nego se za dokaz ponovno otvore. Razlog je pravo autora na tuđi tekst (pravilo u `docs/27-uvoz-hrcak-dabar.md`). Mijenja se jednom postavkom, `smijeTekst`. O studentskom radu u pamćenju ne ostaje ništa čitljivo.
+Pamćenje je tako i baza izvora: raste sa svakom provjerom. Tekst svih otvorenih stranica čuva se po odluci vlasnika od 27. 12. 2026.; pojedine adrese može isključiti postavka `smijeTekst`. Pravila uvoza u `docs/27-uvoz-hrcak-dabar.md` (samo CC licence) vrijede za zajedničku zbirku i ovime se ne mijenjaju.
+
+- **Prvi rezultat** dolazi iz spremljenog teksta i uz izvor nosi datum kad je stranica pročitana.
+- **Konačni izvještaj** ponovno otvara samo stranice s podudaranjem, pa je dokaz svjež i zadržava izgled izvornika. Ako se stranica ne da otvoriti ili se promijenila, ostaje spremljeni tekst s njegovim datumom.
+- Stranica koju je vlasnik uklonio (404 ili 410) gubi tekst i više se ne nudi, čim je drugi korak ponovno otvori.
+- Stranice zapamćene prije ove promjene dobivaju tekst pri sljedećem otvaranju.
+- Stranice koje odbijaju automate ili ih zabranjuje `robots.txt` nisu pročitane, pa ih ni u bazi nema.
+- O studentskom radu ne ostaje ništa čitljivo.
+
+**Otvoreno prije prodaje:** trajno čuvanje tuđih tekstova bez licence traži pravno mišljenje, a treba i put kojim nositelj prava traži brisanje.
 
 ## Mjerenje
 

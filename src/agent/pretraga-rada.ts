@@ -1,8 +1,7 @@
 // Pretraga interneta za jedan rad, za servis i za naredbu. Vraca stranice s podudaranjem, kakve su procitane.
-import { PristojnaMreza } from "../uvoz/mreza.ts";
 import { izvornikPdf } from "../citanje/index.ts";
 import { narodneNovine, openAire, openAlex, type Dohvat } from "../pretraga-izvora.ts";
-import { NAJMANJA_PAUZA_S } from "../uvoz/mreza.ts";
+import { NAJMANJA_PAUZA_S, PristojnaMreza } from "../uvoz/mreza.ts";
 import { Arhiva } from "./arhiva.ts";
 import { Citac } from "./citac.ts";
 import { istrazi, pravniTekst, type Istraga, type IzvorPretrage, type OpcaPretraga } from "./istraga.ts";
@@ -48,15 +47,17 @@ export function napraviPretragu({ citac, ...o }: PostavkePretrage): (tekst: stri
   let red: Promise<unknown> = Promise.resolve();
   const mreze = zajednickeMreze(), novi = citac ?? (() => new Citac(mreze, new Arhiva()));
   return (tekst, prvi) => {
-    const citac = novi(), procitano = new Date().toISOString(), otvori = jednom(citac.tekst);
+    const citac = novi(), procitano = new Date().toISOString(), otvori = jednom(citac.tekst), naslov = (url: string) => citac.naslovi.get(url);
     const ishod = (i: Istraga): WebIshod => ({ odlomaka: i.odlomaka, nepretrazeno: i.nepretrazeno, cijeliWeb: Boolean(o.opca), izvori: i.izvori.map((x): WebIzvor => {
+      // Uz spremljeni tekst ne ide danasnji izgled stranice: mogao se u medjuvremenu promijeniti.
+      if (x.spremljeno) return { url: x.url, tekst: x.tekst, procitano: new Date(x.spremljeno.procitano).toISOString(), naslov: x.spremljeno.naslov };
       const p = citac.pdf.get(x.url), izvornik = p && izvornikPdf(p.rad, p.datoteka);
-      return { ...x, procitano, naslov: citac.naslovi.get(x.url), html: citac.html.get(x.url), pdf: p && izvornik && { adresa: p.adresa, pomak: p.pomak, ...izvornik } };
+      return { url: x.url, tekst: x.tekst, procitano, naslov: citac.naslovi.get(x.url), html: citac.html.get(x.url), pdf: p && izvornik && { adresa: p.adresa, pomak: p.pomak, ...izvornik } };
     }) });
-    const brzo = prvi && istrazi(tekst, { pamcenje: o.pamcenje, agenata: o.agenata, otvori, pusti: citac.pusti, ...PRVI_KORAK })
+    const brzo = prvi && istrazi(tekst, { pamcenje: o.pamcenje, agenata: o.agenata, otvori, naslov, pusti: citac.pusti, ...PRVI_KORAK })
       .then((i) => i.izvori.length ? prvi({ ...ishod(i), cijeliWeb: false, nepretrazeno: i.odlomaka }) : undefined);
     const moj = Promise.all([red, brzo]).then(async () => {
-      const istraga = await istrazi(tekst, { ...o, otvori, pusti: citac.pusti, trazilice: izravne(citac.bajtovi) });
+      const istraga = await istrazi(tekst, { ...o, otvori, naslov, osvjezi: true, pusti: citac.pusti, trazilice: izravne(citac.bajtovi) });
       return { istraga, web: ishod(istraga) };
     });
     red = moj.catch(() => {}).then(() => new Promise((r) => setTimeout(r, NAJMANJA_PAUZA_S * 1000).unref()));

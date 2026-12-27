@@ -41,7 +41,7 @@ Nepostojeća provjera i provjera bez prava pristupa daju isti odgovor 404.
 
 ### Izvještaj u dva koraka
 
-1. **Prvi rezultat:** usporedba sa zbirkom, pa odmah zatim sa stranicama iz pamćenja agenta. Tuđe poslužitelje čeka najviše 30 sekundi. Uz postotak piše „Pretraga interneta još traje”, da se nepotpun rezultat ne čita kao konačan.
+1. **Prvi rezultat:** usporedba sa zbirkom, pa odmah zatim s tekstom stranica iz pamćenja agenta, bez mreže. Samo stranice bez spremljenog teksta otvaraju se ponovno, najviše 30 sekundi. Uz postotak piše „Pretraga interneta još traje”, da se nepotpun rezultat ne čita kao konačan.
 2. **Konačni izvještaj:** nakon pretrage interneta zamjenjuje prvi, a stranica se dopunjava sama. Usporedba po značenju računa se tek ovdje.
 
 - Radnik prvi rezultat sprema funkcijom `podudarnost.produlji_posao` (`db/004-prvi-rezultat.sql`), a svake minute javlja da još radi. Posao zastalog radnika drugi zato preuzima nakon 5 minuta, a ne nakon 20.

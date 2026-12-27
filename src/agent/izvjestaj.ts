@@ -9,7 +9,7 @@ import { jednakoUIzvoru } from "../usporedba.ts";
 
 /** PDF iz kojeg je tekst; pomak je njegov pocetak u tekstu izvora. */
 export interface ProcitanPdf { adresa: string; datoteka: Uint8Array; rad: ProcitanRad; pomak: number }
-export interface ProcitanIzvor { url: string; tekst: string; naslov?: string; pdf?: ProcitanPdf; html?: string }
+export interface ProcitanIzvor { url: string; tekst: string; naslov?: string; pdf?: ProcitanPdf; html?: string; /** Datum citanja kad stranica nije procitana danas. */ procitano?: string }
 const OKO = 220;
 
 /** Adresa koja u pregledniku skoci na odlomak i oznaci ga (text fragment). PDF skoci na stranicu, a Firefox ondje i potrazi pocetak odlomka. */
@@ -36,8 +36,8 @@ export function podaciIzvjestaja(tekst: string, izvori: readonly ProcitanIzvor[]
   return {
     stanje: "gotovo", tekst, iskljucenja: [], znacenje: null, web,
     izvori: [...s].sort((a, b) => (rijeci.get(b) ?? 0) - (rijeci.get(a) ?? 0)).map((id) => {
-      const { url, naslov } = izvori[Number(id)];
-      return { id, vrsta: "javni-izvor", naslov: naslov || url.replace(/^https?:\/\//, ""), autori: new URL(url).host, licenca: `pročitano ${datum}`, poveznica: url, rijeci: rijeci.get(id) ?? 0, iskljucen: false };
+      const { url, naslov, procitano } = izvori[Number(id)];
+      return { id, vrsta: "javni-izvor", naslov: naslov || url.replace(/^https?:\/\//, ""), autori: new URL(url).host, licenca: `pročitano ${procitano ?? datum}`, poveznica: url, rijeci: rijeci.get(id) ?? 0, iskljucen: false };
     }),
     izvjestaj: { ...r, zapazanja: r.zapazanja.map((x) => ({ ...x, opis: opisZapazanja(x) })), podudaranja: r.podudaranja.map(({ uIzvoru, ...p }) => {
       const i = izvori[Number(p.izvorId)], odlomak = odlomakIzvora(i.tekst, uIzvoru), r = rasponIzvora(i.tekst, uIzvoru);

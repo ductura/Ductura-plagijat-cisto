@@ -6,7 +6,7 @@ import { popisLiterature, type Raspon } from "../navodi.ts";
 import { nizovi, type Trazilica } from "../pretraga-izvora.ts";
 import { provjeriPodudarnost, ZbirkaUMemoriji, type Kategorija } from "../provjera.ts";
 import { nemaStranice } from "../uvoz/mreza.ts";
-import type { Pamcenje } from "./pamcenje.ts";
+import type { Pamcenje, Spremljena } from "./pamcenje.ts";
 
 export interface IzvorPretrage extends Trazilica { /** Bez toga trazilica dobiva svaki odlomak. */ prikladna?: (odlomak: string) => boolean }
 /** Pretraga cijelog weba, npr. Haiku; vraca samo adrese, nikad zakljucak. */
@@ -18,13 +18,17 @@ export interface OpcijeIstrage {
   rokMs?: number;
   /** Stranica bez nalaza vise ne treba. */
   pusti?: (url: string) => void;
+  /** Naslov otvorene stranice, da ostane uz njezin tekst u pamcenju. */
+  naslov?: (url: string) => string | undefined;
+  /** Zapamcena stranica s podudaranjem otvori se ponovno: dokaz je tada danasnji i ima izgled izvornika. Ako se ne da otvoriti, vrijedi spremljeni tekst. */
+  osvjezi?: boolean;
   trazilice?: IzvorPretrage[]; opca?: OpcaPretraga;
   agenata?: number; najviseUpita?: number; najviseOpcih?: number; najviseStranica?: number; naOdlomku?: number;
 }
 export interface Istraga {
   nalazi: Nalaz[];
-  /** Tekst stranica s nalazom, za izvjestaj i oznacene kopije; u pamcenje ne ulazi. */
-  izvori: { url: string; tekst: string }[];
+  /** Tekst stranica s nalazom, za izvjestaj i oznacene kopije. `spremljeno` ima samo stranica koja je uzeta iz pamcenja. */
+  izvori: { url: string; tekst: string; spremljeno?: Pick<Spremljena, "procitano" | "naslov"> }[];
   odlomaka: number; rijeseno: number;
   /** Odlomci do kojih se nije stiglo zbog granice potrosnje; nepoznato nije cisto. */
   nepretrazeno: number;
@@ -64,9 +68,9 @@ export async function istrazi(rad: string, o: OpcijeIstrage): Promise<Istraga> {
   };
 
   const podudara = (tekst: string): boolean => provjeriPodudarnost(rad, new ZbirkaUMemoriji([{ id: "x", vrsta: "izvor", tekst }])).podudaranja.length > 0;
-  function usporedi(url: string, tekst: string, izPamcenja: boolean): void {
+  function usporedi(url: string, tekst: string, izPamcenja: boolean, spremljeno?: Pick<Spremljena, "procitano" | "naslov">): void {
     const { podudaranja } = provjeriPodudarnost(rad, new ZbirkaUMemoriji([{ id: url, vrsta: "izvor", tekst }]));
-    if (podudaranja.length) izvori.push({ url, tekst }); else o.pusti?.(url);
+    if (podudaranja.length) izvori.push({ url, tekst, ...(spremljeno && { spremljeno }) }); else o.pusti?.(url);
     for (const p of podudaranja)
       nalazi.push({ url, pocetak: p.pocetak, kraj: p.kraj, rijeci: p.rijeci, kategorija: p.kategorija, izPamcenja });
   }
@@ -77,21 +81,26 @@ export async function istrazi(rad: string, o: OpcijeIstrage): Promise<Istraga> {
     for (const [x, y] of dijelovi) { zbroj += Math.max(0, y - Math.max(x, dokle)); dokle = Math.max(dokle, y); }
     return zbroj * 2 >= b - a;
   }
-  function pogledaj(url: string, poznat?: string, izPamcenja = false): Promise<void> {
+  function pogledaj(url: string, izPamcenja = false): Promise<void> {
     let p = videno.get(url);
     if (p) return p;
     videno.set(url, p = (async () => {
       try {
-        let tekst = poznat ?? pamcenje.tekst(url);
-        const spremljen = poznat === undefined && tekst !== undefined;
-        if (tekst === undefined) {
+        const otvori = async (): Promise<string> => {
           if (trosak.otvoreno >= najviseStranica) throw new Error("dosegnuta granica stranica");
           if (isteklo()) throw new Error("isteklo vrijeme");
           trosak.otvoreno++;
-          tekst = await uRoku(o.otvori(url));
-        }
-        if (spremljen) trosak.izPamcenja++; else pamcenje.zapamti(url, tekst);
-        usporedi(url, tekst, izPamcenja);
+          const t = await uRoku(o.otvori(url));
+          pamcenje.zapamti(url, t, o.naslov?.(url));
+          return t;
+        };
+        const s = pamcenje.spremljena(url);
+        if (!s) { usporedi(url, await otvori(), izPamcenja); return; }
+        trosak.izPamcenja++;
+        const svjez = o.osvjezi && podudara(s.tekst) ? await otvori().catch((g) => { if (nemaStranice(g)) throw g; greska(g); }) : undefined;
+        // Promijenjena stranica na kojoj podudaranja vise nema ne brise ono sto je na njoj procitano.
+        if (svjez !== undefined && podudara(svjez)) usporedi(url, svjez, izPamcenja);
+        else usporedi(url, s.tekst, izPamcenja, { procitano: s.procitano, naslov: s.naslov });
       } catch (g) { if (nemaStranice(g)) pamcenje.povuci(url); greska(g); }
     })());
     return p;
@@ -101,7 +110,7 @@ export async function istrazi(rad: string, o: OpcijeIstrage): Promise<Istraga> {
     await Promise.all(Array.from({ length: Math.min(agenata, red.length) }, async () => { for (let x; (x = red.shift()) !== undefined;) await radi(x); }));
   };
 
-  await uRedu(pamcenje.kandidati(rad), (k) => pogledaj(k.url, undefined, true));
+  await uRedu(pamcenje.kandidati(rad), (k) => pogledaj(k.url, true));
 
   await uRedu(odlomci, async (r) => {
     const t = rad.slice(...r);
