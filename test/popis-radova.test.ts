@@ -87,3 +87,9 @@ test("u stilu IEEE inicijal ispred prezimena pocinje novu stavku", () => {
   const tekst = `Zaključak rada.\n\nLiteratura\n\n${stavke.join("\n\n")}`;
   assert.deepEqual(stavkeLiterature(tekst).map(([a, b]) => tekst.slice(a, b)), stavke);
 });
+
+test("iza praznog retka pocinje nova stavka i bez prepoznatog autora, a prelomljena stavka ostaje cijela", () => {
+  const popis = ["Barić, Ana, Šume i ljudi uz rijeku. Zagreb: Izmišljena naklada, 2009., str. 36", "DOLAC, Hans Urs von, *Tišina planine*, Izmišljena naklada, Zagreb, 1990", "Trpin, Goran (2002) Uprava malih gradova u ravnici. Izmišljeni časopis 4(2): 293", "Zorić, Petra, Mlinovi na potoku i njihovi\n\nMajstori u devetnaestom stoljeću. Zagreb: Izmišljena naklada, 2011."];
+  const t = `Rad o šumama i rijekama.\n\nLiteratura\n\n${popis.join("\n\n")}\n`;
+  assert.deepEqual(stavkeLiterature(t).map(([a, b]) => t.slice(a, b)), popis);
+});

@@ -29,6 +29,7 @@ const jeRad = (s: string): boolean => {
   const t = s.replace(/[*_]/g, "").replace(/\s+/g, " ").trim();
   return !/\\[a-zA-Z(\[]|\$\\/.test(s) && (jeStavka(t) || /https?:\/\/|www\.|\bN\.? ?N\.?(?![\p{L}])|\b(?:1[5-9]|20)\d{2}\b/u.test(t) && (OZNAKA.test(t) || POCETAK_STAVKE.test(t)));
 };
+const potpuna = (s: string): boolean => /https?:\/\/|www\.|(?<!\d)(?:1[5-9]|20)\d{2}(?!\d)/.test(s);
 const CRTICA = /^[-•–]\s+\S/;
 /** Redni broj ili crtica na pocetku stavke. */
 const OZNAKA = /^(?:\[?\d{1,3}[\].)]|[-•–])\s*\S/;
@@ -40,8 +41,8 @@ function stavkePopisa(tekst: string, rasponi: readonly Raspon[]): [number, numbe
   redci.forEach((x, i) => {
     const prije = redci[i - 1]?.t ?? "";
     // Dug redak je cijeli odlomak (DOCX), pa iza njega uvijek pocinje nova stavka.
-    // Web-stranica bez autora: iza praznog retka pocinje velikim slovom ili adresom, a ima poveznicu.
-    const odlomak = i > 0 && /\n[ \t\r]*\n/.test(tekst.slice(redci[i - 1].od, x.od)) && /[.\d/)\]]$/.test(prije) && /^(?:\p{Lu}|https?:|www\.)/u.test(x.t) && /https?:\/\/|www\./.test(x.t);
+    // Iza praznog retka nova je stavka i bez prepoznatog autora ako su i prijasnja i ova potpune: svaka ima svoju godinu ili poveznicu.
+    const odlomak = i > 0 && /\n[ \t\r]*\n/.test(tekst.slice(redci[i - 1].od, x.od)) && !/[,;:&-]$/.test(prije) && /^[*_"„]*(?:\p{Lu}|https?:|www\.)/u.test(x.t) && potpuna(x.t) && potpuna(tekst.slice(stavke.at(-1)![0], x.od));
     const nova = i === 0 || (!numeriran && odlomak) || (crtice && CRTICA.test(x.t)) || (numeriran ? REDNI_BROJ.test(x.t) : prije.length > 130 || (/[.\d/)\]]$/.test(prije) && !/(?:^|[\s.])\p{Lu}\.$/u.test(prije) && POCETAK_STAVKE.test(x.t)));
     if (nova) stavke.push([x.od, kraj]);
     if (nova && stavke.length > 1) stavke.at(-2)![1] = x.od;
