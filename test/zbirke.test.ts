@@ -9,6 +9,7 @@ import { nizovi } from "../src/zbirke/indeks.ts";
 import { istrazi } from "../src/agent/istraga.ts";
 import { naViseJezgri } from "../src/agent/usporedba.ts";
 import { Pamcenje } from "../src/agent/pamcenje.ts";
+import { otisakAdrese, Poznato } from "../src/agent/poznato.ts";
 import { osvjezi } from "../src/agent/pretraga-rada.ts";
 import { provjeriPodudarnost, ZbirkaUMemoriji } from "../src/provjera.ts";
 import { skupNizova, zajednickiDijelovi } from "../src/zbirke/indeks.ts";
@@ -97,6 +98,15 @@ test("stisnuta zbirka ide trojici radnika, nastavlja gdje je stala i ne dira got
   const k = (await o.kandidati(slucajan(65, 120).slice(20, 100).join(" ")))[0];
   assert.equal((await o.dokument(k.dio, k.dokument)).url, "https://primjer.hr/64");
   o.zatvori();
+  // Stranice iz drugih zbirki ne ulaze ponovno, a popis koji ne postoji ne smije znaciti "nista nije poznato".
+  const p = Poznato.za(1000), put = join(m, "poznato.bin");
+  for (let i = 0; i < 12; i++) p.dodaj(otisakAdrese(`http://www.primjer.hr/${i}`));
+  p.spremi(put);
+  await uveziTok("hrwac", m, tok(20), 10, 2, put);
+  const s2 = new Ormar(m);
+  assert.equal(s2.opseg().find((x) => x.zbirka === "hrwac")!.dokumenata, 8);
+  s2.zatvori();
+  await assert.rejects(uveziTok("hplt", m, tok(3), 10, 1, join(m, "nema.bin")), /ne postoji/);
 }));
 
 test("prekinuto preuzimanje nastavlja od zadnjeg bajta", async () => {

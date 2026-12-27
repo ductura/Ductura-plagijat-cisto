@@ -1,5 +1,6 @@
 // Uvozi gotovu zbirku tekstova u ormar (src/zbirke/ormar.ts), u dijelovima koji se mogu prekinuti i nastaviti.
-//   node alati/uvezi-zbirku.ts <znanje|finepdfs|fineweb|classla|hplt|hrwac|wikipedija> <mapa> [--istodobno 3] [--samo 0,1]
+//   node alati/uvezi-zbirku.ts <znanje|finepdfs|fineweb|classla|hplt|hrwac|wikipedija> <mapa> [--istodobno 3] [--samo 0,1] [--poznato datoteka]
+// S --poznato (samo zbirke koje se citaju redom) stranice koje vec imamo ne ulaze ponovno.
 // Izvorna datoteka se ne sprema: cita se s interneta u hodu.
 import { spawn, type ChildProcess } from "node:child_process";
 import { once } from "node:events";
@@ -11,6 +12,7 @@ import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
 import { createGunzip, createZstdDecompress } from "node:zlib";
 import { clanak } from "../src/agent/wikipedija.ts";
+import { Poznato } from "../src/agent/poznato.ts";
 import { Pisac, type Dokument } from "../src/zbirke/ormar.ts";
 
 type Red = Record<string, string>;
@@ -141,14 +143,14 @@ export async function uveziDio(ime: string, mapa: string, c: Cestina): Promise<v
   zakljuci(p, ime, mapa, c, t);
 }
 /** Radnik za tok: prima retke na ulazu i pise jedan dio. */
-async function uveziUlaz(ime: string, mapa: string, c: object): Promise<void> {
-  const p = new Pisac(mapa), t = Date.now();
+async function uveziUlaz(ime: string, mapa: string, c: { poznato?: string }): Promise<void> {
+  const p = new Pisac(mapa), t = Date.now(), poznato = c.poznato ? Poznato.procitaj(c.poznato) : undefined;
   let potpun = false;
   for await (const r of createInterface({ input: process.stdin, crlfDelay: Infinity })) {
     if (r === KRAJ) { potpun = true; continue; }
     let d: Dokument | null = null;
     try { d = ZBIRKE[ime].pretvori(JSON.parse(r) as Red); } catch { /* krnji redak */ }
-    if (d) p.dodaj(d);
+    if (d && !poznato?.ima(d.url)) p.dodaj(d);
   }
   if (!potpun) throw new Error("ulaz je prekinut"); // krnji dio ne smije izgledati gotov
   zakljuci(p, ime, mapa, c, t);
@@ -158,13 +160,14 @@ const KRAJ = "#kraj";
  * Stisnuta datoteka se ne moze citati od sredine, pa je citamo jednom, a retke naizmjence dijelimo radnicima.
  * Pri nastavku se gotovi dijelovi samo procitaju i preskoce.
  */
-export async function uveziTok(ime: string, korijen: string, retci: AsyncIterable<string>, poDijelu: number, radnika = 3): Promise<void> {
+export async function uveziTok(ime: string, korijen: string, retci: AsyncIterable<string>, poDijelu: number, radnika = 3, poznato?: string): Promise<void> {
+  if (poznato && !existsSync(poznato)) throw new Error("--poznato: datoteka ne postoji");
   const mapa = (i: number) => join(korijen, ime, String(i).padStart(3, "0"));
   type Radnik = { p: ChildProcess; kraj: Promise<void> };
   let radnici: (Radnik | null)[] = [], n = 0;
   const pokreni = (i: number): Radnik | null => {
     if (gotov(mapa(i))) return null;
-    const p = spawn(process.execPath, [fileURLToPath(import.meta.url), ime, mapa(i), "--ulaz", JSON.stringify({ dio: i, radnika, poDijelu })], { stdio: ["pipe", "inherit", "inherit"] });
+    const p = spawn(process.execPath, [fileURLToPath(import.meta.url), ime, mapa(i), "--ulaz", JSON.stringify({ dio: i, radnika, poDijelu, poznato })], { stdio: ["pipe", "inherit", "inherit"] });
     const kraj = new Promise<void>((da, ne) => { p.on("error", ne); p.on("exit", (k) => (k ? ne(new Error(`dio ${i} nije uspio (${k})`)) : da())); });
     kraj.catch(() => {}); p.stdin!.on("error", () => {});
     return { p, kraj };
@@ -219,8 +222,8 @@ async function glavno(a: string[]): Promise<void> {
   const z = ZBIRKE[ime];
   if (!z || !korijen) throw new Error(`koristenje: uvezi-zbirku.ts <${Object.keys(ZBIRKE).join("|")}> <mapa>`);
   if (a[2] === "--dio") return uveziDio(ime, korijen, JSON.parse(a[3]) as Cestina);
-  if (a[2] === "--ulaz") return uveziUlaz(ime, korijen, JSON.parse(a[3]) as object);
-  if (z.oblik === "tok") { const r = izStisnutih(z.datoteke ? await z.datoteke() : [z.url]); return uveziTok(ime, korijen, z.slozi ? z.slozi(r) : r, ime === "hrwac" ? 600_000 : 100_000); }
+  if (a[2] === "--ulaz") return uveziUlaz(ime, korijen, JSON.parse(a[3]) as { poznato?: string });
+  if (z.oblik === "tok") { const r = izStisnutih(z.datoteke ? await z.datoteke() : [z.url]); return uveziTok(ime, korijen, z.slozi ? z.slozi(r) : r, ime === "hrwac" ? 600_000 : 100_000, 3, opcija("--poznato", "") || undefined); }
   const sve = await cestine(z), samo = opcija("--samo", "").split(",").filter(Boolean).map(Number);
   const mapa = (i: number) => join(korijen, ime, String(i).padStart(3, "0")), red = sve.map((_, i) => i).filter((i) => (!samo.length || samo.includes(i)) && !gotov(mapa(i)));
   let palo = 0;
