@@ -96,3 +96,9 @@ test("vise upita ide u jednom zahtjevu, a presirok se odvaja od ostalih", async 
   assert.deepEqual(pitano, ['("stara luka"~25) OR ("novi nasip"~25)']);
   assert.deepEqual((await s.skupno!.trazi([sirok, '"stara luka"~25'])).map((k) => k.url), ["https://a.example/luka"]);
 });
+
+test("stranica zapisa ne otvara se ako je njezin sazetak vec u odgovoru", async () => {
+  const rad = (u: string) => ({ abstract_inverted_index: { Stara: [0], luka: [1] }, locations: [{ landing_page_url: u }] });
+  const s = openAlex(async () => Buffer.from(JSON.stringify({ meta: { count: 3 }, results: [rad("https://www.croris.hr/crosbi/publikacija/1"), rad("https://urn.nsk.hr/urn:nbn:hr:1:2"), rad("https://hrcak.srce.hr/12")] })));
+  assert.deepEqual(await s.trazi("x"), [{ url: "https://www.croris.hr/crosbi/publikacija/1", tekst: "Stara luka" }, { url: "https://urn.nsk.hr/urn:nbn:hr:1:2", tekst: "Stara luka" }, { url: "https://hrcak.srce.hr/12" }]);
+});

@@ -2,6 +2,7 @@
 // svi se kandidati otvore i usporede motorom. Tekst izvora ne sprema se nigdje.
 // Koriste se samo trazilice koje robots.txt ili sluzbeni API dopustaju automatima.
 import { tekstIzHtmla } from "./agent/html.ts";
+import { izDabra, sazetak } from "./agent/otvoreni.ts";
 import { provjeriPodudarnost, ZbirkaUMemoriji } from "./provjera.ts";
 
 export interface Kandidat { url: string; /** Tekst koji je trazilica vec vratila; bez njega se stranica otvara. */ tekst?: string }
@@ -66,16 +67,20 @@ const NAJVISE_POGODAKA = 25;
 export function openAlex(dohvati: Dohvat): Trazilica {
   const trazi = async (nizovi: readonly string[]): Promise<Kandidat[]> => {
     const poUpitu = nizovi.length > 1 ? 25 : 3;
-    const j = await json(dohvati, `https://api.openalex.org/works?${new URLSearchParams({ search: nizovi.length > 1 ? nizovi.map((x) => `(${x})`).join(" OR ") : nizovi[0], "per-page": String(poUpitu), select: "id,locations" })}`);
+    const j = await json(dohvati, `https://api.openalex.org/works?${new URLSearchParams({ search: nizovi.length > 1 ? nizovi.map((x) => `(${x})`).join(" OR ") : nizovi[0], "per-page": String(poUpitu), select: "id,locations,abstract_inverted_index" })}`);
     if (j.meta.count > NAJVISE_POGODAKA) {
       if (nizovi.length === 1) return [];
       // Jedan presirok upit ne smije odnijeti ostale.
       const p = nizovi.length >> 1;
       return [...await trazi(nizovi.slice(0, p)), ...await trazi(nizovi.slice(p))];
     }
-    const radovi = (j.results ?? []).map((r: any) => straniceZapisa((r.locations ?? []).map((l: any) => l.landing_page_url ?? l.pdf_url)).slice(0, 2)) as string[][];
+    const radovi = (j.results ?? []).map((r: any) => {
+      const adrese = straniceZapisa((r.locations ?? []).map((l: any) => l.landing_page_url ?? l.pdf_url)).slice(0, 2), tekst = sazetak(r.abstract_inverted_index);
+      // Stranica zapisa ima samo sazetak, a on je vec u odgovoru: otvara se tek kad se podudara.
+      return adrese.map((url): Kandidat => (tekst && (izDabra(url) || ZATVORENI.test(url)) ? { url, tekst } : { url }));
+    }) as Kandidat[][];
     // Druga adresa ide tek nakon prvih adresa svih radova.
-    return [0, 1].flatMap((n) => radovi.flatMap((a) => a[n] ? [{ url: a[n] }] : []));
+    return [0, 1].flatMap((n) => radovi.flatMap((a) => a[n] ? [a[n]] : []));
   };
   return { naziv: "openalex", upiti: (t) => razliciti(najduljeRecenice(t, 3).map((r) => blizu(r) ?? navodnici(r, 7)[0])), trazi: (niz) => trazi([niz]), skupno: { najvise: 16, trazi } };
 }
