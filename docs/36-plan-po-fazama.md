@@ -77,13 +77,15 @@ Tko radi: **Claude** motor, agenta, izvještaj i velike zbirke; **ChatGPT** zaje
 
 | # | Zadatak | Tko |
 |---|---|---|
-| 3.1 | Dijelove indeksa spojiti u dva do tri velika, da jedna provjera traži na malo mjesta | Claude |
-| 3.2 | Čitanje indeksa iz privatne arhive, bez preuzimanja: čitaju se samo mjesta koja rad treba. Proba 27. 12.: 600 čitanja za 1,2 sekunde iz oblaka | Claude |
+| 3.1 | Dijelove indeksa spojiti u jedan. Alat je `alati/spoji-indekse.ts`; 63 dijela s 1.001.651 dokumentom spojena su za 77 s | alat gotov, ponoviti nakon uvoza |
+| 3.2 | Čitanje indeksa iz privatne arhive: na računalu stoje samo dva mala popisa (oko 34 MB). Mjereno iz oblaka: 1,5 do 2,6 s i 2,6 MB po radu, naspram 0,2 s s diska | gotovo |
 | 3.3 | Izmjeriti isto s laptopa. Ako je sporo, indeks (oko 25 GB, procjena) ide na vanjski disk | Claude i Daniel |
+| 3.4 | Mjesto: arhiva prima 100 GB, a dijelovi (oko 85 GB) i spojeni indeks zajedno prelaze to. Nakon spajanja i provjere indeksi pojedinih dijelova više ne trebaju u arhivi | Claude, prije brisanja pita Daniela |
+| 3.5 | Druga kopija tekstova na Danielovu Google Driveu (400 GB slobodno) | Claude i Daniel |
 | 3.4 | Pokretanje provjere na dvoklik: ubaci `.docx` ili PDF, otvori izvještaj | Claude |
 | 3.5 | Probni prolaz s vlastitim Danielovim radom | Daniel |
 
-Indeks se ne smanjuje dalje. Mjereno na 60 odlomaka, sa svakim trećim nizom u indeksu predložen je pravi izvor za 17 od 20 odlomaka s promijenjenom svakom šestom riječi, sa svakim šestim 12, a sa svakim dvanaestim samo 7. Google Drive je za ovo neprikladan: besplatno daje 15 GB. Ostaje mjesto za skupljač.
+Indeks se ne smanjuje dalje. Mjereno na 60 odlomaka, sa svakim trećim nizom u indeksu predložen je pravi izvor za 17 od 20 odlomaka s promijenjenom svakom šestom riječi, sa svakim šestim 12, a sa svakim dvanaestim samo 7. Tekst se ne izbacuje: iz njega se pokazuje cijeli izvor s označenim odlomkom i kad stranica više ne postoji.
 
 **Gotovo kad** Daniel sam provjeri rad na svom računalu, bez pomoći i bez plaćanja.
 
