@@ -57,7 +57,7 @@ Tko radi: **Claude** motor, agenta, izvještaj i velike zbirke; **ChatGPT** zaje
 | 1.6 | Hrčak, sažeci iz Dabra i `.hr` stranice preko skupljača | Daniel | radi na laptopu |
 | 1.7 | Potvrditi da nova inačica skupljača radi na Windowsu i sprema na Drive | Daniel | otvoreno |
 
-Stanje 27. 12. 2026.: 34,6 milijuna dokumenata, 23,6 milijardi riječi, 80 GB u privatnoj arhivi.
+Stanje 27. 12. 2026.: 34,6 milijuna dokumenata, 23,6 milijardi riječi, 75 GB u privatnoj arhivi zajedno sa spojenim indeksom.
 
 **Gotovo kad:** svi dijelovi su u privatnoj arhivi, veličina svake datoteke je potvrđena, a zbroj je ispod 95 GB.
 
@@ -85,10 +85,10 @@ Stanje 27. 12. 2026.: 34,6 milijuna dokumenata, 23,6 milijardi riječi, 80 GB u 
 
 | # | Zadatak | Tko |
 |---|---|---|
-| 3.1 | Dijelove indeksa spojiti u jedan. Alat je `alati/spoji-indekse.ts`; 359 dijelova spojeno je za 23 min: 33.007.511 dokumenata, 18 GB, bez 1,6 milijuna ponovljenih. Na 20 objavljenih radova s umetnutim odlomcima nađeno je doslovnih 60 od 60, a s promijenjenom svakom petom riječi 58 od 60 (59 na indeksu od 1,2 milijuna). Provjera traje 28 do 58 s | spojeno i izmjereno, čeka prijenos u arhivu (3.4) |
+| 3.1 | Dijelove indeksa spojiti u jedan. Alat je `alati/spoji-indekse.ts`; 359 dijelova spojeno je za 23 min: 33.007.511 dokumenata, 18 GB, bez 1,6 milijuna ponovljenih. Na 20 objavljenih radova s umetnutim odlomcima nađeno je doslovnih 60 od 60, a s promijenjenom svakom petom riječi 58 od 60 (59 na indeksu od 1,2 milijuna). Provjera traje 28 do 58 s | gotovo |
 | 3.2 | Čitanje indeksa iz privatne arhive: na računalu stoje samo dva mala popisa (oko 34 MB). Mjereno iz oblaka: 1,5 do 2,6 s i 2,6 MB po radu, naspram 0,2 s s diska | gotovo |
 | 3.3 | Izmjeriti isto s laptopa. Ako je sporo, indeks (oko 25 GB, procjena) ide na vanjski disk | Claude i Daniel |
-| 3.4 | Mjesto: arhiva prima 100 GB, a dijelovi (80 GB) i spojeni indeks (18 GB) zajedno prelaze granicu od 95 GB. Nakon spajanja i provjere indeksi pojedinih dijelova više ne trebaju u arhivi | Claude, prije brisanja pita Daniela |
+| 3.4 | Mjesto: indeksi pojedinih dijelova maknuti su iz arhive uz Danielovo odobrenje, a spojeni je spremljen. Zauzeto je 75 od 100 GB; svih 359 dijelova teksta je ostalo | gotovo |
 | 3.5 | Druga kopija tekstova na Danielovu Google Driveu (400 GB slobodno) | Claude i Daniel |
 | 3.6 | Pokretanje provjere na dvoklik: ubaci `.docx` ili PDF, otvori izvještaj | Claude |
 | 3.7 | Probni prolaz s vlastitim Danielovim radom | Daniel |
