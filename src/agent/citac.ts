@@ -7,6 +7,7 @@ import { nedostupna, PristojnaMreza } from "../uvoz/mreza.ts";
 import type { Arhiva } from "./arhiva.ts";
 import { tekstIzHtmla } from "./html.ts";
 import type { ProcitanPdf } from "./izvjestaj.ts";
+import { datotekaDabra } from "./otvoreni.ts";
 
 export { tekstIzHtmla };
 
@@ -38,6 +39,7 @@ export class Citac {
 
   bajtovi = (url: string): Promise<Uint8Array> => {
     if (!javnaAdresa(url)) return Promise.reject(new Error("adresa nije javna"));
+    if (datotekaDabra(url)) return Promise.reject(new Error("datoteka iz Dabra se ne preuzima"));
     const h = new URL(url).host;
     if (!this.#mreze.has(h)) this.#mreze.set(h, this.#nova(h) as PristojnaMreza);
     return this.#mreze.get(h)!.dohvati(url);

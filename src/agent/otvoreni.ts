@@ -16,6 +16,8 @@ export interface Djelo { id: string; doi?: string | null; title?: string | null;
 const naHrcku = (u: string): boolean => /^https?:\/\/(?:www\.)?hrcak\.srce\.hr\//i.test(u);
 /** Repozitoriji Dabra imaju razlicite hostove, ali isti oblik adrese datoteke. */
 export const izDabra = (u: string): boolean => /^https?:\/\/(?:dabar\.srce\.hr|urn\.nsk\.hr|zir\.nsk\.hr|dr\.nsk\.hr|repozitorij\.[^/]+|repository\.[^/]+\.hr)\//i.test(u) || /^https?:\/\/[^/]+\.hr\/(?:[a-z]{2}\/)?(?:islandora\/)?object\//i.test(u);
+/** Datoteka u repozitoriju Dabra trazi potvrdu covjeka (docs/27), pa se ne preuzima ni kad je tudja trazilica navede. */
+export const datotekaDabra = (u: string): boolean => izDabra(u) && /\/(?:datastream|download|preview)(?:[/?]|$)|\.pdf(?:[?#]|$)/i.test(u);
 const LICENCE: Record<string, string> = { "cc-by": "CC BY", "cc-by-sa": "CC BY-SA", "public-domain": "Javno dobro", cc0: "CC0" };
 
 export function sazetak(r: Djelo["abstract_inverted_index"]): string {

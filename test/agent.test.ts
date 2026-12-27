@@ -241,3 +241,11 @@ test("s istog posluzitelja prvo se cita stranica koju je vratilo vise upita, a n
   n = 0; otvoreno.length = 0;
   assert.equal((await istrazi(rad, { ...o(), najviseStranica: 1 })).neprocitano, n);
 });
+
+test("datoteka iz repozitorija Dabra ne preuzima se ni izravno ni preko oznake na stranici", async () => {
+  const zvano: string[] = [], d = "https://repozitorij.svkst.unist.hr/islandora/object/efst:930", c = new Citac(() => ({ dohvati: async (u) => { zvano.push(u); return Buffer.from(`<meta name="citation_pdf_url" content="${d}/datastream/PDF"><p>Sazetak rada</p>`); } }));
+  await assert.rejects(c.tekst(`${d}/datastream/PDF`), /Dabra/);
+  await assert.rejects(c.tekst("https://zir.nsk.hr/islandora/object/efzg:1/datastream/PDF/download"), /Dabra/);
+  assert.equal((await c.tekst(d)).trim(), "Sazetak rada");
+  assert.deepEqual(zvano, [d]);
+});
