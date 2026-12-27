@@ -224,7 +224,7 @@ class Service(BaseHTTPRequestHandler):
         if self.path=='/v1/archive-status':
             try:
                 state=json.loads(storage.get(auto_web.STATE))
-                return self.reply(200,dict(index_records=1008706,base_pdf=3996,base_html=1412,
+                return self.reply(200,dict(index_records=1008708,base_pdf=3996,base_html=1412,
                     originals=5408+state['saved'],target=100000,archive=state))
             except Exception:
                 return self.reply(503,{'status':'storage_unavailable'})
