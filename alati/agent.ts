@@ -1,6 +1,8 @@
 // Istraga jednog rada na internetu.
-//   npm run agent -- rad.docx [--agenata 8] [--pamcenje podaci/pamcenje.sqlite] [--opcih 30] [--izvjestaj podaci/izvjestaj.html]
+//   npm run agent -- rad.docx [--agenata 8] [--pamcenje podaci/pamcenje.sqlite] [--opcih 30] [--izvjestaj podaci/izvjestaj.html] [--popis podaci/popis-radova.sqlite]
+// Literatura se usporedjuje s popisom Hrcka i Dabra: s LEKTA_URL i LEKTA_KLJUC iz Lektine baze, inace iz datoteke --popis.
 // Bez kljuca radi pamcenje i izravna pretraga. S ANTHROPIC_API_KEY ukljucuje se i Haiku, koji se placa.
+import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { parseArgs } from "node:util";
@@ -12,9 +14,10 @@ import { spremiKopije } from "../src/agent/kopije.ts";
 import { istrazi, type Istraga } from "../src/agent/istraga.ts";
 import { Pamcenje } from "../src/agent/pamcenje.ts";
 import { procitajRad } from "../src/citanje/index.ts";
+import { LektinPopis, LokalniPopis, provjeriLiteraturu, type ProvjeraLiterature } from "../src/popis-radova.ts";
 import { izravne, jednom, osvjezi, PRVI_KORAK } from "../src/agent/pretraga-rada.ts";
 
-const { values: v, positionals: [put] } = parseArgs({ allowPositionals: true, options: { agenata: { type: "string", default: "8" }, pamcenje: { type: "string", default: "podaci/pamcenje.sqlite" }, opcih: { type: "string", default: "30" }, izvjestaj: { type: "string", default: "podaci/izvjestaj.html" } } });
+const { values: v, positionals: [put] } = parseArgs({ allowPositionals: true, options: { agenata: { type: "string", default: "8" }, pamcenje: { type: "string", default: "podaci/pamcenje.sqlite" }, opcih: { type: "string", default: "30" }, izvjestaj: { type: "string", default: "podaci/izvjestaj.html" }, popis: { type: "string", default: "podaci/popis-radova.sqlite" } } });
 if (!put) throw new Error("navedi datoteku rada (PDF, DOCX ili TXT)");
 const agenata = Number(v.agenata), najviseOpcih = Number(v.opcih);
 if (!(agenata >= 1) || !(najviseOpcih >= 0)) throw new Error("--agenata i --opcih su brojevi");
@@ -29,11 +32,15 @@ await mkdir(dirname(v.izvjestaj), { recursive: true });
 async function zapisi(i: Istraga, web: StanjePretrage) {
   const izvori = i.izvori.map(({ url, tekst, spremljeno: s }) => s ? { url, tekst, naslov: s.naslov, procitano: dan(new Date(s.procitano)) }
     : { url, tekst, naslov: citac.naslovi.get(url), pdf: citac.pdf.get(url), html: citac.html.get(url) });
-  const podaci = podaciIzvjestaja(rad.rad.tekst, izvori, datum, web);
+  const podaci = podaciIzvjestaja(rad.rad.tekst, izvori, datum, web, await literatura);
   await spremiKopije(v.izvjestaj, izvori, podaci, datum);
   await writeFile(v.izvjestaj, izvjestajHtml(podaci));
   return podaci;
 }
+const { LEKTA_URL, LEKTA_KLJUC } = process.env, lokalni = !(LEKTA_URL && LEKTA_KLJUC) && existsSync(v.popis) ? new LokalniPopis(v.popis) : undefined;
+const popis = LEKTA_URL && LEKTA_KLJUC ? new LektinPopis(LEKTA_URL, LEKTA_KLJUC) : lokalni;
+// Kvar popisa ne smije srusiti provjeru; dio o literaturi se tada ne prikazuje.
+const literatura: Promise<ProvjeraLiterature | undefined> = popis ? provjeriLiteraturu(rad.rad.tekst, popis).catch((g: Error) => { console.error(`Literatura nije provjerena: ${g.message}`); return undefined; }) : Promise.resolve(undefined);
 const osnovno = { pamcenje, otvori, naslov: (url: string) => citac.naslovi.get(url), pusti: citac.pusti, agenata };
 const brzo = await istrazi(rad.rad.tekst, { ...osnovno, ...PRVI_KORAK });
 await zapisi(brzo, { odlomaka: brzo.odlomaka, nepretrazeno: brzo.odlomaka, cijeliWeb: false, traje: true });
@@ -44,5 +51,8 @@ console.log({ odlomaka: r.odlomaka, sIzvorom: r.rijeseno, nepretrazeno: r.nepret
 const podaci = await zapisi(r, { odlomaka: r.odlomaka, nepretrazeno: r.nepretrazeno, cijeliWeb: Boolean(haiku) });
 if (podaci.izvjestaj.pokrivenih) console.log(`Izostavljeno kratkih podudaranja koja pokriva dulji nalaz: ${podaci.izvjestaj.pokrivenih}.`);
 console.log(`Izvještaj: ${v.izvjestaj}`);
+const l = await literatura;
+console.log(l ? `Literatura: u popisu Hrčka i Dabra je ${l.nadeno.length} od ${l.stavki} stavki.` : "Literatura nije uspoređena s popisom Hrčka i Dabra.");
+lokalni?.zatvori();
 if (!haiku) console.log("Pretraga cijelog weba nije uključena (nema ANTHROPIC_API_KEY): provjereni su pamćenje, znanstveni radovi (OpenAIRE, OpenAlex) i Narodne novine.");
 pamcenje.zatvori();

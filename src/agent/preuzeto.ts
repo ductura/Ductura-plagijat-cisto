@@ -54,3 +54,33 @@ export async function pokupiPreuzeto({ mapa, red, spremnik, brisi = false, oznak
   }
   return n;
 }
+
+interface StavkaPopisa { naslov?: unknown; licenca?: unknown; datoteka?: unknown; pdf?: unknown }
+/** Radovi koje je preuzeo program Radovi.py: mapa "radovi" s popisom popis.json, najvise tri razine ispod zadane mape.
+ *  PDF-ovi se ne brisu jer bi ih taj program preuzeo ponovno. */
+export async function pokupiRadove({ mapa, red, spremnik }: Pick<OpcijePreuzetog, "mapa" | "red" | "spremnik">, videno: Set<string>, stani: () => boolean = () => false): Promise<IshodPreuzetog> {
+  const n: IshodPreuzetog = { spremljeno: 0, obrisano: 0, necitljivo: 0 };
+  const trazi = async (m: string, dubina: number): Promise<string[]> => {
+    const mape = (await readdir(m, { withFileTypes: true }).catch(() => [])).filter((x) => x.isDirectory());
+    return (await Promise.all(mape.map((x) => x.name === "radovi" ? [join(m, x.name)] : dubina > 1 ? trazi(join(m, x.name), dubina - 1) : []))).flat();
+  };
+  for (const radovi of await trazi(mapa, 3)) {
+    const popis: unknown = await readFile(join(radovi, "popis.json"), "utf8").then(JSON.parse).catch(() => undefined);
+    if (!Array.isArray(popis)) continue;
+    for (const s of popis as StavkaPopisa[]) {
+      if (stani()) return n;
+      // Popis je tudja datoteka: ime ne smije voditi izvan mape, a adresa mora biti Hrcak ili repozitorij.
+      if (typeof s?.datoteka !== "string" || !/^[a-f0-9]{64}\.pdf$/.test(s.datoteka) || typeof s.pdf !== "string") continue;
+      const url = adresaPreuzetog(`HostUrl=${s.pdf}`), put = join(radovi, s.datoteka);
+      if (!url || videno.has(put)) continue;
+      videno.add(put);
+      if (red.imaTekst(url)) continue;
+      const c = await readFile(put).then((b) => b.subarray(0, 1024).includes("%PDF-") ? procitajRad(b) : undefined).catch(() => undefined);
+      if (!c?.ok) { n.necitljivo++; continue; }
+      spremnik.zapamti(url, c.rad.tekst, typeof s.naslov === "string" ? s.naslov.slice(0, 200) : undefined, typeof s.licenca === "string" ? s.licenca : undefined);
+      red.preuzeto(url);
+      n.spremljeno++;
+    }
+  }
+  return n;
+}

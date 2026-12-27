@@ -65,6 +65,8 @@ export const T = {
   razlogPomoc: "Najmanje 5 znakova. Razlog vidi i student.",
   potvrdi: "Isključi i izračunaj ponovno",
   odustani: "Odustani",
+  literatura: "Navedeni radovi u Hrčku i Dabru",
+  literaturaNapomena: "Popis nema knjiga, stranih izvora ni svih novijih radova. Izvor kojeg ovdje nema može postojati.",
 };
 
 const broj = new Intl.NumberFormat("hr-HR", { maximumFractionDigits: 1 });
@@ -82,6 +84,10 @@ export const rijeci = (n) => `${broj.format(n)} ${n % 10 === 1 && n % 100 !== 11
 
 /** 1 rečenica, 2 rečenice, 5 rečenica, 21 rečenica. */
 export const recenice = (n) => `${n} rečenic${n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? "e" : "a"}`;
+
+/** Navedeni radovi pronadjeni u popisu; nista se ne zakljucuje o ostalima. */
+export const literaturaOpis = (l) => `Pronađeno: ${l.nadeno.length} od ${l.stavki} stavki popisa literature.`;
+export const drugaGodina = (g) => `U popisu je godina ${g}, a u radu druga.`;
 
 export function mjesto(m) {
   if (!m) return "";

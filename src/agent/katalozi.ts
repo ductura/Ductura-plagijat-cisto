@@ -7,6 +7,7 @@ import { citajKatalog, KATALOZI, KatalogGreska, type Katalog } from "../uvoz/kat
 import { HostOdbio, nedostupna, type PristojnaMreza } from "../uvoz/mreza.ts";
 import { adreseTeksta } from "../uvoz/uvoz.ts";
 import type { JavniIzvor as OaiZapis } from "../javni.ts";
+import type { RadPopisa } from "../popis-radova.ts";
 import { Citac } from "./citac.ts";
 
 const NAJMANJE_RIJECI = 30;
@@ -40,6 +41,8 @@ export class RedKataloga {
   stanje(k: Katalog): Stanje { return (this.#u.stanje.get(k) as Stanje | undefined) ?? { nastavak: null, od: null, zadnji: null, ukupno: null, razlog: null }; }
   spremi(k: Katalog, s: Omit<Stanje, "razlog">): void { this.#u.spremi.run(k, s.nastavak, s.od, s.zadnji, s.ukupno); }
   odbio(k: Katalog, razlog: string): void { this.#u.razlog.run(k, razlog.slice(0, 200)); }
+  /** Novi, prazan popis radova trazi jos jedan prolaz kataloga; spremljeni se sazetci pritom ne spremaju ponovno. */
+  ispocetka(): void { this.#b.exec("UPDATE katalog SET nastavak = NULL, od = NULL, zadnji = NULL"); }
   /** Laz kad je ista inacica zapisa vec spremljena. */
   nov(oznaka: string, promijenjen: string): boolean { return (this.#u.zapis.get(oznaka) as { promijenjen: string } | undefined)?.promijenjen !== promijenjen; }
   zabiljezi(oznaka: string, promijenjen: string): void { this.#u.promjena.run(oznaka, promijenjen); }
@@ -66,9 +69,9 @@ export function adresaRada(z: OaiZapis): string | undefined {
   return datoteka ? datoteka.slice(0, -"/FILE0".length) : urn && `https://urn.nsk.hr/${urn}`;
 }
 
-export interface OpcijeKataloga { red: RedKataloga; spremnik: Spremnik; mreza: Mreza; stani: () => boolean; danas?: () => string }
+export interface OpcijeKataloga { red: RedKataloga; spremnik: Spremnik; mreza: Mreza; stani: () => boolean; /** Popis za provjeru literature. */ popis?: { dodaj(radovi: Iterable<RadPopisa>): void }; danas?: () => string }
 
-export async function skupiKatalog(k: Katalog, { red, spremnik, mreza, stani, danas = () => new Date().toISOString().slice(0, 10) }: OpcijeKataloga): Promise<void> {
+export async function skupiKatalog(k: Katalog, { red, spremnik, mreza, stani, popis, danas = () => new Date().toISOString().slice(0, 10) }: OpcijeKataloga): Promise<void> {
   const host = new URL(KATALOZI[k]).host;
   // Katalog koji nas je odbio ne dira se ponovno.
   if (red.stanje(k).razlog) return;
@@ -92,6 +95,7 @@ export async function skupiKatalog(k: Katalog, { red, spremnik, mreza, stani, da
       let zadnji = s.zadnji, dan = pocetak ?? s.zadnji?.split("|")[1] ?? danas();
       try {
         for await (const str of citajKatalog(k, { dohvati: (u) => mreza(host).dohvati(u) }, { od, nastavak: s.nastavak ?? undefined })) {
+          popis?.dodaj(str.zapisi.flatMap((z) => { const url = adresaRada(z); return url && z.naslov ? [{ naslov: z.naslov, autori: (z.autori ?? []).join("; "), godina: /^\d{4}/.test(z.izdano ?? "") ? Number(z.izdano!.slice(0, 4)) : undefined, url }] : []; }));
           red.skupa(() => {
             for (const z of str.zapisi) spremi(z);
             zadnji = `${str.zapisi.at(-1)?.promijenjen?.slice(0, 10) ?? zadnji?.split("|")[0] ?? ""}|${dan}`;

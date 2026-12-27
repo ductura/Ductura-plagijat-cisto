@@ -2,7 +2,7 @@
 // dvaju odlomaka desno. Student i nastavnik dobivaju isti prikaz; nastavnik
 // jos moze iskljuciti izvor. Ispis uvijek sadrzi sve.
 import { dijeloviTeksta, komadiOdlomka, nalazNa, redoslijed } from "./dijelovi.js";
-import { IZUZETO, KATEGORIJE, mjesto, postotak, RAZLOZI, recenice, rijeci, T, vrijeme, dan, webOpis, ZNACENJE } from "./tekstovi.js";
+import { drugaGodina, literaturaOpis, IZUZETO, KATEGORIJE, mjesto, postotak, RAZLOZI, recenice, rijeci, T, vrijeme, dan, webOpis, ZNACENJE } from "./tekstovi.js";
 
 /** Element; tekst uvijek ide kao tekst, nikad kao HTML. */
 function el(oznaka, svojstva = {}, ...djeca) {
@@ -219,6 +219,13 @@ export function prikaziIzvjestaj(korijen, x, radnje, original) {
       poZnacenju.length > 0 && popis(true));
   }
 
+  function literatura() {
+    const l = x.literatura;
+    return l?.stavki > 0 && el("section", {}, el("h2", {}, T.literatura), el("p", {}, literaturaOpis(l)),
+      el("ul", { class: "iskljuceni" }, l.nadeno.map((n) => el("li", {}, el("a", { href: n.url, target: "_blank", rel: "noopener" }, n.naslov), el("p", {}, [n.autori, n.godina].filter(Boolean).join(", ")), n.drugaGodina && el("p", {}, drugaGodina(n.godina))))),
+      el("p", { class: "napomena" }, T.literaturaNapomena));
+  }
+
   function iskljuceni() {
     const vazeca = x.iskljucenja.filter((i) => !i.ukinuto);
     return vazeca.length > 0 && el("section", {}, el("h2", {}, "Isključeni izvori"), el("ul", { class: "iskljuceni" }, vazeca.map((i) => {
@@ -231,7 +238,7 @@ export function prikaziIzvjestaj(korijen, x, radnje, original) {
   const djelomicno = r.neprocitaneStranice.length > 0;
   const ima = r.postotak !== null, plohe = ima ? [["izvori", "Izvori"], ["vrste", "Vrste"], ["nije", "Nije uspoređeno"]] : [["nije", "Nije uspoređeno"]];
   const sadrzaji = {
-    izvori: () => [el("section", {}, el("h2", {}, "Izvori"), r.podudaranja.length === 0 ? el("p", {}, x.web?.traje ? T.bezPodudaranjaZasad : T.bezPodudaranja) : popis(false), r.pokrivenih > 0 && el("p", { class: "napomena" }, `Nije prikazano kratkih podudaranja koja u cijelosti pokriva dulji nalaz iz drugog izvora: ${r.pokrivenih}. Postotak je isti.`), x.web !== undefined && el("p", { class: "napomena" }, webOpis(x.web))), znacenje(), iskljuceni()],
+    izvori: () => [el("section", {}, el("h2", {}, "Izvori"), r.podudaranja.length === 0 ? el("p", {}, x.web?.traje ? T.bezPodudaranjaZasad : T.bezPodudaranja) : popis(false), r.pokrivenih > 0 && el("p", { class: "napomena" }, `Nije prikazano kratkih podudaranja koja u cijelosti pokriva dulji nalaz iz drugog izvora: ${r.pokrivenih}. Postotak je isti.`), x.web !== undefined && el("p", { class: "napomena" }, webOpis(x.web))), znacenje(), literatura(), iskljuceni()],
     vrste: () => [el("fieldset", { class: "filtri" }, el("legend", {}, "Kategorije"), Object.entries(KATEGORIJE).map(([k, o]) => filtar(k, o, rijeci(r.poKategoriji[k]))),
       x.znacenje && filtar("znacenje", ZNACENJE, recenice(poZnacenju.length)), el("small", { class: "samo-zaslon" }, T.filtriNapomena))],
     nije: () => [el("section", {}, el("h2", {}, "Što ne ulazi u postotak"),

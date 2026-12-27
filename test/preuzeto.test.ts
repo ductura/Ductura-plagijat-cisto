@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
-import { copyFileSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { test } from "node:test";
 import { RedKataloga } from "../src/agent/katalozi.ts";
-import { adresaPreuzetog, pokupiPreuzeto } from "../src/agent/preuzeto.ts";
+import { adresaPreuzetog, pokupiPreuzeto, pokupiRadove } from "../src/agent/preuzeto.ts";
 
 const RAD = new URL("primjeri/rad.pdf", import.meta.url), zona = (u: string) => `[ZoneTransfer]\r\nZoneId=3\r\nHostUrl=${u}\r\n`;
 const DABAR = zona("https://repozitorij.primjer.hr/islandora/object/ufzg:12/datastream/PDF/download");
@@ -35,4 +35,19 @@ test("sprema prepoznat rad i brise samo njega, a tudje i necitljive datoteke ost
   otvoreno.length = 0;
   await pokupiPreuzeto({ ...o, sada, brisi: true }, videno);
   assert.deepEqual(otvoreno, []);
+});
+
+test("radovi programa Radovi.py spremaju se s naslovom i licencom, a popis ne moze voditi izvan mape", async (t) => {
+  const mapa = mkdtempSync(join(tmpdir(), "radovi-")), radovi = join(mapa, "Radovi (1)", "radovi"), ime = (z: string) => `${z.repeat(64)}.pdf`;
+  t.after(() => rmSync(mapa, { recursive: true }));
+  mkdirSync(radovi, { recursive: true });
+  for (const p of [join(radovi, ime("a")), join(radovi, ime("b")), join(mapa, "tajna.pdf")]) copyFileSync(RAD, p);
+  writeFileSync(join(radovi, ime("c")), "nije PDF");
+  const s = (datoteka: string, pdf: string) => ({ naslov: "Izmišljeni rad", licenca: "https://creativecommons.org/licenses/by/4.0/", datoteka, pdf });
+  writeFileSync(join(radovi, "popis.json"), JSON.stringify([s(ime("a"), "https://hrcak.srce.hr/file/7"), s(ime("b"), "https://primjer.com/file/8"), s("../../tajna.pdf", "https://hrcak.srce.hr/file/9"), s(ime("c"), "https://hrcak.srce.hr/file/10"), null]));
+  const spremljeno: unknown[][] = [], o = { mapa, red: new RedKataloga(), spremnik: { zapamti: (...x: unknown[]) => { spremljeno.push(x); } } }, videno = new Set<string>();
+  assert.deepEqual(await pokupiRadove(o, videno), { spremljeno: 1, obrisano: 0, necitljivo: 1 });
+  assert.deepEqual([spremljeno[0][0], spremljeno[0][2], spremljeno[0][3]], ["https://hrcak.srce.hr/file/7", "Izmišljeni rad", "https://creativecommons.org/licenses/by/4.0/"]);
+  assert.equal((await pokupiRadove(o, videno)).spremljeno + (await pokupiRadove(o, new Set())).spremljeno, 0);
+  assert.equal(readdirSync(radovi).length, 4, "nista se ne brise");
 });

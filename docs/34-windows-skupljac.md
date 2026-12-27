@@ -39,6 +39,8 @@ Odluka vlasnika 27. 12. 2026.: i oni idu na Drive. Rade usporedno s web-stranica
 
 - **Puni tekst radova iz Dabra se ne preuzima.** Repozitoriji traže potvrdu da datoteku preuzima čovjek (docs/27). Za puni tekst treba dogovor sa Srcem ili fakultetom.
 - **Radove koje osoba sama preuzme** u pregledniku skupljač pokupi iz mape Preuzimanja. Uzima samo PDF za koji je Windows zapisao da dolazi s Hrčka ili iz repozitorija Dabra; druge datoteke ne otvara. PDF nakon spremanja briše samo ako je osoba na početku upisala DA.
+- **Radovi programa `Radovi.py`** (`Pokreni.cmd`) također idu na Drive: skupljač svake minute pogleda mape `radovi` u Preuzimanjima, na radnoj površini i u Dokumentima. PDF-ove ne briše jer bi ih taj program preuzeo ponovno. Oba programa čitaju iste članke s Hrčka, pa ih ne treba pokretati istodobno.
+- **Popis radova** (`popis-radova.sqlite`) puni se iz istih kataloga i služi provjeri literature (docs/32). Prvo pokretanje nove inačice zato još jednom prolazi kataloge.
 - Uz zapis stoji licenca kad je izričita. U zbirku servisa i dalje smiju samo slobodne licence (docs/27). Baza agenta prima i ostale, po odluci o čuvanju tekstova od 27. 12. 2026.
 - Kad se katalog jednom pročita, idući put se traže samo promjene.
 

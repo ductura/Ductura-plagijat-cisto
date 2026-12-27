@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { mjestaRaspona, type ProcitanRad } from "../citanje/index.ts";
 import type { Raspon } from "../navodi.ts";
 import { odlomakIzvora, provjeriPodudarnost, rasponIzvora, ZbirkaUMemoriji } from "../provjera.ts";
+import type { ProvjeraLiterature } from "../popis-radova.ts";
 import { opisZapazanja } from "../tekst.ts";
 import { jednakoUIzvoru } from "../usporedba.ts";
 
@@ -30,11 +31,11 @@ export const oko = (t: string, [a, b]: Raspon) => ({
 /** `traje` je prvi rezultat: pretraga interneta jos nije gotova. */
 export interface StanjePretrage { odlomaka: number; nepretrazeno: number; cijeliWeb: boolean; traje?: true }
 
-export function podaciIzvjestaja(tekst: string, izvori: readonly ProcitanIzvor[], datum: string, web?: StanjePretrage) {
+export function podaciIzvjestaja(tekst: string, izvori: readonly ProcitanIzvor[], datum: string, web?: StanjePretrage, literatura?: ProvjeraLiterature) {
   const { izvori: udjeli, ...r } = provjeriPodudarnost(tekst, new ZbirkaUMemoriji(izvori.map((i, n) => ({ id: String(n), vrsta: "izvor", tekst: i.tekst }))), { bezPokrivenih: true });
   const s = new Set(r.podudaranja.map((p) => p.izvorId)), rijeci = new Map(udjeli.map((u) => [u.izvorId, u.rijeci]));
   return {
-    stanje: "gotovo", tekst, iskljucenja: [], znacenje: null, web,
+    stanje: "gotovo", tekst, iskljucenja: [], znacenje: null, web, literatura,
     izvori: [...s].sort((a, b) => (rijeci.get(b) ?? 0) - (rijeci.get(a) ?? 0)).map((id) => {
       const { url, naslov, procitano } = izvori[Number(id)];
       return { id, vrsta: "javni-izvor", naslov: naslov || url.replace(/^https?:\/\//, ""), autori: new URL(url).host, licenca: `pročitano ${procitano ?? datum}`, poveznica: url, rijeci: rijeci.get(id) ?? 0, iskljucen: false };

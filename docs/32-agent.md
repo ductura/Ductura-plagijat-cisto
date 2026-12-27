@@ -47,6 +47,19 @@ Ograničenja: mjerenje je na skupu na kojem je agent razvijan. Dio državnih str
 
 Osvježavanje već skupljenih stranica još ne postoji.
 
+## Provjera literature
+
+Agent popis literature uspoređuje s popisom radova iz Hrčka i Dabra (`src/popis-radova.ts`) i u izvještaju navodi pronađene radove s poveznicom. Rad je pronađen kad mu naslov stoji u stavci (ili je gotovo jednak) i kad je uz njega prezime barem jednog autora. Kad se godina razlikuje za više od jedne, izvještaj to napiše. Za ostale stavke ne tvrdi ništa: u popisu nema knjiga, stranih izvora ni svih novijih radova.
+
+Popis dolazi iz jednog od dva izvora:
+
+- **Lektina baza**, samo za čitanje, kad su u okolini `LEKTA_URL` i `LEKTA_KLJUC`. Ima oko 525.000 radova. Poziva se postojeća funkcija `corpus_search_many`, a šalju se samo naslovi iz literature, nikad tekst rada. Funkciju smije zvati samo servisni ključ, koji otvara cijelu bazu, pa mu je mjesto isključivo na poslužitelju.
+- **Vlastita datoteka** `podaci/popis-radova.sqlite` (opcija `--popis`), koju puni skupljač.
+
+Bez oba izvora i pri kvaru popisa taj se dio ne prikazuje. Ugrađeno je u agentovu naredbu, u aplikaciju još nije.
+
+Izmjereno 27. 12. 2026.: 51 od 51 stvarnog zapisa pronađen u svakom od pet načina navođenja, uz 525.000 izmišljenih zapisa u istom popisu, 1 do 2 ms po stavci; s krivim autorom prihvaćen nijedan. Popravci su rađeni na istom skupu. Izravan poziv s poslužitelja na Lektinu bazu nije isprobavan jer ključ nije u ovoj okolini; upit je provjeren u samoj bazi.
+
 ## Izvještaj
 
 Naredba u istu datoteku najprije zapiše prvi rezultat (samo pamćenje, najviše 30 sekundi čekanja), a na kraju konačni izvještaj. Otvorena stranica s prvim rezultatom osvježava se sama i piše da pretraga interneta još traje.
