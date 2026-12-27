@@ -11,7 +11,7 @@ import { normalizeWords } from "../plagijat.ts";
 
 /** Zajednicki niz od N + W - 1 = 10 rijeci uvijek dijeli barem jedan otisak. */
 const N = 5, W = 6, CEST = 200;
-const DAN = 86_400_000;
+const DAN = 86_400_000, STRANICA = 2 ** 21;
 const zbroj = (s: string): Buffer => createHash("sha256").update(s).digest().subarray(0, 16);
 
 export interface Pogodak { url: string; pogodaka: number }
@@ -23,7 +23,8 @@ export class Pamcenje {
   #u: Record<"stranica" | "novaStranica" | "brisi" | "vidi" | "otisak" | "traziOtisak" | "adresa" | "verzija" | "povuci" | "tekst" | "dopuni" | "upit" | "noviUpit", StatementSync>;
   #smijeTekst: (url: string) => boolean;
   #sada: () => number;
-  #skupa = false;
+  /** Otisci (h, s) skupnog upisa, kao jedan broj da se brzo sortiraju. */
+  #skupa: number[] | null = null;
 
   constructor(put = ":memory:", o: { smijeTekst?: (url: string) => boolean; sada?: () => number } = {}) {
     this.#smijeTekst = o.smijeTekst ?? (() => true);
@@ -60,9 +61,18 @@ export class Pamcenje {
     this.#b.exec("BEGIN IMMEDIATE");
     try { radi(); this.#b.exec("COMMIT"); } catch (g) { this.#b.exec("ROLLBACK"); throw g; }
   }
-  /** Vise upisa u jednoj transakciji, za punjenje iz datoteke; pad vraca sve upise iz `radi`. */
+  /**
+   * Vise upisa u jednoj transakciji, za punjenje iz datoteke; pad vraca sve upise iz `radi`. Otisci se upisuju
+   * na kraju, sortirani: inace svaka stranica dira listove po cijelom stablu, pa upis usporava kako baza raste.
+   * Ista adresa smije doci samo jednom po skupini.
+   */
   skupa(radi: () => void): void {
-    this.#transakcija(() => { this.#skupa = true; try { radi(); } finally { this.#skupa = false; } });
+    this.#transakcija(() => {
+      const o: number[] = this.#skupa = [];
+      try { radi(); } finally { this.#skupa = null; }
+      // Otisak ima 32 bita, a redni broj stranice stane u preostalih 21.
+      for (const x of Float64Array.from(o).sort()) this.#u.otisak.run(Math.floor(x / STRANICA), x % STRANICA);
+    });
   }
 
   /** Nepromijenjena stranica ne pise se ponovno, a od promijenjene ostaje zapis prijasnje verzije (zbroj i razdoblje, bez teksta). */
@@ -80,7 +90,9 @@ export class Pamcenje {
       if (stara) { if (!ista) this.#u.verzija.run(stara.id); this.#u.brisi.run(stara.id); }
       const { id } = this.#u.novaStranica.get(url, z, normalizeWords(tekst).length, this.#sada(), stisnut, naslov ?? null) as { id: number };
       // Redom po otisku: susjedni upisi padaju na iste listove stabla.
-      for (const h of Uint32Array.from(brziOtisci(tekst, N, W), (o) => o.hash).sort()) this.#u.otisak.run(h, id);
+      const h = Uint32Array.from(brziOtisci(tekst, N, W), (o) => o.hash).sort();
+      if (this.#skupa && id < STRANICA) for (const x of h) this.#skupa.push(x * STRANICA + id);
+      else for (const x of h) this.#u.otisak.run(x, id);
     });
   }
 

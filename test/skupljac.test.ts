@@ -62,11 +62,21 @@ test("granica po hostu daje sirinu, a prekinut posao nastavlja se gdje je stao",
   assert.equal((await skupi({ red, pamcenje, mreza: s.mreza, rokMs: 0 })).spremljeno, 0);
 });
 
+test("host koji ne odgovori do roka vraca se u red i ne zadrzava posao", async () => {
+  const red = new Red(), pamcenje = new Pamcenje(), pocetak = performance.now();
+  red.dodajHost("spor.hr");
+  await skupi({ red, pamcenje, mreza: () => ({ dohvati: () => new Promise(() => {}) }), rokMs: 100 });
+  assert.ok(performance.now() - pocetak < 5_000);
+  assert.equal(red.stanje()["host ceka"], 1);
+});
+
 test("pomocna pravila", () => {
   assert.deepEqual(["www.hrt.hr", "hrcak.srce.hr", "repozitorij.ffzg.unizg.hr", "zir.nsk.hr", "www.forum.hr", "www.njuskalo.hr", "a.com"].map(smijeHost), [true, false, false, false, false, false, false]);
   assert.equal(cistaAdresa("http://a.hr/x?fbclid=1&id=2#s"), "https://a.hr/x?id=2");
   assert.deepEqual([cistaAdresa("https://a.hr/?a=1&b=2&c=3"), cistaAdresa("mailto:a@a.hr"), cistaAdresa("/x", "https://a.hr/y")], [undefined, undefined, "https://a.hr/x"]);
   assert.ok(hrvatski(recenica("x"))); assert.ok(!hrvatski("The mill on the river worked until the war and was never rebuilt."));
   assert.ok(zabranjuje('<meta name="robots" content="noindex, follow">')); assert.ok(zabranjuje('<meta content="1" name="tdm-reservation">')); assert.ok(!zabranjuje('<meta name="robots" content="index, follow">'));
+  assert.ok(hrvatski(`${"Izbornik Poslovanje Statistika Kontakt Arhiva ".repeat(20)} ${recenica("x")}`), "velik izbornik ne skriva hrvatski tekst");
+  assert.equal(glavniTekst('<ul><li><a href="/">Kontakt</a></li><li class="x"><a href="/2"><span>Arhiva</span></a></li></ul><li><a href="/3">Mlin</a> radi od jutra.</li>'), "Mlin radi od jutra.");
   assert.equal(glavniTekst("<header>a</header><p>b</p><footer>c</footer>"), "b");
 });

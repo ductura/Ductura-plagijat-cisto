@@ -19,3 +19,5 @@ clearInterval(sat);
 console.log({ ...n, sekundi: Math.round((Date.now() - pocetak) / 1000), red: red.stanje(), pamcenje: pamcenje.stanje() });
 for (const x of red.razlozi().slice(0, 40)) console.log(`preskočen ${x.host}: ${x.razlog}`);
 red.zatvori(); pamcenje.zatvori();
+// Zahtjev na sporom hostu mogao bi jos cekati; red ga pamti za iduci put.
+process.exit(0);

@@ -23,6 +23,13 @@ test("uvezeni clanak nadje se bez mreze, a ponovni uvoz nista ne mijenja", async
   assert.deepEqual([r.izvori.map((i) => i.spremljeno), r.trosak.otvoreno], [[{ procitano: 7, naslov: "Primorje (Wikipedija, CC BY-SA)" }], 0]);
 });
 
+test("skupni upis daje iste otiske kao pojedinacni", () => {
+  const a = new Pamcenje(), b = new Pamcenje(), s = Array.from({ length: 5 }, (_, i) => [`https://a.example/${i}`, `${T} Dodatak broj ${i} razlikuje ovu stranicu od svih ostalih u istoj skupini.`] as const);
+  for (const x of s) a.zapamti(...x);
+  b.skupa(() => { for (const x of s) b.zapamti(...x); });
+  assert.deepEqual([b.stanje().otisaka, b.kandidati(T)], [a.stanje().otisaka, a.kandidati(T)]);
+});
+
 test("pad usred skupnog upisa ne ostavlja pola skupine", () => {
   const p = new Pamcenje();
   assert.throws(() => p.skupa(() => { p.zapamti("https://a.example/", T); throw new Error("x"); }), /x/);

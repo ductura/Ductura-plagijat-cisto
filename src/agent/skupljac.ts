@@ -7,11 +7,13 @@ import { HostOdbio, nedostupna, RobotsZabranjuje, type PristojnaMreza } from "..
 import { Citac, javnaAdresa, tekstIzHtmla } from "./citac.ts";
 import type { Pamcenje } from "./pamcenje.ts";
 
-const NAJVISE_U_REDU = 50_000, NAJMANJE_RIJECI = 100, NAJVISE_MAPA = 10, KVAROVA = 5;
+const NAJVISE_U_REDU = 50_000, NAJMANJE_RIJECI = 60, NAJVISE_MAPA = 10, KVAROVA = 5;
+/** Host koji trazi dulju pauzu od ove ne drzi mjesto drugima. */
+const NAJDULJE_MS = 90_000;
 /** Hrcak i Dabar (repozitoriji) uvoze se zasebno. Forumi, oglasnici i drustvene mreze nose osobne podatke, a nisu izvor za rad. */
 const BEZ = /^(?:.+\.)?(?:hrcak\.srce|dabar\.srce|(?:repozitorij|repository|zir|dr|urn)\.[\w.-]+|forum[\w-]*|[\w.-]*forum|njuskalo|oglasnik|posao|moj-posao|burza[\w-]*|webmail\.[\w.-]+|mail\.[\w.-]+)\.hr$/;
 const DATOTEKE = /\.(?:jpe?g|png|gif|webp|svg|ico|css|js|json|xml|rss|zip|rar|gz|mp[34]|avi|mov|docx?|xlsx?|pptx?|exe|apk|woff2?)$/i;
-const RIJECI = new Set("je se na su za od koji koja koje da ne ili kao što iz će bi te uz nije ali sve kako ima bio bila samo prema između također".split(" "));
+const RIJECI = new Set("i u je se na su za od koji koja koje da ne ili kao što iz će bi te uz nije ali sve kako ima bio bila samo prema između također".split(" ")), ENGLESKE = new Set("the and of to is in for with that are".split(" "));
 
 export const smijeHost = (host: string): boolean => /^[\w-]+(?:\.[\w-]+)*\.hr$/.test(host) && !BEZ.test(host);
 
@@ -26,12 +28,15 @@ export function cistaAdresa(url: string, od?: string): string | undefined {
   if (u.searchParams.size > 2 || u.href.length > 300 || DATOTEKE.test(u.pathname) || !javnaAdresa(u.href) || !smijeHost(u.hostname)) return undefined;
   return u.href;
 }
+/** Popisi i izbornici razrijede sitne rijeci, pa prag je nizak, a presudjuje usporedba s engleskim. */
 export function hrvatski(tekst: string): boolean {
-  const r = tekst.toLowerCase().match(/\p{L}+/gu)?.slice(0, 2_000) ?? [];
-  return r.length > 0 && r.filter((x) => RIJECI.has(x)).length / r.length >= 0.08;
+  const r = tekst.toLowerCase().match(/\p{L}+/gu)?.slice(0, 5_000) ?? [], broj = (s: Set<string>) => r.filter((x) => s.has(x)).length, hr = broj(RIJECI);
+  return hr >= r.length * 0.04 && hr > 2 * broj(ENGLESKE);
 }
 /** Izbornici i podnozja ponavljaju se na svakoj stranici, pa ne ulaze u bazu. */
-export const glavniTekst = (html: string): string => tekstIzHtmla(html.replace(/<(nav|header|footer|aside|form|button|select)\b[\s\S]*?<\/\1\s*>/gi, " "));
+export const glavniTekst = (html: string): string => tekstIzHtmla(html.replace(/<(nav|header|footer|aside|form|button|select)\b[\s\S]*?<\/\1\s*>/gi, " ")
+  // Stavka popisa u kojoj je samo poveznica takodjer je izbornik.
+  .replace(/<li\b[^>]*>\s*(?:<span\b[^>]*>\s*)?<a\b[^>]*>(?:[^<]|<\/?span\b[^>]*>){0,200}<\/a>\s*(?:<\/span>\s*)?(?:<\/li>|(?=<ul))/gi, " "));
 
 const meta = (html: string, ime: string): string => {
   const o = new RegExp(`<meta\\b[^>]*\\bname=["']${ime}["'][^>]*>`, "i").exec(html)?.[0];
@@ -40,6 +45,7 @@ const meta = (html: string, ime: string): string => {
 /** Stranica koja trazi da se ne indeksira, ne arhivira ili ne rudari (TDMRep, DSM direktiva cl. 4). */
 export const zabranjuje = (html: string): boolean => /noindex|noarchive|none/.test(meta(html, "robots")) || meta(html, "tdm-reservation").trim() === "1";
 
+class Prespor extends Error {}
 type Mreza = (host: string) => Pick<PristojnaMreza, "dohvati">;
 export interface Napredak { hostova: number; spremljeno: number; preskoceno: number; gresaka: number }
 
@@ -99,10 +105,15 @@ export interface OpcijeSkupljanja { red: Red; pamcenje: Pamcenje; mreza: Mreza; 
 export async function skupi({ red, pamcenje, mreza, hostova = 100, poHostu = 200, rokMs = Infinity }: OpcijeSkupljanja): Promise<Napredak> {
   const kraj = performance.now() + rokMs, isteklo = () => performance.now() >= kraj, n: Napredak = { hostova: 0, spremljeno: 0, preskoceno: 0, gresaka: 0 };
   let radi = 0;
+  const uVremenu = <T>(p: Promise<T>): Promise<T> => {
+    let t: NodeJS.Timeout | undefined;
+    p.catch(() => {});
+    return Promise.race([p, new Promise<never>((_, ne) => { t = setTimeout(() => ne(new Prespor("prespor ili traži predugu pauzu")), Math.max(0, Math.min(NAJDULJE_MS, kraj - performance.now()))); })]).finally(() => clearTimeout(t));
+  };
 
   /** Prvi dolazak: zabrana rudarenja, mapa stranica i naslovnica. */
   async function otvoriHost(host: string): Promise<void> {
-    const m = mreza(host), osnova = `https://${host}/`, probaj = (u: string) => m.dohvati(u).then(uTekst).catch((g) => { if (g instanceof HostOdbio) throw g; return ""; });
+    const m = mreza(host), osnova = `https://${host}/`, probaj = (u: string) => uVremenu(m.dohvati(u)).then(uTekst).catch((g) => { if (g instanceof HostOdbio || g instanceof Prespor) throw g; return ""; });
     if (/"tdm-reservation"\s*:\s*"?1/.test(await probaj(`${osnova}.well-known/tdmrep.json`))) throw new RobotsZabranjuje("tdmrep.json: rudarenje teksta pridržano");
     red.dodaj([osnova], host);
     const uRobots = [...(await probaj(`${osnova}robots.txt`)).matchAll(/^\s*sitemap\s*:\s*(\S+)/gim)].map((x) => x[1]), mape = uRobots.length ? uRobots : [`${osnova}sitemap.xml`];
@@ -123,7 +134,7 @@ export async function skupi({ red, pamcenje, mreza, hostova = 100, poHostu = 200
       const a = red.iduca(host);
       if (!a) { red.vrati(host, "gotov"); return; }
       try {
-        const sve = await citac.tekst(a.url), html = citac.html.get(a.url), pdf = citac.pdf.has(a.url), naslov = citac.naslovi.get(a.url);
+        const sve = await uVremenu(citac.tekst(a.url)), html = citac.html.get(a.url), pdf = citac.pdf.has(a.url), naslov = citac.naslovi.get(a.url);
         kvarova = 0;
         if (html) red.dodaj(poveznice(html, a.url), host);
         const tekst = html && !pdf ? glavniTekst(html) : sve, dobro = !(html && zabranjuje(html)) && tekst.split(" ").length >= NAJMANJE_RIJECI && hrvatski(tekst);
@@ -131,7 +142,7 @@ export async function skupi({ red, pamcenje, mreza, hostova = 100, poHostu = 200
         red.gotova(a.id, host, dobro ? "spremljeno" : "preskoceno");
         if (dobro) n.spremljeno++; else n.preskoceno++;
       } catch (g) {
-        if (g instanceof HostOdbio) throw g;
+        if (g instanceof HostOdbio || g instanceof Prespor) throw g;
         red.gotova(a.id, host, g instanceof RobotsZabranjuje ? "preskoceno" : "greska");
         if (g instanceof RobotsZabranjuje) { n.preskoceno++; continue; }
         n.gresaka++;
@@ -149,10 +160,11 @@ export async function skupi({ red, pamcenje, mreza, hostova = 100, poHostu = 200
       n.hostova++; radi++;
       try { await obidi(h.host); }
       catch (g) {
+        if (g instanceof Prespor && isteklo()) { red.vrati(h.host, "ceka"); continue; }
         // Posluzitelj koji se ne javlja nije odbio. Domena bez www cesto uopce ne radi, pa se proba i s njim.
         const kvar = nedostupna(g) || !(g instanceof HostOdbio || g instanceof RobotsZabranjuje);
         red.vrati(h.host, kvar ? "kvar" : "odbio", kvar && g instanceof HostOdbio ? `ne javlja se (${g.status})` : (g as Error).message);
-        if (kvar && !h.host.startsWith("www.")) red.dodajHost(`www.${h.host}`);
+        if (kvar && !(g instanceof Prespor) && !h.host.startsWith("www.")) red.dodajHost(`www.${h.host}`);
       }
       finally { radi--; }
     }

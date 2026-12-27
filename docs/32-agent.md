@@ -29,8 +29,19 @@ Pravila skupljača:
 1. Različiti hostovi idu usporedno, a isti host jedan po jedan zahtjev, uz `robots.txt` i pauzu od najmanje 5 sekundi.
 2. Host koji odbije više se ne dira. Host koji strojno pridrži rudarenje teksta (`tdmrep.json` ili oznaka `tdm-reservation`) preskače se, kao i stranica s `noindex` ili `noarchive`.
 3. Preskaču se Hrčak, Dabar i repozitoriji, forumi, oglasnici i pošta.
-4. Sprema se samo hrvatski tekst od barem 100 riječi, bez izbornika i podnožja.
+4. Sprema se samo hrvatski tekst od barem 60 riječi, bez izbornika i podnožja. Host koji traži pauzu dulju od 90 sekundi se preskače.
 5. Prvo ide širina: svaki host dobije prvi obilazak prije nego što ijedan dobije drugi.
+
+Izmjereno 27. 12. 2026.:
+
+| Mjera | Rezultat |
+| --- | --- |
+| Hrvatska Wikipedija | 215.431 članak, 79 milijuna riječi, 666 MB, uvoz 21,6 minuta |
+| Odlomci s Wikipedije u 30 radova, samo iz baze (`node bench/wikipedija.ts`) | 17/18, lažnih 0, medijan 38 ms po radu, najviše 526 ms |
+| Skupljač, 8 minuta, 100 hostova usporedno | 3.784 stranice; do prekida ukupno 4.997 sa 107 hostova, oko 10 KB po stranici |
+| Red nakon probe | 557.000 poznatih adresa i oko 1.640 hostova |
+
+Ograničenja: mjerenje je na skupu na kojem je agent razvijan. Dio državnih stranica (`vlada.gov.hr`, `mzom.gov.hr`, `dzs.gov.hr`) ne javlja se s računala u oblaku, pa ih treba probati s računala u Hrvatskoj. Dio hostova odbija (403), među njima `slobodnadalmacija.hr` i `www.fpzg.unizg.hr`, i to se ne zaobilazi.
 
 Osvježavanje već skupljenih stranica još ne postoji.
 
@@ -97,7 +108,7 @@ Svih 15 uzbuna došlo je od jedne rečenice, „stupa na snagu osmoga dana od da
 ## Granice
 
 - Izravna pretraga šalje kratke dijelove teksta rada (do sedam riječi zaredom ili do 14 pojedinačnih iz iste rečenice) službama OpenAIRE, OpenAlex i Narodne novine. Za stvarne radove to mora pisati u obavijesti studentu i u ugovoru o obradi.
-- Izravna pretraga ne pokriva obične web-stranice, blogove ni Wikipediju. Za njih i dalje treba model ili plaćena tražilica.
+- Izravna pretraga ne pokriva obične web-stranice, blogove ni Wikipediju. Wikipediju i skupljene hrvatske stranice nalazi iz baze („Punjenje baze unaprijed”), a za ostalo i dalje treba model ili plaćena tražilica.
 - Haiku još nije pokrenut kroz API jer nema ključa; provjeren je samo s lažnim odgovorima. Ručni krug s istim načinom pretrage opisan je u `docs/31-web-pretraga-mjerenje.md`.
 - Pamćenje je za jedno računalo. Više poslužitelja tražilo bi postojeću PostgreSQL bazu.
 - Parafraza i prijevod nalaze se samo ako ih pretraga nađe, a motor ovdje dokazuje jednake riječi.
