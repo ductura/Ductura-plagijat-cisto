@@ -6,6 +6,7 @@ import type { Kljucevi } from "../baza/kljuc.ts";
 import { uTransakciji } from "../baza/pg-zbirka.ts";
 import { GRANICE } from "../citanje/rad.ts";
 import { type Crossref, dopuniCrossrefom } from "../crossref.ts";
+import type { StavkaLiterature } from "../agent/literatura.ts";
 import { type PopisRadova, type ProvjeraLiterature, provjeriLiteraturu, stavkeLiterature } from "../popis-radova.ts";
 import { napraviApi } from "./api.ts";
 import type { Akter, Domacin, KljucKopija, Odnos, RadZaProvjeru, WebKopije } from "./domacin.ts";
@@ -111,8 +112,10 @@ export function napraviUgradnju(pool: Pool, kljucevi: Kljucevi, domacin: Ugradje
       (await c.query("select id from podudarnost.provjere where rad_id = $1 and prije_predaje = $2", [p.radId, !p.predan])).rows as { id: string }[]);
     if (!t) return radnja === "stanje" ? Response.json({ stanje: "nema" }, { headers: { "cache-control": "no-store" } }) : greska(404, "nije-pronadeno");
     if (radnja === "stanje") {
-      const o = await zovi("GET", `/${t.id}`), x = o.ok ? await o.clone().json() as { tekst?: unknown; izvjestaj?: unknown; web?: unknown } : {};
-      return x.izvjestaj && typeof x.tekst === "string" ? Response.json({ ...x, literatura: await literatura(x.tekst, x.web != null) }, { headers: { "cache-control": "no-store" } }) : o;
+      const o = await zovi("GET", `/${t.id}`), x = o.ok ? await o.clone().json() as { tekst?: unknown; izvjestaj?: unknown; web?: { dohvat?: StavkaLiterature[] } | null } : {};
+      if (!x.izvjestaj || typeof x.tekst !== "string") return o;
+      const l = await literatura(x.tekst, x.web != null), dohvat = x.web?.dohvat;
+      return Response.json({ ...x, literatura: dohvat ? { ...(l ?? { stavki: dohvat.length, nadeno: [] }), dohvat } : l }, { headers: { "cache-control": "no-store" } });
     }
     return zovi("GET", `/${t.id}/original/${p.izvor}?dio=${p.dio ?? "stranica"}`);
   };

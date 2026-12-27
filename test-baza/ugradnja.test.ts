@@ -116,3 +116,15 @@ test("strani se radovi pitaju samo uz pretragu interneta i dolaze naknadno", asy
   const { literatura } = await pita();
   assert.deepEqual([literatura.strani, literatura.nadeno[0].url, upita], ["gotovo", "https://doi.org/10.1234/abc", 1]);
 });
+
+test("stanje preuzimanja literature stize uz izvjestaj, a preuzeti navedeni izvor je oznacen", async () => {
+  const stavka = `Horvat, I. (2015). Navike putnika u izmišljenom gradu. ${URL_VIJESTI}`, rad = `${RAD}\n\nLiteratura\n\n${stavka}`, p = poziv("rad-dohvat", { datoteka: Buffer.from(rad).toString("base64") });
+  let cijeli: string | undefined;
+  const pretraga: WebPretraga = async (t, prvi, c) => { cijeli = c; const od = c!.indexOf("Horvat"); return { ...await web(t, prvi, c), dohvat: [{ pocetak: od, kraj: c!.length, stanje: "tekst", url: URL_VIJESTI }] }; };
+  await zovi("provjera", p);
+  while (await obradiJedan(pool, kljucevi, domacin, (g) => { throw g; }, null, pretraga));
+  const x = await zovi("stanje", p).then((o: any) => o.x ?? o.json?.() ?? o);
+  assert.ok(cijeli!.includes("Literatura"));
+  assert.deepEqual(x.literatura.dohvat.map((d: any) => [x.tekst.slice(d.pocetak, d.kraj), d.stanje]), [[stavka, "tekst"]]);
+  assert.equal(x.izvori.find((i: any) => i.web).uLiteraturi, stavka);
+});

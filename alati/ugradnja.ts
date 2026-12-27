@@ -32,7 +32,7 @@ let pretraga: WebPretraga | null = null;
 if (web) {
   mkdirSync(dirname(pamcenje), { recursive: true });
   const trazi = napraviPretragu({ pamcenje: new Pamcenje(pamcenje), opca: process.env.ANTHROPIC_API_KEY ? new HaikuPretraga() : undefined, rokMs: 8 * 60_000 });
-  pretraga = async (t) => (await trazi(t)).web;
+  pretraga = async (...x) => (await trazi(...x)).web;
 }
 console.log(web ? "Pretraga interneta je uključena: dijelovi rada šalju se tražilicama." : "Pretraga interneta je isključena.");
 const zaustavi = pokreniRadnika(pool, kljucevi, domacin, (g) => console.error(g.message), 200, null, pretraga);

@@ -11,12 +11,13 @@ import { traziPoZnacenju, vektoriIzvora, type VektoriIzvora } from "../baza/znac
 import { zapamti, type ModelZnacenja, type MogucaSlicnost } from "../znacenje.ts";
 import { ZbirkaUMemoriji } from "../provjera.ts";
 import { podijeli } from "../agent/istraga.ts";
+import { navedeniIzvori } from "../agent/literatura.ts";
 import type { WebIshod, WebPretraga } from "../agent/pretraga-rada.ts";
 import type { Domacin } from "./domacin.ts";
 
 export type IzvorIzvjestaja = OpisIzvora & { id: string; rijeci: number; iskljucen: boolean };
 /** Broj dokumenta u bazi ne izlazi iz servisa. Stranica s interneta nema dokument, nego adresu i vrijeme citanja. */
-export type SpremljenIzvor = IzvorIzvjestaja & { dokument: string | null; web?: { procitano: string; otisak: string } };
+export type SpremljenIzvor = IzvorIzvjestaja & { dokument: string | null; web?: { procitano: string; otisak: string }; /** Stavka popisa literature ovog rada u kojoj je izvor naveden. */ uLiteraturi?: string };
 export interface SpremljenIzvjestaj {
   /** Vezuje polozaje uz tocno onaj tekst koji je provjeren. */
   otisakTeksta: string | null;
@@ -96,6 +97,8 @@ async function izradi(
     for (const i of sviIzvori(konacni)) dodaj(i, false);
     for (const i of sviIzvori(svi)) if (van.has(oznaka(i.izvorId))) dodaj(i, true);
     // Usporedba po znacenju je spora, pa ide tek u konacni izvjestaj.
+    const navedeni = navedeniIzvori(c.rad.tekst, (web?.izvori ?? []).filter((i) => izvori.has(oznaka(webId(i.url)))), web?.dohvat);
+    for (const [url, raspon] of navedeni) izvori.get(oznaka(webId(url)))!.uLiteraturi = c.rad.tekst.slice(...raspon);
     const z = model && !traje && konacni.stanje !== "nije-provjeren"
       ? await traziPoZnacenju(pool, model, p.ustanova_id, oznake, c.rad, [...konacni.podudaranja.map((n) => [n.pocetak, n.kraj] as const), ...predlozak], (id) => van.has(oznaka(id)))
         .catch((g) => { javi(g as Error); return null; })
@@ -106,14 +109,14 @@ async function izradi(
     const { izvori: _, ...izvjestaj } = konacni;
     return {
       otisakTeksta: otisakTeksta(c.rad.tekst), razlogNecitanja: null, postotakPrijeIskljucenja: svi.postotak,
-      web: web && { odlomaka: web.odlomaka, nepretrazeno: web.nepretrazeno, cijeliWeb: web.cijeliWeb, stranica: web.izvori.length, ...(traje && { traje: true as const }) }, izvori: [...izvori.values()],
+      web: web && { odlomaka: web.odlomaka, nepretrazeno: web.nepretrazeno, cijeliWeb: web.cijeliWeb, stranica: web.izvori.length, ...(web.dohvat && { dohvat: web.dohvat }), ...(traje && { traje: true as const }) }, izvori: [...izvori.values()],
       znacenje: z && { izvora: z.izvora, nalazi: z.nalazi.map((n) => ({ ...n, izvorId: oznaka(n.izvorId) })) },
       izvjestaj: { ...izvjestaj, podudaranja: izvjestaj.podudaranja.map((n) => ({ ...n, izvorId: oznaka(n.izvorId) })) },
     };
   };
   const odlomaka = podijeli(tijelo).length;
   const prvi = async (izvori: WebIshod["izvori"]) => spremiPrvi(await izracunaj({ izvori, odlomaka, nepretrazeno: odlomaka, cijeliWeb: false }, true));
-  const web = await stranice(domacin, p, tijelo, otisakTeksta(c.rad.tekst), pretraga, prvi, javi), r = await izracunaj(web, false);
+  const web = await stranice(domacin, p, tijelo, c.rad.tekst, otisakTeksta(c.rad.tekst), pretraga, prvi, javi), r = await izracunaj(web, false);
   if (!p.prije_predaje && rad.predano) {
     // Bez modela rad ipak ulazi u zbirku, za podudaranje rijeci.
     await uZbirku(pool, kljucevi, p, { ...rad, predano: rad.predano }, tijelo, async () => model
@@ -126,7 +129,7 @@ const webId = (url: string) => `web:${url}`;
 
 /** Stranice s interneta za ovaj rad. Prvi rezultat ide odmah iz zbirke, pa sa stranicama iz pamcenja. Kvar pretrage ne obara provjeru ni ono sto je vec nadjeno; izvjestaj tada kaze da internet nije pretrazen. */
 async function stranice(
-  domacin: Domacin, p: { ustanova_id: string; rad_id: string; prije_predaje: boolean }, tekst: string, otisak: string, pretraga: WebPretraga | null, prvi: (izvori: WebIshod["izvori"]) => Promise<void>, javi: (g: Error) => void,
+  domacin: Domacin, p: { ustanova_id: string; rad_id: string; prije_predaje: boolean }, tekst: string, cijeli: string, otisak: string, pretraga: WebPretraga | null, prvi: (izvori: WebIshod["izvori"]) => Promise<void>, javi: (g: Error) => void,
 ): Promise<WebIshod | null> {
   const k = domacin.webKopije, kljuc = { ustanovaId: p.ustanova_id, radId: p.rad_id, prijePredaje: p.prije_predaje };
   if (!pretraga || !k) return null;
@@ -136,7 +139,7 @@ async function stranice(
     const ranije = p.prije_predaje ? null : await k.citaj(kljuc);
     if (ranije?.otisakTeksta === otisak && !ranije.traje) return ranije;
     await prvi([]);
-    const w = await pretraga(tekst, async (x) => { await k.spremi(kljuc, { ...x, otisakTeksta: otisak, traje: true }); nadjeno = { ...x, nepretrazeno: x.odlomaka, cijeliWeb: false }; await prvi(x.izvori); });
+    const w = await pretraga(tekst, async (x) => { await k.spremi(kljuc, { ...x, otisakTeksta: otisak, traje: true }); nadjeno = { ...x, nepretrazeno: x.odlomaka, cijeliWeb: false }; await prvi(x.izvori); }, cijeli);
     await k.spremi(kljuc, { ...w, otisakTeksta: otisak });
     return w;
   } catch (g) { javi(g as Error); return nadjeno; }
