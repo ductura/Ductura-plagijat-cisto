@@ -228,3 +228,16 @@ test("skupni upit: prvo svi odlomci, zadnji dio rada nije zanemaren, a ponovljen
   await istrazi(rad, { ...o, najviseUpita: 1000 });
   assert.equal(pitano.length, poslije);
 });
+
+test("s istog posluzitelja prvo se cita stranica koju je vratilo vise upita, a neotvorena se broji", async () => {
+  const oznaka = (i: number) => `${"abcdefghij"[i % 10]}${"klmnoprstu"[i / 10 | 0]}`, rad = Array.from({ length: 24 }, (_, i) => `Zapis ${Array.from({ length: 34 }, (_, j) => `riječ${oznaka(i)}${oznaka(j)}`).join(" ")}.`).join("\n\n");
+  const cesta = "https://a.example/cesta", otvoreno: string[] = []; let n = 0;
+  const trazilica = { naziv: "skup", trazi: async () => [], upiti: (t: string) => [t.slice(0, 20)], skupno: { najvise: 8, trazi: async () => [{ url: `https://a.example/${n++}` }, { url: cesta }] } };
+  const o = () => ({ pamcenje: new Pamcenje(), trazilice: [trazilica], agenata: 1, otvori: async (u: string) => { otvoreno.push(u); await new Promise((r) => setTimeout(r, 5)); return "Tekst bez ikakve veze s radom."; } });
+  const r = await istrazi(rad, o());
+  assert.equal(otvoreno[1], cesta);
+  assert.equal(new Set(otvoreno).size, otvoreno.length);
+  assert.deepEqual([otvoreno.length, r.neprocitano], [n + 1, 0]);
+  n = 0; otvoreno.length = 0;
+  assert.equal((await istrazi(rad, { ...o(), najviseStranica: 1 })).neprocitano, n);
+});

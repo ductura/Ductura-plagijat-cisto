@@ -106,4 +106,6 @@ test("dok pretraga interneta traje ili nije uspjela, to pise uz izvore", () => {
   assert.match(webOpis(w), /^Internet nije pretražen\./);
   assert.match(webOpis(null), /^Internet nije pretražen\./);
   assert.doesNotMatch(webOpis({ ...w, nepretrazeno: 0 }), /nije pretražen|traje/);
+  assert.match(webOpis({ ...w, nepretrazeno: 0, neprocitano: 24 }), /nisu otvoreni: 24\.$/);
+  assert.doesNotMatch(webOpis({ ...w, nepretrazeno: 0 }), /nisu otvoreni/);
 });

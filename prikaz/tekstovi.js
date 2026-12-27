@@ -135,8 +135,10 @@ export const dan = (x) => new Intl.DateTimeFormat("hr-HR", { dateStyle: "short" 
 export const webOpis = (w) => !w ? "Internet nije pretražen."
   : w.traje ? "Pretraga interneta još traje."
   : w.nepretrazeno === w.odlomaka && !w.cijeliWeb ? "Internet nije pretražen. Uspoređene su samo stranice koje je sustav već čitao."
-  : w.cijeliWeb ? `Na internetu je pretraženo ${w.odlomaka - w.nepretrazeno} od ${w.odlomaka} odlomaka rada.`
-  : "Od interneta su pretražene samo znanstveni radovi, Narodne novine i stranice koje je sustav već čitao.";
+  : w.cijeliWeb ? `Na internetu je pretraženo ${w.odlomaka - w.nepretrazeno} od ${w.odlomaka} odlomaka rada.${neotvoreni(w)}`
+  : `Od interneta su pretražene samo znanstveni radovi, Narodne novine i stranice koje je sustav već čitao.${neotvoreni(w)}`;
+/** Vrijeme je isteklo prije nego sto su procitani svi rezultati pretrage; to se ne precuti. */
+const neotvoreni = (w) => (w.neprocitano ? ` Mogući izvori koji zbog isteka vremena nisu otvoreni: ${broj.format(w.neprocitano)}.` : "");
 export const postotak = (x) => `${broj.format(x)} %`;
 /** 1 riječ, 2 riječi, 21 riječ. */
 export const rijeci = (n) => `${broj.format(n)} ${n % 10 === 1 && n % 100 !== 11 ? "riječ" : "riječi"}`;

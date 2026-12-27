@@ -17,7 +17,7 @@ export interface WebIzvor {
   pdf?: { adresa: string; datoteka: Uint8Array; pomak: number; stranice: number[] };
 }
 /** `cijeliWeb`: false kad su pretrazene samo izravne trazilice i pamcenje. `dohvat`: stanje svake stavke literature, s polozajima u cijelom tekstu rada. */
-export interface WebIshod { izvori: WebIzvor[]; odlomaka: number; nepretrazeno: number; cijeliWeb: boolean; dohvat?: StavkaLiterature[] }
+export interface WebIshod { izvori: WebIzvor[]; odlomaka: number; nepretrazeno: number; neprocitano?: number; cijeliWeb: boolean; dohvat?: StavkaLiterature[] }
 /** Dijelovi teksta idu vanjskim trazilicama, pa o ukljucivanju odlucuje onaj tko ugradjuje servis. `prvi` dobiva stranice iz pamcenja cim su procitane, prije pretrage. */
 export type WebPretraga = (tekst: string, prvi?: (w: WebIshod) => Promise<void>, /** Cijeli rad s popisom literature; bez njega se navedeni radovi ne traze. */ cijeli?: string) => Promise<WebIshod>;
 
@@ -52,7 +52,7 @@ export function napraviPretragu({ citac, ...o }: PostavkePretrage): (tekst: stri
   return (tekst, prvi, cijeli) => {
     let dohvat: StavkaLiterature[] | undefined;
     const citac = novi(), procitano = new Date().toISOString(), otvori = jednom(citac.tekst), naslov = (url: string) => citac.naslovi.get(url);
-    const ishod = (i: Istraga): WebIshod => ({ odlomaka: i.odlomaka, nepretrazeno: i.nepretrazeno, cijeliWeb: Boolean(o.opca), izvori: i.izvori.map((x): WebIzvor => {
+    const ishod = (i: Istraga): WebIshod => ({ odlomaka: i.odlomaka, nepretrazeno: i.nepretrazeno, ...(i.neprocitano && { neprocitano: i.neprocitano }), cijeliWeb: Boolean(o.opca), izvori: i.izvori.map((x): WebIzvor => {
       // Uz spremljeni tekst ne ide danasnji izgled stranice: mogao se u medjuvremenu promijeniti.
       if (x.spremljeno) return { url: x.url, tekst: x.tekst, procitano: new Date(x.spremljeno.procitano).toISOString(), naslov: x.spremljeno.naslov };
       const p = citac.pdf.get(x.url), izvornik = p && izvornikPdf(p.rad, p.datoteka);

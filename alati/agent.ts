@@ -1,5 +1,6 @@
 // Istraga jednog rada na internetu.
-//   npm run agent -- rad.docx [--agenata 8] [--pamcenje podaci/pamcenje.sqlite] [--opcih 30] [--zbirke podaci/zbirke] [--izvjestaj podaci/izvjestaj.html] [--popis podaci/popis-radova.sqlite] [--prilozi mapa] [--bez-dohvata]
+//   npm run agent -- rad.docx [--agenata 8] [--pamcenje podaci/pamcenje.sqlite] [--opcih 30] [--zbirke podaci/zbirke] [--izvjestaj podaci/izvjestaj.html] [--popis podaci/popis-radova.sqlite] [--prilozi mapa] [--bez-dohvata] [--najdulje 5]
+// Pretraga interneta staje nakon --najdulje minuta, a izvjestaj kaze koliko mogucih izvora nije otvoreno.
 // Navedenu literaturu agent trazi na internetu, preuzima otvorene tekstove i pamti ih za kasnije radove. U mapu --prilozi idu
 // vlastiti PDF, DOCX ili TXT izvora kojih na internetu nema.
 // Literatura se usporedjuje s popisom Hrcka i Dabra: s LEKTA_URL i LEKTA_KLJUC iz Lektine baze, inace iz datoteke --popis.
@@ -25,10 +26,11 @@ import { Crossref, dopuniCrossrefom } from "../src/crossref.ts";
 import { LektinPopis, LokalniPopis, provjeriLiteraturu, type ProvjeraLiterature } from "../src/popis-radova.ts";
 import { izravne, jednom, osvjezi, PRVI_KORAK } from "../src/agent/pretraga-rada.ts";
 
-const { values: v, positionals: [put] } = parseArgs({ allowPositionals: true, options: { zbirke: { type: "string" }, agenata: { type: "string", default: "8" }, pamcenje: { type: "string", default: "podaci/pamcenje.sqlite" }, opcih: { type: "string", default: "30" }, izvjestaj: { type: "string", default: "podaci/izvjestaj.html" }, popis: { type: "string", default: "podaci/popis-radova.sqlite" }, prilozi: { type: "string" }, "bez-dohvata": { type: "boolean", default: false } } });
+const { values: v, positionals: [put] } = parseArgs({ allowPositionals: true, options: { zbirke: { type: "string" }, agenata: { type: "string", default: "8" }, pamcenje: { type: "string", default: "podaci/pamcenje.sqlite" }, opcih: { type: "string", default: "30" }, izvjestaj: { type: "string", default: "podaci/izvjestaj.html" }, popis: { type: "string", default: "podaci/popis-radova.sqlite" }, prilozi: { type: "string" }, "bez-dohvata": { type: "boolean", default: false }, najdulje: { type: "string", default: "5" } } });
 if (!put) throw new Error("navedi datoteku rada (PDF, DOCX ili TXT)");
-const agenata = Number(v.agenata), najviseOpcih = Number(v.opcih);
+const agenata = Number(v.agenata), najviseOpcih = Number(v.opcih), najdulje = Number(v.najdulje);
 if (!(agenata >= 1) || !(najviseOpcih >= 0)) throw new Error("--agenata i --opcih su brojevi");
+if (!(najdulje > 0)) throw new Error("--najdulje je broj minuta");
 const bajtovi = await readFile(put), procitan = put.endsWith(".txt") ? { ok: true as const, rad: { tekst: bajtovi.toString("utf8") } } : await procitajRad(bajtovi);
 if (!procitan.ok) throw new Error(procitan.razlog);
 const rad = procitan;
@@ -64,10 +66,10 @@ const osnovno = { pamcenje, zbirke, otvori, naslov: (url: string) => citac.naslo
 const brzo = await istrazi(rad.rad.tekst, { ...osnovno, ...PRVI_KORAK });
 await zapisi(brzo, { odlomaka: brzo.odlomaka, nepretrazeno: brzo.odlomaka, cijeliWeb: false, traje: true });
 console.log(`Prvi rezultat nakon ${((Date.now() - pocetak) / 1000).toFixed(1)} s, izvora: ${brzo.izvori.length}. Pretraga interneta još traje: ${v.izvjestaj}`);
-const r = await istrazi(rad.rad.tekst, { ...osnovno, osvjezi, najviseOpcih, opca: haiku, trazilice: izravne(citac.bajtovi),
+const r = await istrazi(rad.rad.tekst, { ...osnovno, rokMs: najdulje * 60_000, osvjezi, najviseOpcih, opca: haiku, trazilice: izravne(citac.bajtovi),
   literatura: v["bez-dohvata"] ? undefined : async (pogledaj) => { dohvat = await dohvatiLiteraturu(rad.rad.tekst, { pamcenje, dohvati: citac.bajtovi, otvori, pogledaj, prije: literatura, prilozeno }); } });
 for (const n of r.nalazi) console.log(`${n.rijeci} riječi (${n.kategorija})${n.izPamcenja ? ", iz pamćenja" : ""}: ${n.url}\n   ${rad.rad.tekst.slice(n.pocetak, n.kraj).replace(/\s+/g, " ").slice(0, 160)}`);
-console.log({ odlomaka: r.odlomaka, sIzvorom: r.rijeseno, nepretrazeno: r.nepretrazeno, ...r.trosak, usd: haiku?.usd ?? 0, greske: r.greske, pamcenje: pamcenje.stanje() });
+console.log({ odlomaka: r.odlomaka, sIzvorom: r.rijeseno, nepretrazeno: r.nepretrazeno, neprocitano: r.neprocitano, ...r.trosak, usd: haiku?.usd ?? 0, greske: r.greske, pamcenje: pamcenje.stanje() });
 /** Prevedeni odlomci traze lokalni model (npm run model); bez njega izvjestaj kaze da ta usporedba nije provedena. */
 async function prevedeno(): Promise<ZnacenjeRada | undefined> {
   if (!imaModel()) return undefined;
@@ -76,7 +78,7 @@ async function prevedeno(): Promise<ZnacenjeRada | undefined> {
   const z = izvori.length ? await poZnacenju(rad.rad.tekst, izvori, await ucitajLabse(), r.nalazi.map((n) => [n.pocetak, n.kraj])) : undefined;
   return z && { ...z, izvori };
 }
-const podaci = await zapisi(r, { odlomaka: r.odlomaka, nepretrazeno: r.nepretrazeno, cijeliWeb: Boolean(haiku) }, await prevedeno().catch((g: Error) => { console.error(`Usporedba po značenju nije provedena: ${g.message}`); return undefined; }));
+const podaci = await zapisi(r, { odlomaka: r.odlomaka, nepretrazeno: r.nepretrazeno, ...(r.neprocitano && { neprocitano: r.neprocitano }), cijeliWeb: Boolean(haiku) }, await prevedeno().catch((g: Error) => { console.error(`Usporedba po značenju nije provedena: ${g.message}`); return undefined; }));
 if (podaci.izvjestaj.pokrivenih) console.log(`Izostavljeno kratkih podudaranja koja pokriva dulji nalaz: ${podaci.izvjestaj.pokrivenih}.`);
 console.log(`Izvještaj: ${v.izvjestaj}`);
 const l = await saStranima;

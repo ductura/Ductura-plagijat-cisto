@@ -65,7 +65,7 @@ Skenirane stranice rada i izvora čitaju se prepoznavanjem teksta na istom raču
 
 ## Skupni upiti
 
-Tražilice dobivaju više odlomaka u jednom upitu: OpenAlex 16, OpenAIRE 5. Rezultat je isti kao za zasebne upite. Prvo ide po jedan upit za svaki odlomak rada, pa tek onda drugi, da kraj rada ne ostane nepretražen kad ponestane vremena. OpenAlex veće skupne upite prima jednom u sekundi, i toga se agent drži. Sažetak iz odgovora uspoređuje se prije otvaranja stranice zapisa.
+Tražilice dobivaju više odlomaka u jednom upitu: OpenAlex 16, OpenAIRE 5. Rezultat je isti kao za zasebne upite. Prvo ide po jedan upit za svaki odlomak rada, pa tek onda drugi, da kraj rada ne ostane nepretražen kad ponestane vremena. OpenAlex veće skupne upite prima jednom u sekundi, i toga se agent drži. S istog poslužitelja čita se jedna stranica svakih nekoliko sekundi, pa prvo ide ona koju je vratilo najviše upita. Pretraga interneta staje nakon pet minuta (`--najdulje`), a izvještaj kaže koliko mogućih izvora nije otvoreno. Sažetak iz odgovora uspoređuje se prije otvaranja stranice zapisa.
 
 ## Provjera literature
 

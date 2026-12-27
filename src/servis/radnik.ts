@@ -109,7 +109,7 @@ async function izradi(
     const { izvori: _, ...izvjestaj } = konacni;
     return {
       otisakTeksta: otisakTeksta(c.rad.tekst), razlogNecitanja: null, postotakPrijeIskljucenja: svi.postotak,
-      web: web && { odlomaka: web.odlomaka, nepretrazeno: web.nepretrazeno, cijeliWeb: web.cijeliWeb, stranica: web.izvori.length, ...(web.dohvat && { dohvat: web.dohvat }), ...(traje && { traje: true as const }) }, izvori: [...izvori.values()],
+      web: web && { odlomaka: web.odlomaka, nepretrazeno: web.nepretrazeno, ...(web.neprocitano && { neprocitano: web.neprocitano }), cijeliWeb: web.cijeliWeb, stranica: web.izvori.length, ...(web.dohvat && { dohvat: web.dohvat }), ...(traje && { traje: true as const }) }, izvori: [...izvori.values()],
       znacenje: z && { izvora: z.izvora, nalazi: z.nalazi.map((n) => ({ ...n, izvorId: oznaka(n.izvorId) })) },
       izvjestaj: { ...izvjestaj, podudaranja: izvjestaj.podudaranja.map((n) => ({ ...n, izvorId: oznaka(n.izvorId) })) },
     };

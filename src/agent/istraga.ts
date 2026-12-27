@@ -47,6 +47,8 @@ export interface Istraga {
   odlomaka: number; rijeseno: number;
   /** Odlomci do kojih se nije stiglo zbog granice potrosnje; nepoznato nije cisto. */
   nepretrazeno: number;
+  /** Moguci izvori iz rezultata pretrage koji zbog roka ili granice stranica nisu otvoreni. */
+  neprocitano: number;
   trosak: { upita: number; upitaIzPamcenja: number; opcih: number; opcihIzPamcenja: number; otvoreno: number; izPamcenja: number; ms: number };
   greske: Record<string, number>;
 }
@@ -172,17 +174,44 @@ export async function istrazi(rad: string, o: OpcijeIstrage): Promise<Istraga> {
     // Nalaz bez otvorene stranice ne moze se ponoviti iz adrese, pa se takav upit ne pamti.
     return { adrese, pamti: !samoTekst };
   }
+  let neprocitano = 0;
+  const cekaju = new Map<string, { odlomci: Set<Raspon>; glasova: number }>(), zauzeti = new Map<string, Promise<void>>();
+  /**
+   * Isti posluzitelj daje jednu stranicu svakih nekoliko sekundi. Zato se s njega prvo cita stranica koju je vratilo najvise
+   * upita, i to do kraja s PDF-om, a stranica ciji su odlomci u medjuvremenu rijeseni preskace se.
+   */
+  function citaj(adrese: readonly string[], zaOdlomke: readonly Raspon[]): void {
+    for (const u of new Set(adrese)) {
+      if (videno.has(u) || !URL.canParse(u)) continue;
+      const c = cekaju.get(u) ?? { odlomci: new Set<Raspon>(), glasova: 0 };
+      cekaju.set(u, c); c.glasova++;
+      for (const r of zaOdlomke) c.odlomci.add(r);
+      const h = new URL(u).host;
+      if (!zauzeti.has(h)) zauzeti.set(h, citajRedom(h).finally(() => zauzeti.delete(h)));
+    }
+  }
+  async function citajRedom(host: string): Promise<void> {
+    await Promise.resolve();
+    for (;;) {
+      let naj: string | undefined;
+      for (const [u, c] of cekaju) if (new URL(u).host === host && (naj === undefined || c.glasova > cekaju.get(naj)!.glasova)) naj = u;
+      if (naj === undefined) return;
+      const { odlomci: za } = cekaju.get(naj)!;
+      cekaju.delete(naj);
+      if ([...za].every(rijesen)) continue;
+      if (isteklo() || trosak.otvoreno >= najviseStranica) neprocitano++; else await pogledaj(naj);
+    }
+  }
+  const procitane = async () => { while (zauzeti.size) await Promise.all(zauzeti.values()); };
   /** Prvi upit svih odlomaka, pa drugi upit svih, i tako redom: kad vrijeme istekne, nijedan dio rada nije ostao bez pretrage. */
   async function skupno(s: IzvorPretrage & { skupno: NonNullable<IzvorPretrage["skupno"]> }): Promise<void> {
     const moji = odlomci.map((r) => ({ r, t: rad.slice(...r) })).filter((x) => s.prikladna?.(x.t) ?? true).map(({ r, t }) => ({ r, upiti: s.upiti?.(t) ?? nizovi(t, 2) }));
-    // Stranice istog posluzitelja citaju se jedna po jedna, s pauzom; upiti ih zato ne cekaju.
-    const stranice = new Set<Promise<void>>(), citaj = (a: readonly string[]) => { for (const u of a) stranice.add(pogledaj(u)); };
     for (let k = 0; moji.some((m) => m.upiti.length > k); k++) {
       const novi = new Map<string, Raspon[]>();
       for (const { r, upiti } of moji) {
         if (upiti[k] === undefined || rijesen(r)) continue;
         const adrese = pamcenje.upit(s.naziv, upiti[k]);
-        if (adrese) { trosak.upitaIzPamcenja++; citaj(adrese); } else novi.set(upiti[k], [...novi.get(upiti[k]) ?? [], r]);
+        if (adrese) { trosak.upitaIzPamcenja++; citaj(adrese, [r]); } else novi.set(upiti[k], [...novi.get(upiti[k]) ?? [], r]);
       }
       const redom = [...novi], skupine = Array.from({ length: Math.ceil(redom.length / s.skupno.najvise) }, (_, i) => redom.slice(i * s.skupno.najvise, (i + 1) * s.skupno.najvise));
       await uRedu(skupine, async (sk) => {
@@ -194,11 +223,11 @@ export async function istrazi(rad: string, o: OpcijeIstrage): Promise<Istraga> {
         try {
           const { adrese, pamti } = await izOdgovora(await uRoku(s.skupno.trazi(sk.map(([n]) => n))));
           for (const [n] of pamti ? sk : []) pamcenje.zapamtiUpit(s.naziv, n, adrese);
-          citaj(adrese);
+          citaj(adrese, sk.flatMap(([, rr]) => rr));
         } catch (g) { greska(g); ostalo(); }
       });
     }
-    await Promise.all(stranice);
+    await procitane();
   }
   const zajedno = trazilice.filter((s): s is IzvorPretrage & { skupno: NonNullable<IzvorPretrage["skupno"]> } => s.skupno !== undefined).map(skupno);
   await uRedu(odlomci, async (r) => {
@@ -243,7 +272,7 @@ export async function istrazi(rad: string, o: OpcijeIstrage): Promise<Istraga> {
   const izdvojeno = [...adreseIStavke(rad), ...propisi(rad, nalazi), ...ustaljeno(nalazi), ...izLiterature(rad, nalazi), ...nazivi(rad, nalazi)];
   const ostaju = odaberiIzvore(nalazi, rad.length);
   for (const i of izvori) if (!ostaju.has(i.url)) o.pusti?.(i.url);
-  return { nalazi: nalazi.filter((n) => ostaju.has(n.url)), izvori: izvori.filter((i) => ostaju.has(i.url)), ponovljenih: izvori.length - ostaju.size, izdvojeno, odlomaka: odlomci.length, rijeseno: odlomci.filter(rijesen).length, nepretrazeno: [...nestiglo].filter((r) => !rijesen(r)).length, trosak, greske };
+  return { nalazi: nalazi.filter((n) => ostaju.has(n.url)), izvori: izvori.filter((i) => ostaju.has(i.url)), ponovljenih: izvori.length - ostaju.size, izdvojeno, odlomaka: odlomci.length, rijeseno: odlomci.filter(rijesen).length, nepretrazeno: [...nestiglo].filter((r) => !rijesen(r)).length, neprocitano, trosak, greske };
 }
 
 /** Propisi: jedina trazilica s ogranicenim podrucjem, pa joj idu samo odlomci pravnog jezika. */

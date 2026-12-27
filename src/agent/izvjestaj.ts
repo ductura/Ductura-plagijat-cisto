@@ -34,7 +34,7 @@ export const oko = (t: string, [a, b]: Raspon) => ({
 
 /** Odgovor istog oblika kakav prikazu daje API. */
 /** `traje` je prvi rezultat: pretraga interneta jos nije gotova. */
-export interface StanjePretrage { odlomaka: number; nepretrazeno: number; cijeliWeb: boolean; traje?: true }
+export interface StanjePretrage { odlomaka: number; nepretrazeno: number; neprocitano?: number; cijeliWeb: boolean; traje?: true }
 
 const ZNAK: Record<Kategorija, string> = { "uncited": "u", "cited-without-quotes": "b", "own-earlier": "r", "correctly-cited": "c" };
 const RADOVI = /(?:^|\.)(?:doi\.org|hrcak\.srce\.hr|dabar\.srce\.hr|openalex\.org|arxiv\.org|europepmc\.org|ncbi\.nlm\.nih\.gov|core\.ac\.uk|hal\.science|zenodo\.org)$|^(?:repozitorij|repository|zir|eprints|bib)\./;
