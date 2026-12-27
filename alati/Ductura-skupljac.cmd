@@ -16,7 +16,7 @@ $Mapa = Join-Path $env:LOCALAPPDATA 'Ductura'
 $Node = Join-Path $Mapa 'node'
 $Kod = Join-Path $Mapa 'kod'
 $Podaci = Join-Path $Mapa 'podaci'
-$Inacica = '5'
+$Inacica = '6'
 
 function Preuzmi($adresa, $datoteka) { Invoke-WebRequest -Uri $adresa -OutFile $datoteka -UseBasicParsing }
 function Raspakiraj($zip, $cilj) {
@@ -52,9 +52,9 @@ function Pripremi-Kod {
       $zip = Join-Path $Mapa 'kod.zip'
       try { Preuzmi "https://codeload.github.com/ductura/Ductura-plagijat-cisto/zip/refs/heads/$grana" $zip } catch { continue }
       Raspakiraj $zip $novi
-      if (Test-Path (Join-Path $novi 'src/popis-radova.ts')) { break }
+      if (Test-Path (Join-Path $novi 'src/agent/otvoreni.ts')) { break }
     }
-    if (-not (Test-Path (Join-Path $novi 'src/popis-radova.ts'))) { throw 'Skupljač nije dostupan na GitHubu.' }
+    if (-not (Test-Path (Join-Path $novi 'src/agent/otvoreni.ts'))) { throw 'Skupljač nije dostupan na GitHubu.' }
     Push-Location $novi
     try { & (Join-Path $Node 'node.exe') (Join-Path $Node 'node_modules/npm/bin/npm-cli.js') ci --omit=dev --omit=optional --ignore-scripts --no-audit --no-fund --silent } finally { Pop-Location }
     if ($LASTEXITCODE -ne 0) { throw 'Instalacija paketa nije uspjela.' }

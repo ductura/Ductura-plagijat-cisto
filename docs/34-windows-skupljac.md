@@ -44,6 +44,23 @@ Odluka vlasnika 27. 12. 2026.: i oni idu na Drive. Rade usporedno s web-stranica
 - Uz zapis stoji licenca kad je izričita. U zbirku servisa i dalje smiju samo slobodne licence (docs/27). Baza agenta prima i ostale, po odluci o čuvanju tekstova od 27. 12. 2026.
 - Kad se katalog jednom pročita, idući put se traže samo promjene.
 
+## Ostali otvoreni hrvatski radovi
+
+Odluka vlasnika 27. 12. 2026. Rade usporedno s Hrčkom i Dabrom (`src/agent/otvoreni.ts`), za radove kojih ondje nema ili za koje Dabar ne daje cijeli tekst.
+
+| Izvor | Što se uzima | Koliko |
+| --- | --- | --- |
+| Europe PMC | sažeci radova s hrvatskih ustanova | 50.933 |
+| Europe PMC | cijeli tekst otvorenih radova među njima | 19.340 |
+| OpenAlex, bez ključa | najnoviji radovi na hrvatskom i s hrvatskih ustanova | do 10.000 po upitu |
+
+- Europe PMC je sučelje za programe i traži 10 sekundi pauze, dakle oko 2.900 zahtjeva na noć. Cijeli tekst zato traje oko 7 noći.
+- PDF kod izdavača i u stranim arhivima uzima se samo ako ga poslužitelj daje programu. Kad izdavač odbije, pamti se i više se ne pita. Tako odbijaju MDPI, ScienceDirect i Wiley.
+- Datoteke iz repozitorija Dabra ne preuzimaju se ni ovim putem. Rad iz Dabra dobiva cijeli tekst samo ako je otvoren i drugdje.
+- Članci s Hrčka ovdje se preskaču jer ih uzima dio za Hrčak.
+- **Cijeli popis OpenAlexa** (oko 390.000 zapisa s preklapanjem) traži besplatan ključ. Osoba ga sama otvori na openalex.org i spremi u `%LOCALAPPDATA%\Ductura\podaci\openalex-kljuc.txt`. Ključ ostaje na računalu i šalje se samo OpenAlexu. Bez njega sve ostalo radi.
+- Popisi se ponovno čitaju nakon 30 dana.
+
 ## Korištenje za provjeru
 
 Paketi na Driveu su spremište. Za brzu provjeru spoje se u bazu na računalu koje provjerava:
