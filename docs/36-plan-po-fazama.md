@@ -65,11 +65,16 @@ Tko radi: **Claude** motor, agenta, izvještaj i velike zbirke; **ChatGPT** zaje
 |---|---|---|
 | 2.1 | Izmijenjen tekst: svaka 5. promijenjena riječ, 60 od 60 odlomaka (prije 40) | gotovo |
 | 2.2 | Usporedba na više jezgri: s oko 20 na oko 7 sekundi za rad od 5.000 riječi | gotovo, bez interneta |
-| 2.3 | Ponovljene stranice među zbirkama prikazati kao jedan izvor (MinHash ili SimHash) | sljedeće |
-| 2.4 | Šablonski tekst (zakoni, natječaji, obrasci) odvojiti, da ne zauzme mjesta pravim izvorima | |
+| 2.3 | Ponovljene stranice među zbirkama prikazati kao jedan izvor | gotovo |
+| 2.4 | Šablonski tekst (zakoni, natječaji, obrasci) odvojiti od postotka; mjesta se u izvještaju i dalje vide | gotovo u agentu |
 | 2.5 | Izvještaj: najviše tri najbolja izvora po mjestu (sa 109 na 30 izvora u probi) | gotovo; popis ostalih u izvještaju još ne |
 | 2.6 | Mjerenje na cijeloj zbirci: nađeni izvori, lažni nalazi, vrijeme | nakon faze 1 |
 | 2.7 | Parovi korijena i u bazi poslužitelja, ako prostor dopusti | |
+| 2.8 | Proba na 20 objavljenih studentskih radova s po šest ubačenih odlomaka iz zbirke: doslovno 60 od 60, svaka 5. riječ promijenjena 59 od 60, 24 do 84 s po radu. Ne mjeri izvore kojih u zbirci nema | gotovo |
+| 2.9 | Srpski i bosanski izvor prilagođen hrvatskom | gotovo, mali uzorak |
+| 2.10 | Prijevod s engleskog: usporedba po značenju s navedenim stranim radovima. Proba: 2 od 4 odlomka, bez lažnih | radi, treba bolje |
+| 2.11 | Postavke izvještaja: što ulazi u postotak, najkraće podudaranje, mali izvori, vrsta izvora, tri gotove postavke | gotovo u agentu; u Ducturi u izradi |
+| 2.12 | Postavke uz zadatak i ustanovu, zaključavanje, isključivanje jednog odlomka s razlogom | prijedlog, čeka Daniela |
 
 **Gotovo kad**, na najmanje 100 umetnutih odlomaka: doslovno 98 %, svaka 5. riječ promijenjena 85 %, lažni nalazi na čistim radovima ispod 5 %, a brzi dio provjere ispod 15 sekundi za 10.000 riječi. Sada je na malom uzorku doslovno 10 od 10, a izmijenjeno 7 od 10.
 
@@ -82,8 +87,8 @@ Tko radi: **Claude** motor, agenta, izvještaj i velike zbirke; **ChatGPT** zaje
 | 3.3 | Izmjeriti isto s laptopa. Ako je sporo, indeks (oko 25 GB, procjena) ide na vanjski disk | Claude i Daniel |
 | 3.4 | Mjesto: arhiva prima 100 GB, a dijelovi (oko 85 GB) i spojeni indeks zajedno prelaze to. Nakon spajanja i provjere indeksi pojedinih dijelova više ne trebaju u arhivi | Claude, prije brisanja pita Daniela |
 | 3.5 | Druga kopija tekstova na Danielovu Google Driveu (400 GB slobodno) | Claude i Daniel |
-| 3.4 | Pokretanje provjere na dvoklik: ubaci `.docx` ili PDF, otvori izvještaj | Claude |
-| 3.5 | Probni prolaz s vlastitim Danielovim radom | Daniel |
+| 3.6 | Pokretanje provjere na dvoklik: ubaci `.docx` ili PDF, otvori izvještaj | Claude |
+| 3.7 | Probni prolaz s vlastitim Danielovim radom | Daniel |
 
 Indeks se ne smanjuje dalje. Mjereno na 60 odlomaka, sa svakim trećim nizom u indeksu predložen je pravi izvor za 17 od 20 odlomaka s promijenjenom svakom šestom riječi, sa svakim šestim 12, a sa svakim dvanaestim samo 7. Tekst se ne izbacuje: iz njega se pokazuje cijeli izvor s označenim odlomkom i kad stranica više ne postoji.
 
