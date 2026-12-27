@@ -4,7 +4,7 @@ import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, 
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { constants, zstdCompressSync, zstdDecompressSync } from "node:zlib";
-import { Graditelj, VelikiIndeks, type Kandidat } from "./indeks.ts";
+import { Graditelj, poDijelovima, VelikiIndeks, type Kandidat } from "./indeks.ts";
 
 export interface Dokument { url: string; naslov?: string; autor?: string; izvor?: string; prava?: string; tekst: string }
 
@@ -60,10 +60,10 @@ export class Ormar {
   }
   get dokumenata(): number { return [...this.#dijelovi.values()].reduce((a, d) => a + d.indeks.opis.dokumenata, 0); }
   get dijelova(): number { return this.#dijelovi.size; }
-  kandidati(rad: string, najvise = 60, poDijelu = 3): Nalaz[] {
-    const sve: Nalaz[] = [], broj = new Map<number, number>();
+  kandidati(rad: string, najvise = Math.min(300, Math.max(40, Math.round(rad.length / 500))), poDijelu = 3): Nalaz[] {
+    const sve: Nalaz[] = [];
     for (const [dio, d] of this.#dijelovi) for (const k of d.indeks.kandidati(rad, najvise, poDijelu)) sve.push({ ...k, dio });
-    return sve.sort((a, b) => b.tezina - a.tezina).filter((k) => { const m = Math.floor(k.mjesto / 100), n = broj.get(m) ?? 0; broj.set(m, n + 1); return n < poDijelu; }).slice(0, najvise);
+    return poDijelovima(sve, najvise, poDijelu);
   }
   async dokument(dio: string, i: number): Promise<Dokument & { uvezeno: number }> {
     const { mapa, uvezeno } = this.#dijelovi.get(dio)!, m = Buffer.alloc(MJESTO), fm = openSync(join(mapa, "mjesta.bin"), "r");

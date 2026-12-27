@@ -92,6 +92,17 @@ export class Graditelj {
 
 export interface Kandidat { dokument: number; pogodaka: number; tezina: number; mjesto: number }
 
+/**
+ * Svaki dio rada prvo dobiva svoj najbolji dokument, zatim svaki svoj drugi. Bez toga odlomak iz zakona ili natjecaja,
+ * koji stoji u stotinama dokumenata, zauzme sva mjesta i istisne izvor slabije podudarnog odlomka.
+ */
+export function poDijelovima<T extends Kandidat>(k: T[], najvise: number, poDijelu: number): T[] {
+  const broj = new Map<number, number>();
+  return k.sort((a, b) => b.tezina - a.tezina || a.dokument - b.dokument)
+    .map((x) => { const d = Math.floor(x.mjesto / PROZOR), red = broj.get(d) ?? 0; broj.set(d, red + 1); return { x, red }; })
+    .filter((y) => y.red < poDijelu).sort((a, b) => a.red - b.red).slice(0, najvise).map((y) => y.x);
+}
+
 export class VelikiIndeks {
   readonly opis: Opis;
   #mapa: string; #f = new Map<number, number>();
@@ -139,9 +150,7 @@ export class VelikiIndeks {
       }
       if (g.pogodaka) izlaz.push(g);
     }
-    izlaz.sort((a, b) => b.tezina - a.tezina || a.dokument - b.dokument);
-    const broj = new Map<number, number>();
-    return izlaz.filter((k) => { const d = Math.floor(k.mjesto / PROZOR), n = broj.get(d) ?? 0; broj.set(d, n + 1); return n < poDijelu; }).slice(0, najvise);
+    return poDijelovima(izlaz, najvise, poDijelu);
   }
   zatvori(): void { for (const f of this.#f.values()) closeSync(f); this.#f.clear(); }
 }

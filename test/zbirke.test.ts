@@ -154,3 +154,14 @@ test("datoteka iz Dabra ne otvara se ponovno", () => {
   assert.equal(osvjezi("https://repository.primjer.hr/islandora/object/x%3A1/datastream/FILE0/view"), false);
   assert.equal(osvjezi("https://primjer.hr/clanak"), true);
 });
+
+test("sablonski odlomak iz mnogo dokumenata ne istiskuje izvor slabije podudarnog odlomka", mapa((m) => {
+  const zakon = slucajan(1, 120), izvor = slucajan(2, 300), p = new Pisac(join(m, "z"));
+  for (let i = 0; i < 80; i++) p.dodaj({ url: `https://primjer.hr/zakon-${i}`, tekst: [...slucajan(100 + i, 100), ...zakon].join(" ") });
+  p.dodaj({ url: "https://primjer.hr/izvor", tekst: izvor.join(" ") }); // redni broj 80
+  p.zavrsi();
+  const rad = [...zakon, ...slucajan(9001, 300), ...izvor.slice(100, 180).map((w, i) => (i % 5 === 4 ? "promijenjeno" : w)), ...slucajan(9002, 100)].join(" ");
+  const o = new Ormar(m);
+  assert.ok(o.kandidati(rad, 6).some((k) => k.dokument === 80));
+  o.zatvori();
+}));
