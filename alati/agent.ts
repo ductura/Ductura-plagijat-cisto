@@ -37,7 +37,7 @@ if (!procitan.ok) throw new Error(procitan.razlog);
 const rad = procitan;
 await mkdir(dirname(v.pamcenje), { recursive: true });
 const pamcenje = new Pamcenje(v.pamcenje), citac = new Citac(undefined, new Arhiva()), haiku = process.env.ANTHROPIC_API_KEY ? new HaikuPretraga() : undefined;
-const dan = (d: Date) => d.toLocaleDateString("hr-HR", { timeZone: "Europe/Zagreb" }), datum = dan(new Date()), pocetak = Date.now();
+const dan = (d: Date) => d.toLocaleDateString("hr-HR", { timeZone: "Europe/Zagreb" }), datum = dan(new Date()), pocetak = Date.now(), proslo = () => `${((Date.now() - pocetak) / 1000).toFixed(1)} s`;
 await mkdir(dirname(v.izvjestaj), { recursive: true });
 const prilozeno: { url: string; tekst: string }[] = [];
 for (const d of v.prilozi ? (await readdir(v.prilozi)).filter((x) => /\.(?:pdf|docx|txt)$/i.test(x)).sort() : []) {
@@ -67,9 +67,10 @@ const zbirke = v.zbirke ? otvoriOrmar(v.zbirke) : undefined;
 const osnovno = { pamcenje, zbirke, otvori, naslov: (url: string) => citac.naslovi.get(url), pusti: citac.pusti, agenata };
 const brzo = await istrazi(rad.rad.tekst, { ...osnovno, ...PRVI_KORAK });
 await zapisi(brzo, { odlomaka: brzo.odlomaka, nepretrazeno: brzo.odlomaka, cijeliWeb: false, traje: true });
-console.log(`Prvi rezultat nakon ${((Date.now() - pocetak) / 1000).toFixed(1)} s, izvora: ${brzo.izvori.length}. Pretraga interneta još traje: ${v.izvjestaj}`);
+console.log(`Prvi rezultat nakon ${proslo()}, izvora: ${brzo.izvori.length}. Pretraga interneta još traje: ${v.izvjestaj}`);
 const r = await istrazi(rad.rad.tekst, { ...osnovno, rokMs: najdulje * 60_000, osvjezi, najviseOpcih, opca: haiku, trazilice: izravne(citac.bajtovi),
-  literatura: v["bez-dohvata"] ? undefined : async (pogledaj) => { dohvat = await dohvatiLiteraturu(rad.rad.tekst, { pamcenje, dohvati: citac.bajtovi, otvori, pogledaj, prije: literatura, prilozeno }); unaprijed = poZnacenjuUnaprijed().catch(() => {}); } });
+  literatura: v["bez-dohvata"] ? undefined : async (pogledaj) => { dohvat = await dohvatiLiteraturu(rad.rad.tekst, { pamcenje, dohvati: citac.bajtovi, otvori, pogledaj, prije: literatura, prilozeno }); console.log(`Literatura dohvaćena nakon ${proslo()}.`); unaprijed = poZnacenjuUnaprijed().catch(() => {}); } });
+console.log(`Pretraga gotova nakon ${proslo()}.`);
 for (const n of r.nalazi) console.log(`${n.rijeci} riječi (${n.kategorija})${n.izPamcenja ? ", iz pamćenja" : ""}: ${n.url}\n   ${rad.rad.tekst.slice(n.pocetak, n.kraj).replace(/\s+/g, " ").slice(0, 160)}`);
 console.log({ odlomaka: r.odlomaka, sIzvorom: r.rijeseno, nepretrazeno: r.nepretrazeno, neprocitano: r.neprocitano, ...r.trosak, usd: haiku?.usd ?? 0, greske: r.greske, pamcenje: pamcenje.stanje() });
 /** Dok pretraga jos ceka mrezu, procesor vec usporeduje rad s dohvacenom literaturom. Zavrsna usporedba uzima te vektore. */
@@ -84,11 +85,12 @@ async function prevedeno(): Promise<ZnacenjeRada | undefined> {
   const dohvaceni = dohvaceniZaZnacenje(dohvat ?? [], (u) => pamcenje.spremljena(u)), imamo = new Set(dohvaceni.map((i) => i.url));
   const izvori = [...dohvaceni, ...(await izvoriZaZnacenje(rad.rad.tekst, citac.bajtovi, otvori, (g) => console.error(`Engleski izvor nije pročitan: ${(g as Error).message}`))).filter((i) => !imamo.has(i.url))];
   const z = izvori.length ? await poZnacenju(rad.rad.tekst, izvori, await model(), r.nalazi.map((n) => [n.pocetak, n.kraj])) : undefined;
+  console.log(`Usporedba po značenju gotova nakon ${proslo()}.`);
   return z && { ...z, izvori };
 }
 const podaci = await zapisi(r, { odlomaka: r.odlomaka, nepretrazeno: r.nepretrazeno, ...(r.neprocitano && { neprocitano: r.neprocitano }), cijeliWeb: Boolean(haiku) }, await prevedeno().catch((g: Error) => { console.error(`Usporedba po značenju nije provedena: ${g.message}`); return undefined; }));
 if (podaci.izvjestaj.pokrivenih) console.log(`Izostavljeno kratkih podudaranja koja pokriva dulji nalaz: ${podaci.izvjestaj.pokrivenih}.`);
-console.log(`Izvještaj: ${v.izvjestaj}`);
+console.log(`Izvještaj nakon ${proslo()}: ${v.izvjestaj}`);
 const l = await saStranima;
 console.log(l ? `Literatura: u Hrčku, Dabru ili Crossrefu je ${l.nadeno.length} od ${l.stavki} stavki${l.strani === "nepotpuno" ? " (Crossref nije odgovorio za sve)" : ""}, povučenih ili s upozorenjem: ${l.nadeno.filter((n) => n.povlacenje).length}.` : "Literatura nije uspoređena.");
 if (dohvat) console.log("Dohvat literature:", Object.fromEntries(["tekst", "sazetak", "bez-teksta", "nije-nadeno", "nije-stiglo"].map((s) => [s, dohvat!.filter((x) => x.stanje === s).length])));
