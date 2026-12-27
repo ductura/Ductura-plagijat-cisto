@@ -27,7 +27,7 @@ const sat = setInterval(() => { provjeriDisk(); void paketi?.posalji();
 const n = await skupi({ red, pamcenje: (paketi ?? baza)!, mreza: zajednickeMreze(), hostova, poHostu, rokMs: minuta * 60_000, stani: () => punDisk });
 clearInterval(sat);
 console.log({ ...n, sekundi: Math.round((Date.now() - pocetak) / 1000), red: red.stanje(), ...(baza ? { pamcenje: baza.stanje() } : { poslanoPaketa: paketi!.poslano }) });
-for (const x of red.razlozi().slice(0, 40)) console.log(`preskočen ${x.host}: ${x.razlog}`);
+if (!paketi) for (const x of red.razlozi().slice(0, 40)) console.log(`preskočen ${x.host}: ${x.razlog}`);
 await paketi?.zatvori();
 red.zatvori(); baza?.zatvori();
 // Zahtjev na sporom hostu mogao bi jos cekati; red ga pamti za iduci put.

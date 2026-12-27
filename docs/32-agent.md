@@ -32,13 +32,13 @@ Pravila skupljača:
 4. Sprema se samo hrvatski tekst od barem 60 riječi, bez izbornika i podnožja. Host koji traži pauzu dulju od 90 sekundi se preskače.
 5. Prvo ide širina: svaki host dobije prvi obilazak prije nego što ijedan dobije drugi.
 
-Stalni rad na poslužitelju: [docs/33](33-posluzitelj.md).
+Stalni rad na poslužitelju: [docs/33](33-posluzitelj.md). Windows računalo i Google Drive: [docs/34](34-windows-skupljac.md).
 
 Izmjereno 27. 12. 2026.:
 
 | Mjera | Rezultat |
 | --- | --- |
-| Hrvatska Wikipedija | 215.431 članak, 79 milijuna riječi, 666 MB, uvoz 21,6 minuta |
+| Hrvatska Wikipedija | 215.431 članak, 79 milijuna riječi, 666 MB, uvoz 12,7 minuta (prije skupnog upisa otisaka 21,6) |
 | Odlomci s Wikipedije u 30 radova, samo iz baze (`node bench/wikipedija.ts`) | 17/18, lažnih 0, medijan 38 ms po radu, najviše 526 ms |
 | Skupljač, 8 minuta, 100 hostova usporedno | 3.784 stranice; do prekida ukupno 4.997 sa 107 hostova, oko 10 KB po stranici |
 | Red nakon probe | 557.000 poznatih adresa i oko 1.640 hostova |
