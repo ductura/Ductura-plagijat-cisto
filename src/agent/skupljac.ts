@@ -109,8 +109,9 @@ export async function skupi({ red, pamcenje, mreza, hostova = 100, poHostu = 200
   let radi = 0;
   const uVremenu = <T>(p: Promise<T>): Promise<T> => {
     let t: NodeJS.Timeout | undefined;
+    // Dodatak od 5 ms: sat smije okinuti malo prije roka, pa bi se istek roka zapisao kao kvar hosta.
     p.catch(() => {});
-    return Promise.race([p, new Promise<never>((_, ne) => { t = setTimeout(() => ne(new Prespor("prespor ili traži predugu pauzu")), Math.max(0, Math.min(NAJDULJE_MS, kraj - performance.now()))); })]).finally(() => clearTimeout(t));
+    return Promise.race([p, new Promise<never>((_, ne) => { t = setTimeout(() => ne(new Prespor("prespor ili traži predugu pauzu")), Math.max(0, Math.min(NAJDULJE_MS, kraj - performance.now() + 5))); })]).finally(() => clearTimeout(t));
   };
 
   /** Prvi dolazak: zabrana rudarenja, mapa stranica i naslovnica. */

@@ -32,6 +32,8 @@ Pravila skupljača:
 4. Sprema se samo hrvatski tekst od barem 60 riječi, bez izbornika i podnožja. Host koji traži pauzu dulju od 90 sekundi se preskače.
 5. Prvo ide širina: svaki host dobije prvi obilazak prije nego što ijedan dobije drugi.
 
+Stalni rad na poslužitelju: [docs/33](33-posluzitelj.md).
+
 Izmjereno 27. 12. 2026.:
 
 | Mjera | Rezultat |
