@@ -27,6 +27,7 @@ Staza A ne ulazi u pilot i ne uzima mu ljude. Ovaj plan ne mijenja D-260.
 | 0 | Temelj: motor, agent, izvještaj, indeks | gotovo |
 | 1 | Hrvatska zbirka | u tijeku |
 | 2 | Brzina, ponovljene stranice, šablonski tekst | u tijeku |
+| 2b | Bolji agent: navedena literatura, web, prijevod, skenovi | sljedeće |
 | 3 | Provjera koja radi na jednom računalu od početka do kraja | nije počelo |
 | 4 | Regija: srpski, bosanski, crnogorski, slovenski | nije počelo |
 | 5 | Prijevodi s engleskog | nije počelo |
@@ -80,6 +81,57 @@ Stanje 27. 12. 2026.: 34,6 milijuna dokumenata, 23,6 milijardi riječi, 75 GB u 
 | 2.13 | Postavke uz ustanovu, zaključavanje, isključivanje jednog odlomka s razlogom | prijedlog, čeka Daniela |
 
 **Gotovo kad**, na najmanje 100 umetnutih odlomaka: doslovno 98 %, svaka 5. riječ promijenjena 85 %, lažni nalazi na čistim radovima ispod 5 %, a brzi dio provjere ispod 15 sekundi za 10.000 riječi. Sada je na malom uzorku doslovno 10 od 10, a izmijenjeno 7 od 10.
+
+## Faza 2b: bolji agent
+
+Nalog: Daniel, 27. 12. 2026. („da vidiš gdje su sve rupe” i „da pronađe tu literaturu online, skine ih i da ih možemo zabilježiti za kasnije radove”).
+
+### Gdje su rupe
+
+| Rupa | Što se sada događa | Koliko je važna |
+|---|---|---|
+| **A. Literatura se ne dohvaća** | agent provjeri postoji li navedeni rad, ali tekst traži samo za radove s DOI-jem, i to za usporedbu s engleskim izvorima. DOI ima 1 % stavki | velika |
+| **B. Živa pretraga običnog weba** | bez plaćene tražilice ili AI ključa uživo se pretražuju samo znanstveni katalozi i Narodne novine; blogovi i portali nalaze se samo ako su u zbirci | velika |
+| **C. Prijevod i jako prepričan tekst** | zamjena riječi se hvata, prijevod u probi 2 od 4 odlomka, potpuno prepričavanje nije mjereno | velika |
+| **D. Skenirani PDF-ovi i slike teksta** | agent ih ne čita; čitač slika postoji u repozitoriju, ali nije spojen s agentom | srednja |
+| **E. Knjige i naplatni članci** | besplatnog teksta uglavnom nema, a izvještaj ne kaže koji navedeni izvori nisu uspoređeni | srednja |
+| **F. Prepisano iz navedenog izvora bez navodnika** | vidi se kao podudaranje, ali se ne kaže da je baš taj izvor u literaturi | srednja |
+| **G. Prepoznavanje popisa literature** | popis je nađen u 54 od 60 radova; u stavke ponekad uđu formule i obična rečenica | srednja |
+| **H. Trajanje** | cijela provjera bez interneta traje oko 47 do 63 s po radu | manja |
+| **I. Radovi drugih studenata** | ne uspoređuju se; to rješava tek faza 8 | velika, čeka uvjete |
+
+### Mjerenje: koliko se literature može dobiti
+
+Na popisima 54 objavljena rada, ukupno 2.164 stavke (dio je pogrešno izdvojen, vidi G):
+
+- 82 % stavki ima samo opis, 17 % poveznicu, 1 % DOI (dijelom se preklapaju).
+- Na uzorku od 40 stavki bez poveznice OpenAlex je prepoznao 11, a otvoreni PDF imalo je 5.
+- Procjena: besplatno se može dobiti otprilike petina do četvrtina navedene literature. Ostalo su uglavnom knjige, naplatni članci i nestale stranice.
+
+### Zadaci, ovim redom
+
+| # | Rupa | Zadatak | Gotovo kad |
+|---|---|---|---|
+| 2b.1 | G | Iz popisa literature izbaciti formule i obične rečenice, a stavku razdvojiti na autora, naslov, godinu i poveznicu | na 200 ručno pregledanih stavki točno je 95 % |
+| 2b.2 | A | **Dohvat literature.** Za svaku stavku redom: imamo li je već; poveznica iz stavke; DOI; naslov i autor u OpenAlexu, Europe PMC-u i popisu Hrčka i Dabra. Preuzima se samo ono što je otvoreno | na istim radovima preuzeto je barem 20 % stavki, a na 100 pregledanih nema krivog rada |
+| 2b.3 | A | Rad se s preuzetim izvorima uspoređuje u istoj provjeri; prvi rezultat ne čeka preuzimanje | probni odlomci iz navedenih izvora kojih nema u zbirci nađeni su u 95 % slučajeva |
+| 2b.4 | A | **Zabilježiti za kasnije.** Tekst, naslov, autori, godina, adresa i licenca idu u pamćenje, zatim u privatnu arhivu i indeks. Isti izvor ne preuzima se dvaput. Neuspjeh se bilježi i pokušava ponovno nakon 30 dana | drugi rad s istom literaturom ne šalje nijedan novi zahtjev za već preuzete izvore |
+| 2b.5 | E | U izvještaju uz svaku stavku stoji: uspoređeno, pronađeno bez teksta ili nije pronađeno. Nedostupnom izvoru može se priložiti vlastiti PDF | sve stavke imaju stanje |
+| 2b.6 | F | Prepisan odlomak čiji je izvor naveden u literaturi dobiva oznaku „izvor je naveden, navodnici nisu” | bez pogrešne oznake na 100 mjesta |
+| 2b.7 | D | Spojiti čitač slika sa skeniranim stranicama, u radu i u izvoru | skenirana kopija probnog rada daje iste izvore |
+| 2b.8 | B | Brzi skupljač hrvatskog weba: početni popis svih poznatih `.hr` adresa, preskakanje stranica koje već imamo, više hostova usporedno | izmjerena brzina i broj novih stranica |
+| 2b.9 | B | Popis hrvatskih adresa iz Common Crawla kad ponovno odgovori; preuzima se samo ono što nemamo. Odbijanje se ne zaobilazi | popis je spremljen |
+| 2b.10 | C | Testni skup za prijevod i stvarno prepričavanje, zatim bolja usporedba po značenju s preuzetom literaturom | prag iz faze 5 |
+| 2b.11 | H | Skratiti provjeru: izvori se čitaju i uspoređuju usporedno, a ponovljeni upiti pamte | prvi rezultat ispod 15 s, cijela provjera bez interneta ispod 30 s |
+
+2b.2 do 2b.5 donose najviše: navedena literatura je najvjerojatnije mjesto s kojeg je student prepisao, a zbirka se puni upravo onim što hrvatski studenti koriste.
+
+### Pravila
+
+- Van izlaze samo naslov, autor, godina, DOI i poveznica iz literature, nikad tekst rada.
+- Poštuje se robots.txt i pauza po hostu. Naplata, prijava i zabrana se ne zaobilaze; datoteke iz Dabra se ne preuzimaju, nego se navodi poveznica.
+- Nepronađen izvor nije dokaz da je izmišljen i izvještaj to tako kaže.
+- U razvoju se tekst sprema u privatnu arhivu. U Ducturi za zadanu literaturu vrijedi 8.2: samo otisci.
 
 ## Faza 3: cijela provjera na jednom računalu
 
