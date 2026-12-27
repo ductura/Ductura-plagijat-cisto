@@ -151,7 +151,7 @@ export class Pamcenje {
    * Poznate stranice koje dijele nizove s radom, najvise pogodaka prvo, a za njima do `izmijenjenih` stranica s malo
    * promijenjenim tekstom. Nizovi koje dijeli vise od 200 stranica ne broje se.
    */
-  kandidati(rad: string, najvise = 30, izmijenjenih = 20): Pogodak[] {
+  kandidati(rad: string, najvise = 30, izmijenjenih = Math.min(80, Math.max(20, Math.round(rad.length / 1_500)))): Pogodak[] {
     const broj = new Map<number, number>();
     for (const h of new Set(brziNgramHashovi(normalizeWords(rad), N))) {
       const s = this.#u.traziOtisak.all(h) as { s: number }[];
@@ -159,21 +159,28 @@ export class Pamcenje {
     }
     const red = (m: Map<number, number>, koliko: number) => [...m].sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, koliko);
     const doslovni = red(broj, najvise), vec = new Set(doslovni.map((x) => x[0]));
-    // Preuzet odlomak drzi pogotke blizu u radu, a slucajni su rasuti, pa se broji najgusci prozor.
-    const mjesta = new Map<number, Map<number, number>>();
+    // Preuzet odlomak drzi pogotke blizu u radu, a slucajni su rasuti, pa se gleda najgusci prozor. Niz koji ima malo
+    // stranica vrijedi vise: u velikoj bazi cesti nizovi inace istisnu pravi izvor.
+    const mjesta = new Map<number, Map<number, { mjesto: number; tezina: number }>>();
     for (const { h, mjesto } of trojke(rad)) {
-      const s = this.#u.traziTrojku.all(h) as { s: number }[];
-      if (s.length <= CEST) for (const x of s) if (!vec.has(x.s)) { const m = mjesta.get(x.s) ?? new Map<number, number>(); if (!m.has(h)) m.set(h, mjesto); mjesta.set(x.s, m); }
+      const s = this.#u.traziTrojku.all(h) as { s: number }[], tezina = Math.log2((2 * CEST) / s.length);
+      if (s.length <= CEST) for (const x of s) if (!vec.has(x.s)) { const m = mjesta.get(x.s) ?? new Map(); if (!m.has(h)) m.set(h, { mjesto, tezina }); mjesta.set(x.s, m); }
     }
-    const gusto = new Map<number, number>();
+    const gusto: { id: number; n: number; tezina: number; dio: number }[] = [];
     for (const [id, m] of mjesta) {
       if (m.size < NAJMANJE_TROJKI) continue;
-      const p = [...m.values()];
-      let n = 0;
-      for (let a = 0, b = 0; b < p.length; b++) { while (p[b] - p[a] > PROZOR) a++; n = Math.max(n, b - a + 1); }
-      if (n >= NAJMANJE_TROJKI) gusto.set(id, n);
+      const p = [...m.values()], g = { id, n: 0, tezina: 0, dio: 0 };
+      for (let a = 0, b = 0, t = 0; b < p.length; b++) {
+        t += p[b].tezina;
+        while (p[b].mjesto - p[a].mjesto > PROZOR) t -= p[a++].tezina;
+        if (b - a + 1 >= NAJMANJE_TROJKI && t > g.tezina) { g.n = b - a + 1; g.tezina = t; g.dio = Math.floor(p[a].mjesto / PROZOR); }
+      }
+      if (g.n) gusto.push(g);
     }
-    return [...doslovni, ...red(gusto, izmijenjenih)].map(([id, pogodaka]) => ({ url: (this.#u.adresa.get(id) as { url: string }).url, pogodaka }));
+    gusto.sort((a, b) => b.tezina - a.tezina || a.id - b.id);
+    // Vise stranica s istim tekstom ne smije zauzeti mjesta ostalim odlomcima.
+    const poDijelu = new Map<number, number>(), izmijenjeni = gusto.filter((g) => { const n = poDijelu.get(g.dio) ?? 0; poDijelu.set(g.dio, n + 1); return n < 3; }).slice(0, izmijenjenih);
+    return [...doslovni, ...izmijenjeni.map((g): [number, number] => [g.id, g.n])].map(([id, pogodaka]) => ({ url: (this.#u.adresa.get(id) as { url: string }).url, pogodaka }));
   }
 
   spremljena(url: string): Spremljena | undefined {
