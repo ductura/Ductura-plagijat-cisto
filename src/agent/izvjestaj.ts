@@ -1,7 +1,7 @@
 // Izvjestaj istrage: isti prikaz kao u aplikaciji, u jednoj HTML datoteci koja radi i bez mreze.
 // Podudarno je crveno i u radu i u izvoru, a poveznica otvara stranicu bas na tom mjestu.
 import { readFileSync } from "node:fs";
-import { mjestaRaspona, type ProcitanRad } from "../citanje/index.ts";
+import { mjestaRaspona, provjeriRad, type ProcitanRad } from "../citanje/index.ts";
 import type { Raspon } from "../navodi.ts";
 import { provjeriPodudarnost, rasponiIzvora, ZbirkaUMemoriji, type Kategorija, type Podudaranje } from "../provjera.ts";
 import type { Izdvojeno } from "../izdvajanje.ts";
@@ -64,10 +64,10 @@ function zaPostavke(tekst: string, zbirka: ZbirkaUMemoriji, mjesta: { vrsta: str
   };
 }
 
-export function podaciIzvjestaja(tekst: string, izvori: readonly ProcitanIzvor[], datum: string, web?: StanjePretrage, literatura?: ProvjeraLiterature & { dohvat?: readonly StavkaLiterature[] }, /** Zbirke s kojima je rad usporedjen, svaka u jednom retku. */ opseg?: readonly string[], znacenje?: ZnacenjeRada, izdvojeno?: readonly Izdvojeno[]) {
+export function podaciIzvjestaja(tekst: string, izvori: readonly ProcitanIzvor[], datum: string, web?: StanjePretrage, literatura?: ProvjeraLiterature & { dohvat?: readonly StavkaLiterature[] }, /** Zbirke s kojima je rad usporedjen, svaka u jednom retku. */ opseg?: readonly string[], znacenje?: ZnacenjeRada, izdvojeno?: readonly Izdvojeno[], /** Procitana datoteka: blok-citati, biljeske i stranice koje nisu procitane. */ procitan?: ProcitanRad) {
   const prilagodi = prilagoditelj(tekst), prilagodeni = izvori.map((i) => prilagodi(i.tekst));
   const zbirka = new ZbirkaUMemoriji(izvori.map((i, n) => ({ id: String(n), vrsta: "izvor", tekst: prilagodeni[n] })));
-  const { izvori: udjeli, ...r } = provjeriPodudarnost(tekst, zbirka, { bezPokrivenih: true, izdvojeno });
+  const opcije = { bezPokrivenih: true, izdvojeno }, { izvori: udjeli, ...r } = procitan ? provjeriRad(procitan, zbirka, opcije) : provjeriPodudarnost(tekst, zbirka, opcije);
   const s = new Set(r.podudaranja.map((p) => p.izvorId)), rijeci = new Map(udjeli.map((u) => [u.izvorId, u.rijeci]));
   const navedeni = navedeniIzvori(tekst, izvori.filter((_, n) => s.has(String(n))), literatura?.dohvat);
   const rasponi = new Map<string, ReturnType<typeof rasponiIzvora>>();

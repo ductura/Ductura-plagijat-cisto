@@ -176,3 +176,13 @@ test("preuzimanje uz osobu: popis ima samo dopustene radove, a preuzeti PDF prep
   assert.equal(prepoznaj(c.rad.tekst, [s, { ...s, id: "drugi" }]), null, "dva moguca rada nisu prepoznata");
   assert.equal(prepoznaj(c.rad.tekst, [{ ...s, autori: "Nepostojeci, Ivo" }]), null);
 });
+
+test("mreza: sucelju koje kaze previse zahtjeva daje se sve dulja pauza, najvise tri puta", async () => {
+  const { mreza, zahtjevi } = lazna({ "https://api.openalex.org/works": [429, ""] });
+  await assert.rejects(mreza.dohvati("https://api.openalex.org/works"), HostOdbio);
+  const v = zahtjevi.filter(([, u]) => u.endsWith("/works")).map(([t]) => t);
+  assert.equal(v.length, 4);
+  assert.deepEqual(v.slice(1).map((t, i) => Math.floor(t - v[i])), [10, 20, 40]);
+  await assert.rejects(mreza.dohvati("https://api.openalex.org/works"), HostOdbio);
+  assert.equal(zahtjevi.filter(([, u]) => u.endsWith("/works")).length, 4);
+});

@@ -48,7 +48,7 @@ let dohvat: StavkaLiterature[] | undefined;
 async function zapisi(i: Istraga, web: StanjePretrage, znacenje?: ZnacenjeRada) {
   const izvori = i.izvori.map(({ url, tekst, spremljeno: s }) => s ? { url, tekst, naslov: s.naslov, procitano: dan(new Date(s.procitano)) }
     : { url, tekst, naslov: citac.naslovi.get(url), pdf: citac.pdf.get(url), html: citac.html.get(url) });
-  const podaci = podaciIzvjestaja(rad.rad.tekst, izvori, datum, web, await (web.traje ? literatura : saStranima).then((l) => dohvat && !web.traje ? { ...(l ?? { stavki: dohvat.length, nadeno: [] }), dohvat } : l), [...(zbirke ? opisOpsega(zbirke.opseg()) : []), `Stranice koje je sustav već čitao: ${pamcenje.stanje().stranica}`], znacenje, i.izdvojeno);
+  const podaci = podaciIzvjestaja(rad.rad.tekst, izvori, datum, web, await (web.traje ? literatura : saStranima).then((l) => dohvat && !web.traje ? { ...(l ?? { stavki: dohvat.length, nadeno: [] }), dohvat } : l), [...(zbirke ? opisOpsega(zbirke.opseg()) : []), `Stranice koje je sustav već čitao: ${pamcenje.stanje().stranica}`], znacenje, i.izdvojeno, "format" in rad.rad ? rad.rad : undefined);
   await spremiKopije(v.izvjestaj, izvori, podaci, datum);
   await writeFile(v.izvjestaj, izvjestajHtml(podaci));
   return podaci;

@@ -7,6 +7,7 @@ import { izStarogZapisa, jeStariZapis } from "../src/citanje/rad.ts";
 import { uProcesu } from "../src/citanje/proces.ts";
 import { ZbirkaUMemoriji } from "../src/provjera.ts";
 import { opisZapazanja } from "../src/tekst.ts";
+import { podaciIzvjestaja } from "../src/agent/izvjestaj.ts";
 
 const I = "Građani srednje velikih gradova sve rjeđe koriste autobus za svakodnevne odlaske na posao";
 const J = "Vlaga i hrđa na površini uzrokuju poroznost zavara te bitno smanjuju njegovu ukupnu čvrstoću";
@@ -219,4 +220,6 @@ test("skenirana stranica cita se sa slike, s mjestom na stranici, i nalazi iste 
   assert.ok(m.vrsta === "stranica" && Math.abs(m.x - 53) < 4 && m.y > 360 && m.y < 390 && m.sirina > 400, JSON.stringify(m));
   const i = provjeriRad(r, new ZbirkaUMemoriji([{ id: "1", vrsta: "izvor", tekst: recenica }]));
   assert.deepEqual([i.stanje, i.podudaranja.length, i.prepoznateStranice], ["provjeren", 1, [1]]);
+  const x = podaciIzvjestaja(r.tekst, [{ url: "https://a.example/luka", tekst: recenica }], "1. 1. 2027.", undefined, undefined, undefined, undefined, undefined, { ...r, neprocitaneStranice: [2] }).izvjestaj;
+  assert.deepEqual([x.stanje, x.podudaranja.length, x.prepoznateStranice, x.neprocitaneStranice], ["djelomicno-provjeren", 1, [1], [2]]);
 });
