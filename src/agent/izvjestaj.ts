@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { mjestaRaspona, type ProcitanRad } from "../citanje/index.ts";
 import type { Raspon } from "../navodi.ts";
 import { provjeriPodudarnost, rasponiIzvora, ZbirkaUMemoriji } from "../provjera.ts";
+import { mjestaIzvornika, prilagoditelj } from "../srodni.ts";
 import type { ProvjeraLiterature } from "../popis-radova.ts";
 import { opisZapazanja } from "../tekst.ts";
 import { jednakoUIzvoru } from "../usporedba.ts";
@@ -32,10 +33,12 @@ export const oko = (t: string, [a, b]: Raspon) => ({
 export interface StanjePretrage { odlomaka: number; nepretrazeno: number; cijeliWeb: boolean; traje?: true }
 
 export function podaciIzvjestaja(tekst: string, izvori: readonly ProcitanIzvor[], datum: string, web?: StanjePretrage, literatura?: ProvjeraLiterature, /** Zbirke s kojima je rad usporedjen, svaka u jednom retku. */ opseg?: readonly string[]) {
-  const { izvori: udjeli, ...r } = provjeriPodudarnost(tekst, new ZbirkaUMemoriji(izvori.map((i, n) => ({ id: String(n), vrsta: "izvor", tekst: i.tekst }))), { bezPokrivenih: true });
+  const prilagodi = prilagoditelj(tekst), prilagodeni = izvori.map((i) => prilagodi(i.tekst));
+  const { izvori: udjeli, ...r } = provjeriPodudarnost(tekst, new ZbirkaUMemoriji(izvori.map((i, n) => ({ id: String(n), vrsta: "izvor", tekst: prilagodeni[n] }))), { bezPokrivenih: true });
   const s = new Set(r.podudaranja.map((p) => p.izvorId)), rijeci = new Map(udjeli.map((u) => [u.izvorId, u.rijeci]));
   const rasponi = new Map<string, ReturnType<typeof rasponiIzvora>>();
-  const raspon = (id: string) => { let r = rasponi.get(id); if (!r) rasponi.set(id, r = rasponiIzvora(izvori[Number(id)].tekst)); return r; };
+  const raspon = (id: string) => { let r = rasponi.get(id); if (!r) rasponi.set(id, r = rasponiIzvora(prilagodeni[Number(id)])); return r; };
+  const izvornici = izvori.map((i, n) => mjestaIzvornika(i.tekst, prilagodeni[n]));
   return {
     stanje: "gotovo", tekst, iskljucenja: [], znacenje: null, web, literatura, opseg,
     izvori: [...s].sort((a, b) => (rijeci.get(b) ?? 0) - (rijeci.get(a) ?? 0)).map((id) => {
@@ -43,9 +46,10 @@ export function podaciIzvjestaja(tekst: string, izvori: readonly ProcitanIzvor[]
       return { id, vrsta: "javni-izvor", naslov: naslov || url.replace(/^https?:\/\//, ""), autori: new URL(url).host, licenca: `pročitano ${procitano ?? datum}`, poveznica: url, rijeci: rijeci.get(id) ?? 0, iskljucen: false };
     }),
     izvjestaj: { ...r, zapazanja: r.zapazanja.map((x) => ({ ...x, opis: opisZapazanja(x) })), podudaranja: r.podudaranja.map(({ uIzvoru, ...p }) => {
-      const i = izvori[Number(p.izvorId)], r = raspon(p.izvorId)(uIzvoru), odlomak = i.tekst.slice(...r);
+      const i = izvori[Number(p.izvorId)], q = raspon(p.izvorId)(uIzvoru), r = izvornici[Number(p.izvorId)](q), odlomak = i.tekst.slice(...r);
+      const srodniJezik = prilagodeni[Number(p.izvorId)] !== i.tekst, prilagoden = prilagodeni[Number(p.izvorId)].slice(...q);
       const m = i.pdf && r[0] >= i.pdf.pomak ? mjestaRaspona(i.pdf.rad, [r[0] - i.pdf.pomak, r[1] - i.pdf.pomak])[0]?.mjesto : undefined, stranica = m?.vrsta === "stranica" ? m.stranica : undefined;
-      return { ...p, mjesta: [], odlomakIzvora: odlomak, jednakoIzvora: jednakoUIzvoru(tekst, p.jednako, odlomak), pocetakIzvora: r[0], stranicaIzvora: stranica, okoIzvora: oko(i.tekst, r), adresaMjesta: adresaMjesta(stranica ? i.pdf!.adresa : i.url, odlomak, stranica), kopija: undefined as string | undefined };
+      return { ...p, mjesta: [], odlomakIzvora: odlomak, jednakoIzvora: jednakoUIzvoru(tekst, p.jednako, prilagoden).map(mjestaIzvornika(odlomak, prilagoden)), ...(srodniJezik && { srodniJezik: true as const }), pocetakIzvora: r[0], stranicaIzvora: stranica, okoIzvora: oko(i.tekst, r), adresaMjesta: adresaMjesta(stranica ? i.pdf!.adresa : i.url, odlomak, stranica), kopija: undefined as string | undefined };
     }) },
   };
 }

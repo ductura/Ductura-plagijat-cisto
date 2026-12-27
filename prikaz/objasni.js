@@ -42,7 +42,7 @@ export function zasto(tekst, p) {
   const ukupno = uparene ? iste + uparene.reduce((z, y) => z + (y.rad ? y.rad.split(" ").length : 0), 0) : r.length;
   const prvo = iste === ukupno ? `Sve riječi u odlomku (${ukupno}) jednake su kao u izvoru${red}.` : `Od ${ukupno} riječi u odlomku, ${iste} ih je jednako kao u izvoru${red}.`;
   const z = uparene?.filter((x) => x.rad && x.izvor).length ?? 0;
-  return [prvo, z > 0 && `Mjesta sa zamijenjenim riječima: ${z}.`, NAVOD[p.kategorija]].filter(Boolean).join(" ");
+  return [prvo, z > 0 && `Mjesta sa zamijenjenim riječima: ${z}.`, p.srodniJezik && "Izvor je na srpskom ili bosanskom, pa su oblici poput „vreme” i „vrijeme” uspoređeni kao ista riječ.", NAVOD[p.kategorija]].filter(Boolean).join(" ");
 }
 const VAZNOST = { "uncited": 1, "cited-without-quotes": 0.5, "own-earlier": 0.5 };
 /** Mjesta za pocetak pregleda: najdulja podudaranja, s prednoscu onih bez navoda. Isti dio rada iz dva izvora ulazi jednom. */

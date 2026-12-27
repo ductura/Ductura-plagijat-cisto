@@ -2,13 +2,14 @@
 import { availableParallelism } from "node:os";
 import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
 import { provjeriPodudarnost, ZbirkaUMemoriji, type Podudaranje } from "../provjera.ts";
+import { prilagoditelj } from "../srodni.ts";
 import { skupNizova, zajednickiDijelovi } from "../zbirke/indeks.ts";
 
 export type Usporedi = (tekst: string) => Promise<Podudaranje[]> | Podudaranje[];
 /** Usporeduju se samo dijelovi koji s radom dijele niz rijeci; mjesta u nalazu vrijede za rad, ne za cijeli izvor. */
 export function usporedivac(rad: string): (tekst: string) => Podudaranje[] {
-  const nizoviRada = skupNizova(rad);
-  return (tekst) => provjeriPodudarnost(rad, new ZbirkaUMemoriji([{ id: "x", vrsta: "izvor", tekst: zajednickiDijelovi(nizoviRada, tekst) }])).podudaranja;
+  const nizoviRada = skupNizova(rad), prilagodi = prilagoditelj(rad);
+  return (tekst) => provjeriPodudarnost(rad, new ZbirkaUMemoriji([{ id: "x", vrsta: "izvor", tekst: zajednickiDijelovi(nizoviRada, prilagodi(tekst)) }])).podudaranja;
 }
 
 /** Jedna jezgra ostaje posluzitelju. Radnik koji padne prijavi gresku za svoj dokument, a ostali nastavljaju. */

@@ -6,6 +6,7 @@ import { popisLiterature, type Raspon } from "../navodi.ts";
 import { nizovi, type Trazilica } from "../pretraga-izvora.ts";
 import { odaberiIzvore } from "./izbor.ts";
 import { naViseJezgri } from "./usporedba.ts";
+import { kaoSrpski, prilagoditelj } from "../srodni.ts";
 import { provjeriPodudarnost, ZbirkaUMemoriji, type Kategorija, type Podudaranje } from "../provjera.ts";
 import { nemaStranice } from "../uvoz/mreza.ts";
 import type { Pamcenje, Spremljena } from "./pamcenje.ts";
@@ -45,6 +46,7 @@ export interface Istraga {
   greske: Record<string, number>;
 }
 
+const NAJVISE_SRODNIH = 60;
 /** Rad bez popisa literature, u komadima od 30 do 80 rijeci na granici recenice. */
 export function podijeli(tekst: string): Raspon[] {
   const literatura = popisLiterature(tekst), izlaz: Raspon[] = [];
@@ -76,9 +78,10 @@ export async function istrazi(rad: string, o: OpcijeIstrage): Promise<Istraga> {
     return Promise.race([p, new Promise<never>((_, ne) => { t = setTimeout(() => ne(new Error("isteklo vrijeme")), Math.max(0, Math.ceil(kraj - performance.now()) + 1)); })]).finally(() => clearTimeout(t));
   };
 
-  const podudara = (tekst: string): boolean => provjeriPodudarnost(rad, new ZbirkaUMemoriji([{ id: "x", vrsta: "izvor", tekst }])).podudaranja.length > 0;
+  const prilagodi = prilagoditelj(rad), usporediTekst = (tekst: string) => provjeriPodudarnost(rad, new ZbirkaUMemoriji([{ id: "x", vrsta: "izvor", tekst: prilagodi(tekst) }])).podudaranja;
+  const podudara = (tekst: string): boolean => usporediTekst(tekst).length > 0;
   function usporedi(url: string, tekst: string, izPamcenja: boolean, spremljeno?: Pick<Spremljena, "procitano" | "naslov">): void {
-    upisi(url, tekst, provjeriPodudarnost(rad, new ZbirkaUMemoriji([{ id: url, vrsta: "izvor", tekst }])).podudaranja, izPamcenja, spremljeno);
+    upisi(url, tekst, usporediTekst(tekst), izPamcenja, spremljeno);
   }
   function upisi(url: string, tekst: string, podudaranja: readonly Podudaranje[], izPamcenja: boolean, spremljeno?: Pick<Spremljena, "procitano" | "naslov">): void {
     if (podudaranja.length) izvori.push({ url, tekst, ...(spremljeno && { spremljeno }) }); else o.pusti?.(url);
@@ -126,7 +129,10 @@ export async function istrazi(rad: string, o: OpcijeIstrage): Promise<Istraga> {
     const zbirke = o.zbirke, jezgre = naViseJezgri(rad, o.jezgri), nadeno: (() => void)[] = [];
     try {
       // Nedostupan indeks je zabiljezena greska; provjera interneta svejedno ide dalje.
-      const kandidati = await uRoku(zbirke.kandidati(rad)).catch((g) => { greska(g); return []; });
+      const nadi = (t: string) => uRoku(zbirke.kandidati(t)).catch((g) => { greska(g); return []; });
+      // Drugo trazenje pise rad ekavicom, jer srpski izvor s hrvatskim oblicima dijeli premalo nizova da bi ga prvo predlozilo.
+      const prvi = await nadi(rad), poznati = new Set(prvi.map((k) => `${k.dio}/${k.dokument}`));
+      const kandidati = [...prvi, ...(await nadi(kaoSrpski(rad))).filter((k) => !poznati.has(`${k.dio}/${k.dokument}`)).slice(0, NAJVISE_SRODNIH)];
       await uRedu(kandidati.map((k, i) => ({ ...k, i })), async ({ dio, dokument, i }) => {
         if (isteklo()) return;
         try {
