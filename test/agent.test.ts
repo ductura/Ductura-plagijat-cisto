@@ -37,14 +37,14 @@ test("poznata se stranica dokazuje bez mreze, a uz osvjezi otvara se samo ona s 
   m.otvoreno.length = 0;
   const bez = await istrazi(A, { pamcenje, otvori: m.otvori });
   assert.deepEqual([m.otvoreno, bez.izvori], [[], [{ url: a, tekst: WEB[a], spremljeno: { procitano: 5, naslov: `Naslov ${a}` } }]]);
-  const svjez = await istrazi(RAD, { pamcenje, otvori: m.otvori, opca: opca(), osvjezi: true });
+  const svjez = await istrazi(RAD, { pamcenje, otvori: m.otvori, opca: opca(), osvjezi: () => true });
   assert.deepEqual([m.otvoreno.sort(), svjez.izvori.some((i) => i.spremljeno)], [[a, "https://b.example/pcele"], false]);
 });
 
 test("spremljeni tekst ostaje dokaz kad posluzitelj odbije ili se stranica promijeni, a uklonjena se vise ne nudi", async () => {
   const a = "https://a.example/most", s = async (otvori: () => Promise<string>) => {
     const pamcenje = new Pamcenje(); pamcenje.zapamti(a, A);
-    return (await istrazi(A, { pamcenje, otvori, osvjezi: true })).izvori.map((i) => [i.tekst, Boolean(i.spremljeno)]);
+    return (await istrazi(A, { pamcenje, otvori, osvjezi: () => true })).izvori.map((i) => [i.tekst, Boolean(i.spremljeno)]);
   };
   assert.deepEqual(await s(async () => { throw new Error("503"); }), [[A, true]]);
   assert.deepEqual(await s(async () => B), [[A, true]]);

@@ -23,6 +23,7 @@ export class Pamcenje {
   #u: Record<"stranica" | "novaStranica" | "brisi" | "vidi" | "otisak" | "traziOtisak" | "adresa" | "verzija" | "povuci" | "tekst" | "dopuni" | "upit" | "noviUpit", StatementSync>;
   #smijeTekst: (url: string) => boolean;
   #sada: () => number;
+  #skupa = false;
 
   constructor(put = ":memory:", o: { smijeTekst?: (url: string) => boolean; sada?: () => number } = {}) {
     this.#smijeTekst = o.smijeTekst ?? (() => true);
@@ -54,6 +55,16 @@ export class Pamcenje {
     };
   }
 
+  #transakcija(radi: () => void): void {
+    if (this.#skupa) { radi(); return; }
+    this.#b.exec("BEGIN IMMEDIATE");
+    try { radi(); this.#b.exec("COMMIT"); } catch (g) { this.#b.exec("ROLLBACK"); throw g; }
+  }
+  /** Vise upisa u jednoj transakciji, za punjenje iz datoteke; pad vraca sve upise iz `radi`. */
+  skupa(radi: () => void): void {
+    this.#transakcija(() => { this.#skupa = true; try { radi(); } finally { this.#skupa = false; } });
+  }
+
   /** Nepromijenjena stranica ne pise se ponovno, a od promijenjene ostaje zapis prijasnje verzije (zbroj i razdoblje, bez teksta). */
   zapamti(url: string, tekst: string, naslov?: string): void {
     const z = zbroj(tekst), stara = this.#u.stranica.get(url) as { id: number; zbroj: Uint8Array; povuceno: number | null; imaTekst: number } | undefined, ista = stara && z.equals(stara.zbroj);
@@ -65,22 +76,19 @@ export class Pamcenje {
       return;
     }
     const stisnut = stisni();
-    this.#b.exec("BEGIN IMMEDIATE");
-    try {
+    this.#transakcija(() => {
       if (stara) { if (!ista) this.#u.verzija.run(stara.id); this.#u.brisi.run(stara.id); }
       const { id } = this.#u.novaStranica.get(url, z, normalizeWords(tekst).length, this.#sada(), stisnut, naslov ?? null) as { id: number };
       // Redom po otisku: susjedni upisi padaju na iste listove stabla.
       for (const h of Uint32Array.from(brziOtisci(tekst, N, W), (o) => o.hash).sort()) this.#u.otisak.run(h, id);
-      this.#b.exec("COMMIT");
-    } catch (g) { this.#b.exec("ROLLBACK"); throw g; }
+    });
   }
 
   /** Stranica koja je uklonjena s interneta vise se ne nudi kao izvor; ostaju adresa i datum. Kad se vrati, ponovno se upisuje. */
   povuci(url: string): void {
     const s = this.#u.stranica.get(url) as { id: number } | undefined;
     if (!s) return;
-    this.#b.exec("BEGIN IMMEDIATE");
-    try { this.#u.povuci.run(this.#sada(), s.id); this.#u.brisi.run(s.id); this.#b.exec("COMMIT"); } catch (g) { this.#b.exec("ROLLBACK"); throw g; }
+    this.#transakcija(() => { this.#u.povuci.run(this.#sada(), s.id); this.#u.brisi.run(s.id); });
   }
   /** Prijasnje verzije redom i vrijeme uklanjanja, ako je stranica uklonjena. */
   povijest(url: string): { verzije: { od: number; do: number; rijeci: number }[]; povuceno: number | null } | undefined {

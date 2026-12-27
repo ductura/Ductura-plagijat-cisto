@@ -12,7 +12,7 @@ import { spremiKopije } from "../src/agent/kopije.ts";
 import { istrazi, type Istraga } from "../src/agent/istraga.ts";
 import { Pamcenje } from "../src/agent/pamcenje.ts";
 import { procitajRad } from "../src/citanje/index.ts";
-import { izravne, jednom, PRVI_KORAK } from "../src/agent/pretraga-rada.ts";
+import { izravne, jednom, osvjezi, PRVI_KORAK } from "../src/agent/pretraga-rada.ts";
 
 const { values: v, positionals: [put] } = parseArgs({ allowPositionals: true, options: { agenata: { type: "string", default: "8" }, pamcenje: { type: "string", default: "podaci/pamcenje.sqlite" }, opcih: { type: "string", default: "30" }, izvjestaj: { type: "string", default: "podaci/izvjestaj.html" } } });
 if (!put) throw new Error("navedi datoteku rada (PDF, DOCX ili TXT)");
@@ -38,7 +38,7 @@ const osnovno = { pamcenje, otvori, naslov: (url: string) => citac.naslovi.get(u
 const brzo = await istrazi(rad.rad.tekst, { ...osnovno, ...PRVI_KORAK });
 await zapisi(brzo, { odlomaka: brzo.odlomaka, nepretrazeno: brzo.odlomaka, cijeliWeb: false, traje: true });
 console.log(`Prvi rezultat nakon ${((Date.now() - pocetak) / 1000).toFixed(1)} s, izvora: ${brzo.izvori.length}. Pretraga interneta još traje: ${v.izvjestaj}`);
-const r = await istrazi(rad.rad.tekst, { ...osnovno, osvjezi: true, najviseOpcih, opca: haiku, trazilice: izravne(citac.bajtovi) });
+const r = await istrazi(rad.rad.tekst, { ...osnovno, osvjezi, najviseOpcih, opca: haiku, trazilice: izravne(citac.bajtovi) });
 for (const n of r.nalazi) console.log(`${n.rijeci} riječi (${n.kategorija})${n.izPamcenja ? ", iz pamćenja" : ""}: ${n.url}\n   ${rad.rad.tekst.slice(n.pocetak, n.kraj).replace(/\s+/g, " ").slice(0, 160)}`);
 console.log({ odlomaka: r.odlomaka, sIzvorom: r.rijeseno, nepretrazeno: r.nepretrazeno, ...r.trosak, usd: haiku?.usd ?? 0, greske: r.greske, pamcenje: pamcenje.stanje() });
 const podaci = await zapisi(r, { odlomaka: r.odlomaka, nepretrazeno: r.nepretrazeno, cijeliWeb: Boolean(haiku) });

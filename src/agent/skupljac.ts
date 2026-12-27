@@ -1,0 +1,161 @@
+// Skupljac: obilazi hrvatske web-stranice i njihov tekst sprema u pamcenje agenta, prije nego sto ih ijedan rad zatreba.
+// Hostovi idu usporedno, a isti host jedan po jedan zahtjev, uz robots.txt i pauzu od najmanje 5 sekundi.
+// Red je u SQLite datoteci, pa se posao moze prekinuti i nastaviti.
+import { DatabaseSync, type StatementSync } from "node:sqlite";
+import { gunzipSync } from "node:zlib";
+import { HostOdbio, nedostupna, RobotsZabranjuje, type PristojnaMreza } from "../uvoz/mreza.ts";
+import { Citac, javnaAdresa, tekstIzHtmla } from "./citac.ts";
+import type { Pamcenje } from "./pamcenje.ts";
+
+const NAJVISE_U_REDU = 50_000, NAJMANJE_RIJECI = 100, NAJVISE_MAPA = 10, KVAROVA = 5;
+/** Hrcak i Dabar (repozitoriji) uvoze se zasebno. Forumi, oglasnici i drustvene mreze nose osobne podatke, a nisu izvor za rad. */
+const BEZ = /^(?:.+\.)?(?:hrcak\.srce|dabar\.srce|(?:repozitorij|repository|zir|dr|urn)\.[\w.-]+|forum[\w-]*|[\w.-]*forum|njuskalo|oglasnik|posao|moj-posao|burza[\w-]*|webmail\.[\w.-]+|mail\.[\w.-]+)\.hr$/;
+const DATOTEKE = /\.(?:jpe?g|png|gif|webp|svg|ico|css|js|json|xml|rss|zip|rar|gz|mp[34]|avi|mov|docx?|xlsx?|pptx?|exe|apk|woff2?)$/i;
+const RIJECI = new Set("je se na su za od koji koja koje da ne ili kao što iz će bi te uz nije ali sve kako ima bio bila samo prema između također".split(" "));
+
+export const smijeHost = (host: string): boolean => /^[\w-]+(?:\.[\w-]+)*\.hr$/.test(host) && !BEZ.test(host);
+
+/** Adresa bez sidra i oznaka kampanje; prazno kad nije stranica s hrvatskog hosta. */
+export function cistaAdresa(url: string, od?: string): string | undefined {
+  if (!URL.canParse(url, od)) return undefined;
+  const u = new URL(url, od);
+  if (u.protocol === "http:") u.protocol = "https:";
+  u.hash = "";
+  for (const k of [...u.searchParams.keys()]) if (/^(?:utm_|fbclid|gclid|ref$|share|replytocom|print)/i.test(k)) u.searchParams.delete(k);
+  // Kalendari, filtri i pretrage imaju beskrajno mnogo adresa.
+  if (u.searchParams.size > 2 || u.href.length > 300 || DATOTEKE.test(u.pathname) || !javnaAdresa(u.href) || !smijeHost(u.hostname)) return undefined;
+  return u.href;
+}
+export function hrvatski(tekst: string): boolean {
+  const r = tekst.toLowerCase().match(/\p{L}+/gu)?.slice(0, 2_000) ?? [];
+  return r.length > 0 && r.filter((x) => RIJECI.has(x)).length / r.length >= 0.08;
+}
+/** Izbornici i podnozja ponavljaju se na svakoj stranici, pa ne ulaze u bazu. */
+export const glavniTekst = (html: string): string => tekstIzHtmla(html.replace(/<(nav|header|footer|aside|form|button|select)\b[\s\S]*?<\/\1\s*>/gi, " "));
+
+const meta = (html: string, ime: string): string => {
+  const o = new RegExp(`<meta\\b[^>]*\\bname=["']${ime}["'][^>]*>`, "i").exec(html)?.[0];
+  return o ? /\bcontent=["']([^"']*)/i.exec(o)?.[1].toLowerCase() ?? "" : "";
+};
+/** Stranica koja trazi da se ne indeksira, ne arhivira ili ne rudari (TDMRep, DSM direktiva cl. 4). */
+export const zabranjuje = (html: string): boolean => /noindex|noarchive|none/.test(meta(html, "robots")) || meta(html, "tdm-reservation").trim() === "1";
+
+type Mreza = (host: string) => Pick<PristojnaMreza, "dohvati">;
+export interface Napredak { hostova: number; spremljeno: number; preskoceno: number; gresaka: number }
+
+export class Red {
+  #b: DatabaseSync;
+  #u: Record<"host" | "adresa" | "uzmi" | "iduca" | "gotova" | "stanje" | "uRedu" | "plus", StatementSync>;
+  constructor(put = ":memory:") {
+    const b = this.#b = new DatabaseSync(put);
+    b.exec(`PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 5000;
+      CREATE TABLE IF NOT EXISTS host (host TEXT PRIMARY KEY, stanje TEXT NOT NULL DEFAULT 'ceka', razlog TEXT, spremljeno INTEGER NOT NULL DEFAULT 0, obilazaka INTEGER NOT NULL DEFAULT 0) STRICT, WITHOUT ROWID;
+      CREATE TABLE IF NOT EXISTS adresa (id INTEGER PRIMARY KEY, url TEXT NOT NULL UNIQUE, host TEXT NOT NULL, ishod TEXT) STRICT;
+      CREATE INDEX IF NOT EXISTS adresa_ceka ON adresa (host, id) WHERE ishod IS NULL;
+      UPDATE host SET stanje = 'ceka' WHERE stanje = 'radi';`);
+    this.#u = {
+      host: b.prepare("INSERT OR IGNORE INTO host (host) VALUES (?)"),
+      adresa: b.prepare("INSERT OR IGNORE INTO adresa (url, host) VALUES (?, ?)"),
+      // Prvo sirina: svaki host dobije svoj prvi obilazak prije nego sto ijedan dobije drugi.
+      uzmi: b.prepare("UPDATE host SET stanje = 'radi', obilazaka = obilazaka + 1 WHERE host = (SELECT host FROM host WHERE stanje = 'ceka' ORDER BY obilazaka, spremljeno DESC, host LIMIT 1) RETURNING host"),
+      iduca: b.prepare("SELECT id, url FROM adresa WHERE host = ? AND ishod IS NULL ORDER BY id LIMIT 1"),
+      gotova: b.prepare("UPDATE adresa SET ishod = ? WHERE id = ?"),
+      stanje: b.prepare("UPDATE host SET stanje = ?, razlog = ? WHERE host = ?"),
+      uRedu: b.prepare("SELECT count(*) AS n FROM adresa WHERE host = ? AND ishod IS NULL"),
+      plus: b.prepare("UPDATE host SET spremljeno = spremljeno + 1 WHERE host = ?"),
+    };
+  }
+  dodajHost(host: string): void { if (smijeHost(host)) this.#u.host.run(host); }
+  dodaj(adrese: Iterable<string>, host: string): void {
+    let mjesta = NAJVISE_U_REDU - (this.#u.uRedu.get(host) as { n: number }).n;
+    this.#b.exec("BEGIN");
+    try {
+      for (const a of adrese) {
+        const h = new URL(a).host;
+        if (h !== host) this.dodajHost(h);
+        else if (mjesta > 0) mjesta -= Number(this.#u.adresa.run(a, h).changes);
+      }
+      this.#b.exec("COMMIT");
+    } catch (g) { this.#b.exec("ROLLBACK"); throw g; }
+  }
+  uzmiHost(): { host: string } | undefined { return this.#u.uzmi.get() as { host: string } | undefined; }
+  iduca(host: string): { id: number; url: string } | undefined { return this.#u.iduca.get(host) as { id: number; url: string } | undefined; }
+  gotova(id: number, host: string, ishod: "spremljeno" | "preskoceno" | "greska"): void { this.#u.gotova.run(ishod, id); if (ishod === "spremljeno") this.#u.plus.run(host); }
+  vrati(host: string, stanje: "ceka" | "gotov" | "odbio" | "kvar", razlog: string | null = null): void { this.#u.stanje.run(stanje, razlog?.slice(0, 200) ?? null, host); }
+  stanje(): Record<string, number> {
+    const m = (q: string) => (this.#b.prepare(q).all() as { k: string; n: number }[]).map((x) => [x.k, x.n]);
+    return Object.fromEntries([...m("SELECT 'host ' || stanje AS k, count(*) AS n FROM host GROUP BY 1"), ...m("SELECT 'adresa ' || coalesce(ishod, 'ceka') AS k, count(*) AS n FROM adresa GROUP BY 1")]);
+  }
+  razlozi(): { host: string; razlog: string }[] { return this.#b.prepare("SELECT host, razlog FROM host WHERE razlog IS NOT NULL ORDER BY host").all() as { host: string; razlog: string }[]; }
+  zatvori(): void { this.#b.close(); }
+}
+
+const adreseMape = (xml: string) => [...xml.matchAll(/<loc>\s*(?:<!\[CDATA\[)?\s*([^<\]\s]+)/gi)].map((m) => m[1].replaceAll("&amp;", "&"));
+const poveznice = (html: string, od: string) => [...html.matchAll(/<a\b[^>]*\bhref\s*=\s*["']([^"'#][^"']*)["'][^>]*>/gi)].filter((m) => !/\brel=["'][^"']*nofollow/i.test(m[0])).map((m) => cistaAdresa(m[1].replaceAll("&amp;", "&"), od)).filter((x) => x !== undefined);
+const uTekst = (b: Uint8Array) => (b[0] === 0x1f && b[1] === 0x8b ? gunzipSync(b, { maxOutputLength: 60_000_000 }) : Buffer.from(b)).toString("utf8");
+
+export interface OpcijeSkupljanja { red: Red; pamcenje: Pamcenje; mreza: Mreza; hostova?: number; poHostu?: number; rokMs?: number }
+
+export async function skupi({ red, pamcenje, mreza, hostova = 100, poHostu = 200, rokMs = Infinity }: OpcijeSkupljanja): Promise<Napredak> {
+  const kraj = performance.now() + rokMs, isteklo = () => performance.now() >= kraj, n: Napredak = { hostova: 0, spremljeno: 0, preskoceno: 0, gresaka: 0 };
+  let radi = 0;
+
+  /** Prvi dolazak: zabrana rudarenja, mapa stranica i naslovnica. */
+  async function otvoriHost(host: string): Promise<void> {
+    const m = mreza(host), osnova = `https://${host}/`, probaj = (u: string) => m.dohvati(u).then(uTekst).catch((g) => { if (g instanceof HostOdbio) throw g; return ""; });
+    if (/"tdm-reservation"\s*:\s*"?1/.test(await probaj(`${osnova}.well-known/tdmrep.json`))) throw new RobotsZabranjuje("tdmrep.json: rudarenje teksta pridržano");
+    red.dodaj([osnova], host);
+    const uRobots = [...(await probaj(`${osnova}robots.txt`)).matchAll(/^\s*sitemap\s*:\s*(\S+)/gim)].map((x) => x[1]), mape = uRobots.length ? uRobots : [`${osnova}sitemap.xml`];
+    for (let i = 0; i < mape.length && i < NAJVISE_MAPA && !isteklo(); i++) {
+      if (!URL.canParse(mape[i], osnova) || new URL(mape[i], osnova).host !== host) continue;
+      const xml = await probaj(new URL(mape[i], osnova).href.replace(/^http:/, "https:")), adrese = adreseMape(xml);
+      if (/<sitemapindex\b/i.test(xml)) mape.push(...adrese);
+      else red.dodaj(adrese.map((a) => cistaAdresa(a)).filter((a) => a !== undefined), host);
+    }
+  }
+
+  async function obidi(host: string): Promise<void> {
+    const citac = new Citac(mreza);
+    let kvarova = 0;
+    // Bez adresa na cekanju: prvi dolazak, ili je prosli prekinut dok se mapa jos citala.
+    if (!red.iduca(host)) await otvoriHost(host);
+    for (let i = 0; i < poHostu && !isteklo(); i++) {
+      const a = red.iduca(host);
+      if (!a) { red.vrati(host, "gotov"); return; }
+      try {
+        const sve = await citac.tekst(a.url), html = citac.html.get(a.url), pdf = citac.pdf.has(a.url), naslov = citac.naslovi.get(a.url);
+        kvarova = 0;
+        if (html) red.dodaj(poveznice(html, a.url), host);
+        const tekst = html && !pdf ? glavniTekst(html) : sve, dobro = !(html && zabranjuje(html)) && tekst.split(" ").length >= NAJMANJE_RIJECI && hrvatski(tekst);
+        if (dobro) pamcenje.zapamti(a.url, tekst, naslov);
+        red.gotova(a.id, host, dobro ? "spremljeno" : "preskoceno");
+        if (dobro) n.spremljeno++; else n.preskoceno++;
+      } catch (g) {
+        if (g instanceof HostOdbio) throw g;
+        red.gotova(a.id, host, g instanceof RobotsZabranjuje ? "preskoceno" : "greska");
+        if (g instanceof RobotsZabranjuje) { n.preskoceno++; continue; }
+        n.gresaka++;
+        if (++kvarova >= KVAROVA) { red.vrati(host, "kvar", (g as Error).message); return; }
+      } finally { citac.pusti(a.url); citac.naslovi.delete(a.url); }
+    }
+    red.vrati(host, "ceka");
+  }
+
+  await Promise.all(Array.from({ length: hostova }, async () => {
+    while (!isteklo()) {
+      const h = red.uzmiHost();
+      // Novi hostovi stizu iz poveznica dok drugi rade.
+      if (!h) { if (!radi) return; await new Promise((r) => setTimeout(r, 200)); continue; }
+      n.hostova++; radi++;
+      try { await obidi(h.host); }
+      catch (g) {
+        // Posluzitelj koji se ne javlja nije odbio. Domena bez www cesto uopce ne radi, pa se proba i s njim.
+        const kvar = nedostupna(g) || !(g instanceof HostOdbio || g instanceof RobotsZabranjuje);
+        red.vrati(h.host, kvar ? "kvar" : "odbio", kvar && g instanceof HostOdbio ? `ne javlja se (${g.status})` : (g as Error).message);
+        if (kvar && !h.host.startsWith("www.")) red.dodajHost(`www.${h.host}`);
+      }
+      finally { radi--; }
+    }
+  }));
+  return n;
+}

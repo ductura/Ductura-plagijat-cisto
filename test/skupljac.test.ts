@@ -1,0 +1,72 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { Pamcenje } from "../src/agent/pamcenje.ts";
+import { cistaAdresa, glavniTekst, hrvatski, Red, skupi, smijeHost, zabranjuje } from "../src/agent/skupljac.ts";
+import { HostOdbio, OdgovorGreska, RobotsZabranjuje } from "../src/uvoz/mreza.ts";
+
+const recenica = (t: string) => `Izmišljena priča o temi ${t} kaže da je stari mlin na rijeci radio sve do rata, ali se nakon toga više nije obnovio jer su mještani otišli za poslom. `;
+const clanak = (t: string, jos = "") => `<html><head><title>${t}</title></head><body><nav>Izbornik koji se ponavlja</nav><p>${recenica(t).repeat(5)}</p>${jos}</body></html>`;
+function svijet(stranice: Record<string, string | Error>) {
+  const trazeno: string[] = [];
+  return { trazeno, mreza: () => ({ dohvati: async (u: string) => { trazeno.push(u); const s = stranice[u]; if (s === undefined) throw new OdgovorGreska(404); if (s instanceof Error) throw s; return Buffer.from(s); } }) };
+}
+
+test("mapa stranica i poveznice pune bazu, a izbornik i strani jezik ne ulaze", async () => {
+  const s = svijet({
+    "https://a.hr/robots.txt": "User-agent: *\nSitemap: https://a.hr/mape.xml",
+    "https://a.hr/mape.xml": "<sitemapindex><sitemap><loc>https://a.hr/m1.xml</loc></sitemap></sitemapindex>",
+    "https://a.hr/m1.xml": "<urlset><url><loc>https://a.hr/jedan</loc></url><url><loc>https://a.hr/slika.jpg</loc></url></urlset>",
+    "https://a.hr/": clanak("naslovnica", '<a href="/dva?utm_source=x#dio">dva</a><a href="https://b.hr/tri">b</a><a href="https://hrcak.srce.hr/1">h</a><a href="https://c.com/">c</a>'),
+    "https://a.hr/jedan": clanak("jedan"), "https://a.hr/dva": `<p>${"This page is written in English and must not be stored here at all. ".repeat(12)}</p>`,
+    "https://b.hr/": clanak("susjed"),
+  });
+  const red = new Red(), pamcenje = new Pamcenje(), o = { red, pamcenje, mreza: s.mreza, hostova: 2 };
+  red.dodajHost("a.hr");
+  assert.deepEqual(await skupi(o), { hostova: 2, spremljeno: 3, preskoceno: 1, gresaka: 0 });
+  assert.deepEqual([red.stanje(), pamcenje.spremljena("https://a.hr/jedan")!.naslov], [{ "host gotov": 2, "adresa preskoceno": 1, "adresa spremljeno": 3 }, "jedan"]);
+  assert.ok(!pamcenje.spremljena("https://a.hr/jedan")!.tekst.includes("Izbornik"));
+  assert.ok(!s.trazeno.some((u) => /hrcak|c\.com|jpg/.test(u)));
+  assert.equal(new Set(s.trazeno).size, s.trazeno.length, "nijedna adresa ne otvara se dvaput");
+  const prije = s.trazeno.length;
+  await skupi(o);
+  assert.equal(s.trazeno.length, prije, "gotov host ne obilazi se ponovno");
+});
+
+test("host koji odbije ili pridrzi rudarenje teksta se napusta, a zabranjena stranica preskace", async () => {
+  const s = svijet({
+    "https://odbija.hr/": new HostOdbio("odbija.hr: 403", 403), "https://odbija.hr/drugo": clanak("x"),
+    "https://pridrzano.hr/.well-known/tdmrep.json": '[{"location":"/","tdm-reservation":1}]', "https://pridrzano.hr/": clanak("x"),
+    "https://djelomicno.hr/": clanak("x", '<a href="/ne">ne</a>'), "https://djelomicno.hr/ne": new RobotsZabranjuje("x"),
+  });
+  const red = new Red(), pamcenje = new Pamcenje();
+  for (const h of ["odbija.hr", "pridrzano.hr", "djelomicno.hr"]) red.dodajHost(h);
+  const n = await skupi({ red, pamcenje, mreza: s.mreza });
+  assert.deepEqual([n.spremljeno, n.preskoceno, pamcenje.stanje().stranica], [1, 1, 1]);
+  assert.deepEqual(red.razlozi().map((x) => x.host), ["odbija.hr", "pridrzano.hr"]);
+  assert.equal(red.stanje()["host odbio"], 2);
+});
+
+test("host koji se ne javlja nije odbio, a proba se i s www", async () => {
+  const s = svijet({ "https://mrtav.hr/.well-known/tdmrep.json": new HostOdbio("mrtav.hr", 599), "https://www.mrtav.hr/": clanak("x") }), red = new Red(), pamcenje = new Pamcenje();
+  red.dodajHost("mrtav.hr");
+  assert.equal((await skupi({ red, pamcenje, mreza: s.mreza })).spremljeno, 1);
+  assert.deepEqual([red.stanje()["host kvar"], red.stanje()["host odbio"]], [1, undefined]);
+});
+
+test("granica po hostu daje sirinu, a prekinut posao nastavlja se gdje je stao", async () => {
+  const s = svijet({ "https://a.hr/": clanak("0", [1, 2, 3].map((i) => `<a href="/${i}">x</a>`).join("")), "https://a.hr/1": clanak("1"), "https://a.hr/2": clanak("2"), "https://a.hr/3": clanak("3") });
+  const red = new Red(), pamcenje = new Pamcenje();
+  red.dodajHost("a.hr");
+  assert.equal((await skupi({ red, pamcenje, mreza: s.mreza, hostova: 1, poHostu: 3 })).spremljeno, 4);
+  assert.equal(s.trazeno.filter((u) => u.endsWith("robots.txt")).length, 1);
+  assert.equal((await skupi({ red, pamcenje, mreza: s.mreza, rokMs: 0 })).spremljeno, 0);
+});
+
+test("pomocna pravila", () => {
+  assert.deepEqual(["www.hrt.hr", "hrcak.srce.hr", "repozitorij.ffzg.unizg.hr", "zir.nsk.hr", "www.forum.hr", "www.njuskalo.hr", "a.com"].map(smijeHost), [true, false, false, false, false, false, false]);
+  assert.equal(cistaAdresa("http://a.hr/x?fbclid=1&id=2#s"), "https://a.hr/x?id=2");
+  assert.deepEqual([cistaAdresa("https://a.hr/?a=1&b=2&c=3"), cistaAdresa("mailto:a@a.hr"), cistaAdresa("/x", "https://a.hr/y")], [undefined, undefined, "https://a.hr/x"]);
+  assert.ok(hrvatski(recenica("x"))); assert.ok(!hrvatski("The mill on the river worked until the war and was never rebuilt."));
+  assert.ok(zabranjuje('<meta name="robots" content="noindex, follow">')); assert.ok(zabranjuje('<meta content="1" name="tdm-reservation">')); assert.ok(!zabranjuje('<meta name="robots" content="index, follow">'));
+  assert.equal(glavniTekst("<header>a</header><p>b</p><footer>c</footer>"), "b");
+});

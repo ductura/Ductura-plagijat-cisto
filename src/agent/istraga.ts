@@ -21,7 +21,7 @@ export interface OpcijeIstrage {
   /** Naslov otvorene stranice, da ostane uz njezin tekst u pamcenju. */
   naslov?: (url: string) => string | undefined;
   /** Zapamcena stranica s podudaranjem otvori se ponovno: dokaz je tada danasnji i ima izgled izvornika. Ako se ne da otvoriti, vrijedi spremljeni tekst. */
-  osvjezi?: boolean;
+  osvjezi?: (url: string) => boolean;
   trazilice?: IzvorPretrage[]; opca?: OpcaPretraga;
   agenata?: number; najviseUpita?: number; najviseOpcih?: number; najviseStranica?: number; naOdlomku?: number;
 }
@@ -97,7 +97,7 @@ export async function istrazi(rad: string, o: OpcijeIstrage): Promise<Istraga> {
         const s = pamcenje.spremljena(url);
         if (!s) { usporedi(url, await otvori(), izPamcenja); return; }
         trosak.izPamcenja++;
-        const svjez = o.osvjezi && podudara(s.tekst) ? await otvori().catch((g) => { if (nemaStranice(g)) throw g; greska(g); }) : undefined;
+        const svjez = o.osvjezi?.(url) && podudara(s.tekst) ? await otvori().catch((g) => { if (nemaStranice(g)) throw g; greska(g); }) : undefined;
         // Promijenjena stranica na kojoj podudaranja vise nema ne brise ono sto je na njoj procitano.
         if (svjez !== undefined && podudara(svjez)) usporedi(url, svjez, izPamcenja);
         else usporedi(url, s.tekst, izPamcenja, { procitano: s.procitano, naslov: s.naslov });

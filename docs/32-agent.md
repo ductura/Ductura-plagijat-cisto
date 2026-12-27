@@ -17,6 +17,23 @@ Stanje: radi izvan produkcije. Kod je u `src/agent/`, naredba je `npm run agent 
 
 Agent se umnožava brojem (`--agenata 8`). Svi primjerci rade isto i uzimaju odlomke iz istog reda. Različite stranice otvaraju usporedno, isti host jedan po jedan uz robots.txt i pauzu od 5 sekundi, a istu adresu samo jednom. Granice upita, poziva modela i stranica vrijede za sve primjerke zajedno, a odlomci do kojih se nije stiglo broje se kao nepretraženi, ne kao čisti.
 
+## Punjenje baze unaprijed
+
+Podjela od 27. 12. 2026.: Hrčak i Dabar uvozi vlasnik na svom računalu, a agent skuplja web-stranice, prvo hrvatske.
+
+- `npm run wikipedija` upisuje cijelu hrvatsku Wikipediju iz službene kopije (oko 560 MB, treba Python). Stranice Wikipedije se ne obilaze, ni pri osvježavanju dokaza. Uz izvor piše datum kopije i licenca CC BY-SA.
+- `npm run skupi-web -- --minuta 600` obilazi hrvatske hostove. Polazni popis je `alati/hr-domene.txt`, a ostali se nalaze iz poveznica. Prekid je siguran i idući put se nastavlja.
+
+Pravila skupljača:
+
+1. Različiti hostovi idu usporedno, a isti host jedan po jedan zahtjev, uz `robots.txt` i pauzu od najmanje 5 sekundi.
+2. Host koji odbije više se ne dira. Host koji strojno pridrži rudarenje teksta (`tdmrep.json` ili oznaka `tdm-reservation`) preskače se, kao i stranica s `noindex` ili `noarchive`.
+3. Preskaču se Hrčak, Dabar i repozitoriji, forumi, oglasnici i pošta.
+4. Sprema se samo hrvatski tekst od barem 100 riječi, bez izbornika i podnožja.
+5. Prvo ide širina: svaki host dobije prvi obilazak prije nego što ijedan dobije drugi.
+
+Osvježavanje već skupljenih stranica još ne postoji.
+
 ## Izvještaj
 
 Naredba u istu datoteku najprije zapiše prvi rezultat (samo pamćenje, najviše 30 sekundi čekanja), a na kraju konačni izvještaj. Otvorena stranica s prvim rezultatom osvježava se sama i piše da pretraga interneta još traje.

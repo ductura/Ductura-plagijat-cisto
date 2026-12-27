@@ -24,6 +24,8 @@ export interface PostavkePretrage { pamcenje: Pamcenje; opca?: OpcaPretraga; age
 
 /** Prvi rezultat ceka tudje posluzitelje samo ovoliko; ostalo stigne u drugom koraku. */
 export const PRVI_KORAK = { rokMs: 30_000, najviseStranica: 30 };
+/** Wikipedija dolazi iz sluzbene kopije, a njezine se stranice ne obilaze. */
+export const osvjezi = (url: string): boolean => !new URL(url).host.endsWith(".wikipedia.org");
 const OSVJEZI_MREZU_MS = 3_600_000;
 
 /** Stranica procitana u prvom koraku ne otvara se ponovno u drugom. */
@@ -57,7 +59,7 @@ export function napraviPretragu({ citac, ...o }: PostavkePretrage): (tekst: stri
     const brzo = prvi && istrazi(tekst, { pamcenje: o.pamcenje, agenata: o.agenata, otvori, naslov, pusti: citac.pusti, ...PRVI_KORAK })
       .then((i) => i.izvori.length ? prvi({ ...ishod(i), cijeliWeb: false, nepretrazeno: i.odlomaka }) : undefined);
     const moj = Promise.all([red, brzo]).then(async () => {
-      const istraga = await istrazi(tekst, { ...o, otvori, naslov, osvjezi: true, pusti: citac.pusti, trazilice: izravne(citac.bajtovi) });
+      const istraga = await istrazi(tekst, { ...o, otvori, naslov, osvjezi, pusti: citac.pusti, trazilice: izravne(citac.bajtovi) });
       return { istraga, web: ishod(istraga) };
     });
     red = moj.catch(() => {}).then(() => new Promise((r) => setTimeout(r, NAJMANJA_PAUZA_S * 1000).unref()));
