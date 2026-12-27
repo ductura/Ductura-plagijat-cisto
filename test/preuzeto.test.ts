@@ -21,7 +21,7 @@ test("sprema prepoznat rad i brise samo njega, a tudje i necitljive datoteke ost
   const mapa = mkdtempSync(join(tmpdir(), "preuzeto-"));
   t.after(() => rmSync(mapa, { recursive: true }));
   for (const f of ["rad.pdf", "rad (1).pdf", "racun.pdf"]) copyFileSync(RAD, join(mapa, f));
-  writeFileSync(join(mapa, "sken.pdf"), "nije pdf"); writeFileSync(join(mapa, "slika.jpg"), "x");
+  writeFileSync(join(mapa, "sken.pdf"), "<html><p>Potvrdite da niste robot prije preuzimanja ove datoteke.</p></html>"); writeFileSync(join(mapa, "slika.jpg"), "x");
   const oznake: Record<string, string> = { "rad.pdf": DABAR, "rad (1).pdf": DABAR, "sken.pdf": zona("https://hrcak.srce.hr/file/5"), "slika.jpg": DABAR };
   const otvoreno: string[] = [], spremljeno: [string, number][] = [], videno = new Set<string>();
   const o = { mapa, red: new RedKataloga(), oznaka: async (p: string) => { otvoreno.push(basename(p)); return oznake[basename(p)] ?? ""; }, spremnik: { zapamti: (u: string, x: string) => { spremljeno.push([u, x.length]); } } };

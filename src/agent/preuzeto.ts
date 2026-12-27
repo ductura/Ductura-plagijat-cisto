@@ -42,7 +42,8 @@ export async function pokupiPreuzeto({ mapa, red, spremnik, brisi = false, oznak
     const url = adresaPreuzetog(await oznaka(put));
     if (!url) { videno.add(kljuc); continue; }
     if (!red.imaTekst(url)) {
-      const c = s.size > NAJVISE ? undefined : await readFile(put).then(procitajRad).catch(() => undefined);
+      // Preglednik pod imenom PDF-a zna spremiti i stranicu s provjerom ili prijavom; ona nije rad.
+      const c = s.size > NAJVISE ? undefined : await readFile(put).then((b) => b.subarray(0, 1024).includes("%PDF-") ? procitajRad(b) : undefined).catch(() => undefined);
       if (!c?.ok) { videno.add(kljuc); n.necitljivo++; continue; }
       spremnik.zapamti(url, c.rad.tekst, ime.replace(/\.pdf$/i, ""));
       red.preuzeto(url);

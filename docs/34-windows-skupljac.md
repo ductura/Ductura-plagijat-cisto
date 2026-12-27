@@ -38,6 +38,7 @@ Odluka vlasnika 27. 12. 2026.: i oni idu na Drive. Rade usporedno s web-stranica
 | Hrčak, članci | puni tekst, najnoviji prvi | do oko 340.000 | oko 5.000 na noć |
 
 - **Puni tekst radova iz Dabra se ne preuzima.** Repozitoriji traže potvrdu da datoteku preuzima čovjek (docs/27). Za puni tekst treba dogovor sa Srcem ili fakultetom.
+- **Radove koje osoba sama preuzme** u pregledniku skupljač pokupi iz mape Preuzimanja. Uzima samo PDF za koji je Windows zapisao da dolazi s Hrčka ili iz repozitorija Dabra; druge datoteke ne otvara. PDF nakon spremanja briše samo ako je osoba na početku upisala DA.
 - Uz zapis stoji licenca kad je izričita. U zbirku servisa i dalje smiju samo slobodne licence (docs/27). Baza agenta prima i ostale, po odluci o čuvanju tekstova od 27. 12. 2026.
 - Kad se katalog jednom pročita, idući put se traže samo promjene.
 
