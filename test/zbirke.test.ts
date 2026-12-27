@@ -8,6 +8,8 @@ import { nizovi } from "../src/zbirke/indeks.ts";
 import { istrazi } from "../src/agent/istraga.ts";
 import { Pamcenje } from "../src/agent/pamcenje.ts";
 import { osvjezi } from "../src/agent/pretraga-rada.ts";
+import { provjeriPodudarnost, ZbirkaUMemoriji } from "../src/provjera.ts";
+import { skupNizova, zajednickiDijelovi } from "../src/zbirke/indeks.ts";
 import { Ormar, Pisac } from "../src/zbirke/ormar.ts";
 
 const SLOGOVI = "ka lo mi re tu ve za bo di fe gu ha ne po ri su to vu ze pla kro sti dra gle".split(" ");
@@ -165,3 +167,12 @@ test("sablonski odlomak iz mnogo dokumenata ne istiskuje izvor slabije podudarno
   assert.ok(o.kandidati(rad, 6).some((k) => k.dokument === 80));
   o.zatvori();
 }));
+
+test("suzeni izvor daje iste nalaze kao cijeli", () => {
+  const izvor = slucajan(3, 20_000), rad = [...slucajan(9001, 200), ...izvor.slice(5000, 5080), ...slucajan(9002, 50), ...izvor.slice(15_000, 15_060).map((w, i) => (i % 5 === 4 ? "promijenjeno" : w))].join(" ");
+  const nalazi = (tekst: string) => provjeriPodudarnost(rad, new ZbirkaUMemoriji([{ id: "x", vrsta: "izvor", tekst }])).podudaranja.map((p) => [p.pocetak, p.kraj, p.rijeci]);
+  const uzi = zajednickiDijelovi(skupNizova(rad), izvor.join(" "));
+  assert.ok(uzi.length < izvor.join(" ").length / 20);
+  assert.equal(nalazi(uzi).length, 2);
+  assert.deepEqual(nalazi(uzi), nalazi(izvor.join(" ")));
+});

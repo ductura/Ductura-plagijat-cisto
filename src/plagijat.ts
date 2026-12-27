@@ -18,9 +18,9 @@ const DIACRITICS: Record<string, string> = {
 
 export function normalizeWords(text: string, stripDiacritics = false): string[] {
   const words = pripremiTekst(text).rijeci.map((r) => r.rijec);
-  if (!stripDiacritics) return words;
-  return words.map((w) => w.replace(/[čćžšđ]/g, (c) => DIACRITICS[c] ?? c));
+  return stripDiacritics ? bezKvacica(words) : words;
 }
+export const bezKvacica = (rijeci: string[]): string[] => rijeci.map((w) => w.replace(/[čćžšđ]/g, (c) => DIACRITICS[c] ?? c));
 
 export function ngramHashes(words: string[], n = 8): Fingerprint[] {
   const out: Fingerprint[] = [];

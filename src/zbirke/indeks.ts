@@ -5,7 +5,8 @@
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, renameSync, rmSync, writeFileSync, writeSync } from "node:fs";
 import { join } from "node:path";
 import { korijenRijeci, STOP_RIJECI } from "../parafraza.ts";
-import { normalizeWords } from "../plagijat.ts";
+import { bezKvacica, normalizeWords } from "../plagijat.ts";
+import { pripremiTekst } from "../tekst.ts";
 
 /** Upisuje se svaki UZORAK-ti niz, po vrijednosti otiska, pa isti niz u radu i u izvoru uvijek dobije istu odluku. */
 export const UZORAK = 3;
@@ -27,20 +28,37 @@ const mijesaj = (h: number): number => { h ^= h >>> 16; h = Math.imul(h, 0x85ebc
 
 /** Otisak: `v` (32 bita) bira pretinac, `n` (8 bitova) ostaje u zapisu. */
 export interface Niz { v: number; n: number; mjesto: number }
-export function nizovi(tekst: string): Niz[] {
-  const izlaz: Niz[] = [], r = normalizeWords(tekst, true);
+export const nizovi = (tekst: string, uzorak = UZORAK): Niz[] => nizoviRijeci(normalizeWords(tekst, true), uzorak);
+function nizoviRijeci(r: string[], uzorak: number): Niz[] {
+  const izlaz: Niz[] = [];
   let a1 = 0, a2 = 0, b1 = 0, b2 = 0, m1 = 0, m2 = 0, n = 0;
   for (let i = 0; i < r.length; i++) {
     const [a, b] = hashKorijena(r[i]);
     if (!a && !b) continue;
     if (++n >= 3) {
       const h = mijesaj(Math.imul(Math.imul(a1, 31) + a2, 0x2545f491) + a | 0);
-      if (h % UZORAK === 0) izlaz.push({ v: mijesaj(Math.imul(Math.imul(b1, 37) + b2, 0x6c078965) + b | 0), n: h >>> 24, mjesto: m1 });
+      if (h % uzorak === 0) izlaz.push({ v: mijesaj(Math.imul(Math.imul(b1, 37) + b2, 0x6c078965) + b | 0), n: h >>> 24, mjesto: m1 });
     }
     a1 = a2; b1 = b2; m1 = m2; a2 = a; b2 = b; m2 = i;
   }
   return izlaz;
 }
+
+const RUB = 40;
+/**
+ * Dijelovi izvora koji s radom dijele barem jedan niz, sa cetrdesetak rijeci sa svake strane. Knjiga od sto tisuca rijeci
+ * tako se svede na nekoliko odlomaka prije skupe usporedbe. Ovdje se gleda svaki niz, ne samo uzorak.
+ */
+export function zajednickiDijelovi(nizoviRada: ReadonlySet<number>, tekst: string): string {
+  const { rijeci } = pripremiTekst(tekst), dijelovi: [number, number][] = [];
+  for (const { v, n, mjesto } of nizoviRijeci(bezKvacica(rijeci.map((r) => r.rijec)), 1)) {
+    if (!nizoviRada.has(v * 256 + n)) continue;
+    const od = Math.max(0, mjesto - RUB), do_ = Math.min(rijeci.length, mjesto + RUB), z = dijelovi.at(-1);
+    if (z && od <= z[1]) z[1] = do_; else dijelovi.push([od, do_]);
+  }
+  return dijelovi.map(([a, b]) => tekst.slice(rijeci[a].pocetak, rijeci[b - 1].kraj)).join("\n\n");
+}
+export const skupNizova = (tekst: string): Set<number> => new Set(nizovi(tekst, 1).map((x) => x.v * 256 + x.n));
 
 interface Opis { inacica: 1; bitova: number; dokumenata: number; zapisa: number; dijelovi: number[] }
 

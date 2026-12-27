@@ -322,7 +322,16 @@ const IZNIMKE: Record<string, string> = {
   pravila: "pravil", pravilo: "pravil", pravili: "pravil",
 };
 
+const poznatiKorijeni = new Map<string, string>();
 export function korijenRijeci(rijec: string): string {
+  let k = poznatiKorijeni.get(rijec);
+  if (k === undefined) {
+    if (poznatiKorijeni.size > 300_000) poznatiKorijeni.clear();
+    poznatiKorijeni.set(rijec, k = izracunajKorijen(rijec));
+  }
+  return k;
+}
+function izracunajKorijen(rijec: string): string {
   let w = normalizeWords(rijec, true)[0] ?? "";
   // Tekst smije sadrzavati i rijec "constructor", koju obican objekt nasljedjuje.
   if (Object.hasOwn(IZNIMKE, w)) return IZNIMKE[w];

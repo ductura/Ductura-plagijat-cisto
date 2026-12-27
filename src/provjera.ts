@@ -283,10 +283,21 @@ function podijeli(n: Odlomak, oznaka: (i: number) => number): { od: number; do: 
   return d;
 }
 
+function priprema(tekst: string, opcije: Pick<OpcijeProvjere, "tijeloDo" | "izuzmi">) {
+  const { rijeci: sve, zapazanja } = pripremiTekst(tekst), z = rijeciZaUsporedbu(tekst, sve, opcije), k = korijeni(z.rijeci);
+  return { sve, zapazanja, ...z, k, otisci: otisci(z.rijeci, k), navodi: navodnici(tekst), uvuceno: uvuceniOdlomci(tekst) };
+}
+/** Agent isti rad usporeduje s vise stotina izvora, jedan po jedan: zadnja se priprema pamti i samo se cita. */
+let zadnja: { tekst: string; p: ReturnType<typeof priprema> } | undefined;
+function pripremiRad(tekst: string, opcije: OpcijeProvjere): ReturnType<typeof priprema> {
+  if (opcije.tijeloDo !== undefined || opcije.izuzmi) return priprema(tekst, opcije);
+  if (zadnja?.tekst !== tekst) zadnja = { tekst, p: priprema(tekst, {}) };
+  return zadnja.p;
+}
+
 export function provjeriPodudarnost(tekst: string, zbirka: Zbirka, opcije: OpcijeProvjere = {}): IzvjestajPodudarnosti {
   const najmanje = Math.max(N, opcije.najmanjeRijeci ?? NAJMANJE_RIJECI);
-  const { rijeci: sve, zapazanja } = pripremiTekst(tekst);
-  const { rijeci, literatura, biljeske, bezPopisa } = rijeciZaUsporedbu(tekst, sve, opcije);
+  const { sve, zapazanja, rijeci, literatura, biljeske, bezPopisa, k, otisci: otisciRada, navodi, uvuceno } = pripremiRad(tekst, opcije);
   const predlozak = rijeciPredloska(rijeci, opcije.predlosci ?? []);
   const izvjestaj: IzvjestajPodudarnosti = {
     verzija: VERZIJA_PROVJERE, stanje: "provjeren", postotak: 0,
@@ -306,8 +317,7 @@ export function provjeriPodudarnost(tekst: string, zbirka: Zbirka, opcije: Opcij
     return { ...izvjestaj, stanje: "nije-provjeren", razlog: "premalo-teksta", postotak: null };
   }
 
-  const navodi = navodnici(tekst);
-  const blokovi = [...(opcije.blokCitati ?? []), ...uvuceniOdlomci(tekst)];
+  const blokovi = [...(opcije.blokCitati ?? []), ...uvuceno];
   const navodeno = [...navodi, ...blokovi];
   const oznaka = (i: number) => navodeno.findIndex(([a, b]) => rijeci[i].pocetak >= a && rijeci[i].kraj <= b);
   const brojene = (od: number, do_: number) => {
@@ -315,11 +325,9 @@ export function provjeriPodudarnost(tekst: string, zbirka: Zbirka, opcije: Opcij
     for (let i = od; i < do_; i++) if (!predlozak.has(i)) n++;
     return n;
   };
-  const k = korijeni(rijeci);
-
   // Rijec pripada kategoriji jednom, i kad je u vise izvora; izvor ima prednost pred ranijim radom.
   const kategorijaRijeci = new Map<number, Kategorija>(), rijeciNalaza = new Map<Podudaranje, number[]>();
-  for (const [izvorId, pogoci] of pogociPoIzvoru(otisci(rijeci, k), zbirka)) {
+  for (const [izvorId, pogoci] of pogociPoIzvoru(otisciRada, zbirka)) {
     const raniji = zbirka.vrsta(izvorId) === "vlastiti-raniji";
     for (const n of odlomci(pogoci, k, najmanje)) {
       if (n.dijelovi.reduce((a, [x, y]) => a + brojene(x, y), 0) < najmanje) continue; // samo uobicajena fraza ili obrazac

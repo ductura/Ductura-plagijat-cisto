@@ -60,7 +60,7 @@ export class Ormar {
   }
   get dokumenata(): number { return [...this.#dijelovi.values()].reduce((a, d) => a + d.indeks.opis.dokumenata, 0); }
   get dijelova(): number { return this.#dijelovi.size; }
-  kandidati(rad: string, najvise = Math.min(300, Math.max(40, Math.round(rad.length / 500))), poDijelu = 3): Nalaz[] {
+  kandidati(rad: string, najvise = Math.min(300, Math.max(40, Math.round(rad.length / 250))), poDijelu = 5): Nalaz[] {
     const sve: Nalaz[] = [];
     for (const [dio, d] of this.#dijelovi) for (const k of d.indeks.kandidati(rad, najvise, poDijelu)) sve.push({ ...k, dio });
     return poDijelovima(sve, najvise, poDijelu);

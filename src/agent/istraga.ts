@@ -4,6 +4,7 @@
 // zatvara i druge odlomke. U izvjestaj ulazi samo ono sto je motor podudario.
 import { popisLiterature, type Raspon } from "../navodi.ts";
 import { nizovi, type Trazilica } from "../pretraga-izvora.ts";
+import { skupNizova, zajednickiDijelovi } from "../zbirke/indeks.ts";
 import { provjeriPodudarnost, ZbirkaUMemoriji, type Kategorija } from "../provjera.ts";
 import { nemaStranice } from "../uvoz/mreza.ts";
 import type { Pamcenje, Spremljena } from "./pamcenje.ts";
@@ -71,8 +72,11 @@ export async function istrazi(rad: string, o: OpcijeIstrage): Promise<Istraga> {
   };
 
   const podudara = (tekst: string): boolean => provjeriPodudarnost(rad, new ZbirkaUMemoriji([{ id: "x", vrsta: "izvor", tekst }])).podudaranja.length > 0;
-  function usporedi(url: string, tekst: string, izPamcenja: boolean, spremljeno?: Pick<Spremljena, "procitano" | "naslov">): void {
-    const { podudaranja } = provjeriPodudarnost(rad, new ZbirkaUMemoriji([{ id: url, vrsta: "izvor", tekst }]));
+  let nizoviRada: Set<number> | undefined;
+  /** `suzi` je za knjige i zbornike iz zbirke: usporeduju se samo dijelovi koji s radom dijele niz rijeci. Izvor se pamti cijel. */
+  function usporedi(url: string, tekst: string, izPamcenja: boolean, spremljeno?: Pick<Spremljena, "procitano" | "naslov">, suzi = false): void {
+    const zaUsporedbu = suzi ? zajednickiDijelovi(nizoviRada ??= skupNizova(rad), tekst) : tekst;
+    const { podudaranja } = provjeriPodudarnost(rad, new ZbirkaUMemoriji([{ id: url, vrsta: "izvor", tekst: zaUsporedbu }]));
     if (podudaranja.length) izvori.push({ url, tekst, ...(spremljeno && { spremljeno }) }); else o.pusti?.(url);
     for (const p of podudaranja)
       nalazi.push({ url, pocetak: p.pocetak, kraj: p.kraj, rijeci: p.rijeci, kategorija: p.kategorija, izPamcenja });
@@ -103,7 +107,7 @@ export async function istrazi(rad: string, o: OpcijeIstrage): Promise<Istraga> {
         const svjez = o.osvjezi?.(url) && podudara(s.tekst) ? await otvori().catch((g) => { if (nemaStranice(g)) throw g; greska(g); }) : undefined;
         // Promijenjena stranica na kojoj podudaranja vise nema ne brise ono sto je na njoj procitano.
         if (svjez !== undefined && podudara(svjez)) usporedi(url, svjez, izPamcenja);
-        else usporedi(url, s.tekst, izPamcenja, { procitano: s.procitano, naslov: s.naslov });
+        else usporedi(url, s.tekst, izPamcenja, { procitano: s.procitano, naslov: s.naslov }, s === izZbirke);
       } catch (g) { if (nemaStranice(g)) pamcenje.povuci(url); greska(g); }
     })());
     return p;
