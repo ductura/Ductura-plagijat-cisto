@@ -84,6 +84,24 @@ Novi skup po preinaci: doslovno 18/24, kratko 14/24, izmijenjeno 7/24. Lažnih n
 - Nađeno znači da je barem pola odlomka dokazano na nekoj stranici. U 8 od 39 slučajeva to nije adresa iz skupa, nego druga adresa s istim tekstom.
 - Radovi su kratki i izmišljeni. Obične web-stranice, parafraza i prijevod nisu mjereni.
 
+## Sedmi krug: treći skup, nakon dorade pretrage
+
+Upiti sada idu po rečenici i traže riječi u blizini. Skup ima nove izvore koji nisu korišteni za ugađanje. Mjereno 27. 12. 2026.
+
+| Izvor | Novi skup, prije dorade | Treći skup, poslije |
+|---|---|---|
+| Hrčak, sažeci | 8/24 | 19/24 |
+| Hrčak, PDF | 20/24 | 1/24 |
+| Narodne novine | 11/24 | 8/24 |
+| **Ukupno** | **39/72 (54 %)** | **28/72 (39 %)** |
+
+Po preinaci: doslovno 10/24, kratko 11/24, izmijenjeno 7/24 (prije 7/24). Lažnih nalaza: 0. Upita 1571, otvorenih stranica 138.
+
+- Skupovi imaju različite izvore, pa stupci nisu čista usporedba prije i poslije. Učinak dorade time nije dokazan: sažeci su bolji, a izmijenjeni tekst nije.
+- PDF-ovi trećeg skupa većinom su prikazi knjiga iz jednog časopisa. Pod adresom Hrčka OpenAlex ima 4 od 11 tih članaka. Ostale agent bez opće tražilice i bez vlastite zbirke teško može naći.
+- Rezultat zato najviše ovisi o tome je li izvor u otvorenim popisima. To je razlog za zbirku uz agenta.
+- Osam radova išlo je istodobno i dijelilo pauze po hostu; medijan od 500 s nije vrijeme jednog rada.
+
 ## Granice
 
 - Prva ocjena drugog kruga bila je 6/16. Hrčak isti članak nudi na više adresa s nepovezanim brojevima; `bench/web-hrcak-zapisi.ts` ih sada razrješava. Prvi krug se time nije promijenio.
