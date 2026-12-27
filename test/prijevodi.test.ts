@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { izvjestajHtml, podaciIzvjestaja } from "../src/agent/izvjestaj.ts";
-import { doiLiterature, engleskeKljucne, izvoriZaZnacenje, poZnacenju } from "../src/agent/prijevodi.ts";
+import { doiLiterature, engleskeKljucne, izvoriZaZnacenje, poZnacenju, spojiRetke } from "../src/agent/prijevodi.ts";
 import type { ModelZnacenja } from "../src/znacenje.ts";
 
 const RAD = `Abstract
@@ -47,4 +47,15 @@ test("prevedena recenica stoji u izvjestaju uz engleski izvornik, a ne mijenja p
   assert.equal(p.izvjestaj.podudaranja.length, 0);
   assert.match(izvjestajHtml(p), /Gardens in the city/);
   assert.deepEqual((await poZnacenju(RAD, izvori, model, [[0, RAD.length]]))!.nalazi, []);
+});
+test("recenica prelomljena u retke PDF-a opet je cijela, a naslov i nova recenica ostaju odvojeni", () => {
+  assert.equal(spojiRetke("adjusted in the opposite direc-\n\ntion to the gradient\n\nvector (Figure\n\n2).\n\nMethods\n\nWe asked them."), "adjusted in the opposite direction to the gradient vector (Figure 2).\n\nMethods\n\nWe asked them.");
+});
+test("nesto dalja recenica ulazi samo uz nadjenu susjednu iz istog dijela izvora", async () => {
+  const S = (x: string) => `${x} donosi ovdje jednu sasvim običnu i dovoljno dugu rečenicu o vrtu uz rijeku.`, blizu = [0.76, Math.sqrt(1 - 0.76 ** 2), 0, 0];
+  const m: ModelZnacenja = { oznaka: "proba-susjedi", prag: 0.8, vektori: async (t) => t.map((x) => /^(?:Prva|Alfa)/.test(x) ? [0, 0, 1, 0] : /^Druga/.test(x) ? [1, 0, 0, 0] : /^Beta/.test(x) ? blizu : /^(?:Gama|Delta)/.test(x) ? [0, 0, 0, 1] : [0, 0, 0, -1]) };
+  const broj = async (rad: string, izvor: string) => (await poZnacenju(rad, [{ url: "https://a.example/", tekst: izvor }], m, []))!.nalazi.length;
+  assert.equal(await broj(`${S("Prva")} ${S("Druga")}`, `${S("Alfa")} ${S("Beta")}`), 2);
+  assert.equal(await broj(`${S("Druga")}`, `${S("Alfa")} ${S("Beta")}`), 0);
+  assert.equal(await broj(`${S("Prva")} ${S("Druga")}`, `${S("Alfa")} ${S("Gama")} ${S("Delta")} ${S("Beta")}`), 1);
 });
