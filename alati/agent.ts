@@ -16,7 +16,7 @@ import { izvjestajHtml, podaciIzvjestaja, type StanjePretrage, type ZnacenjeRada
 import { spremiKopije } from "../src/agent/kopije.ts";
 import { istrazi, type Istraga } from "../src/agent/istraga.ts";
 import { dohvatiLiteraturu, type StavkaLiterature } from "../src/agent/literatura.ts";
-import { izvoriZaZnacenje, poZnacenju } from "../src/agent/prijevodi.ts";
+import { dohvaceniZaZnacenje, izvoriZaZnacenje, poZnacenju } from "../src/agent/prijevodi.ts";
 import { imaModel, ucitajLabse } from "../src/model-labse.ts";
 import { Pamcenje } from "../src/agent/pamcenje.ts";
 import { opisOpsega, otvoriOrmar } from "../src/zbirke/ormar.ts";
@@ -71,7 +71,8 @@ console.log({ odlomaka: r.odlomaka, sIzvorom: r.rijeseno, nepretrazeno: r.nepret
 /** Prevedeni odlomci traze lokalni model (npm run model); bez njega izvjestaj kaze da ta usporedba nije provedena. */
 async function prevedeno(): Promise<ZnacenjeRada | undefined> {
   if (!imaModel()) return undefined;
-  const izvori = await izvoriZaZnacenje(rad.rad.tekst, citac.bajtovi, otvori, (g) => console.error(`Engleski izvor nije pročitan: ${(g as Error).message}`));
+  const dohvaceni = dohvaceniZaZnacenje(dohvat ?? [], (u) => pamcenje.spremljena(u)), imamo = new Set(dohvaceni.map((i) => i.url));
+  const izvori = [...dohvaceni, ...(await izvoriZaZnacenje(rad.rad.tekst, citac.bajtovi, otvori, (g) => console.error(`Engleski izvor nije pročitan: ${(g as Error).message}`))).filter((i) => !imamo.has(i.url))];
   const z = izvori.length ? await poZnacenju(rad.rad.tekst, izvori, await ucitajLabse(), r.nalazi.map((n) => [n.pocetak, n.kraj])) : undefined;
   return z && { ...z, izvori };
 }

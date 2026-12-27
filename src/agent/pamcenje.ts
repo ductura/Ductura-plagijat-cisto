@@ -187,6 +187,13 @@ export class Pamcenje {
     return [...doslovni, ...izmijenjeni.map((g): [number, number] => [g.id, g.n])].map(([id, pogodaka]) => ({ url: (this.#u.adresa.get(id) as { url: string }).url, pogodaka }));
   }
 
+  /** Sve stranice s tekstom, osim povucenih, za prijenos u arhivu. */
+  *tekstovi(): Generator<{ url: string; naslov?: string; tekst: string }> {
+    for (const { url } of this.#b.prepare("select url from stranica where tekst is not null and povuceno is null order by id").all() as { url: string }[]) {
+      const s = this.spremljena(url);
+      if (s) yield { url, ...(s.naslov && { naslov: s.naslov }), tekst: s.tekst };
+    }
+  }
   spremljena(url: string): Spremljena | undefined {
     const r = this.#u.tekst.get(url) as { tekst: Uint8Array | null; vidjeno: number; naslov: string | null } | undefined;
     return r?.tekst ? { tekst: brotliDecompressSync(r.tekst).toString("utf8"), procitano: r.vidjeno, ...(r.naslov && { naslov: r.naslov }) } : undefined;

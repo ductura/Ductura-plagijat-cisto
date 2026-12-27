@@ -93,3 +93,10 @@ test("iza praznog retka pocinje nova stavka i bez prepoznatog autora, a prelomlj
   const t = `Rad o šumama i rijekama.\n\nLiteratura\n\n${popis.join("\n\n")}\n`;
   assert.deepEqual(stavkeLiterature(t).map(([a, b]) => t.slice(a, b)), popis);
 });
+
+test("isti glavni naslov s drugim podnaslovom nije isti rad, a izostavljen podnaslov ne smeta", () => {
+  const r = { naslov: "Reforma otocnih knjiznica u primorju: ni brzi rezovi ni postupne promjene", autori: "Maric, Ivo", godina: 2004, url: "https://a.example/1" };
+  assert.equal(pronadji("Maric, Ivo (2004) Reforma otocnih knjiznica u primorju: okviri, iskustva i perspektive. Zbornik radova.", [r]), undefined);
+  assert.ok(pronadji("Maric, Ivo (2004) Reforma otocnih knjiznica u primorju. Zbornik radova.", [r]));
+  assert.ok(pronadji("Maric, Ivo (2004) Reforma otocnih knjiznica u primorju: brzi rezovi i postupne promjene. Zbornik.", [r]));
+});

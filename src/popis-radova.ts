@@ -86,6 +86,18 @@ function slicnost(a: string, b: string): number {
   return (2 * isto) / (a.length + b.length - 2);
 }
 
+/** Isti glavni naslov, a posve drukciji podnaslov: drugi rad istog autora. Izostavljen podnaslov nije razlika. */
+function drugiPodnaslov(stavka: string, naslov: string): boolean {
+  const [glavni, ...ostalo] = naslov.split(/\s*:\s/), g = kljuc(glavni), njegov = new Set(rijeci(ostalo.join(" ")).filter((r) => r.length > 3).map((r) => r.slice(0, 5)));
+  if (njegov.size < 2) return false;
+  for (const m of stavka.matchAll(/\s*:\s/g)) {
+    if (!kljuc(stavka.slice(0, m.index)).endsWith(g)) continue;
+    const moj = rijeci(stavka.slice(m.index + m[0].length).split(/[.;(/„"“]/)[0]).slice(0, 8).filter((r) => r.length > 3);
+    return moj.length >= 2 && !moj.some((r) => njegov.has(r.slice(0, 5)));
+  }
+  return false;
+}
+
 /** Naslov mora stajati u stavci (ili joj biti gotovo jednak), a uz njega i prezime barem jednog autora. */
 export function pronadji(stavka: string, kandidati: readonly RadPopisa[]): Omit<NadenRad, "pocetak" | "kraj"> | undefined {
   const cijela = kljuc(stavka), sve = new Set(rijeci(stavka)), prva = rijeci(stavka).find((x) => !/^\d+$/.test(x)), naslovi = mogucNaslov(stavka).map(kljuc), godine = [...stavka.matchAll(/\b(?:1[89]|20)\d{2}(?=\b|[a-z]\b)/g)].map((m) => Number(m[0]));
@@ -94,7 +106,7 @@ export function pronadji(stavka: string, kandidati: readonly RadPopisa[]): Omit<
     // Dabar uz naslov zna dodati vrstu rada; podnaslov se u literaturi cesto izostavlja.
     const naslov = r.naslov.replace(VRSTA_RADA, ""), k = kljuc(naslov), glavni = kljuc(naslov.split(/\s*:\s|[.?!]\s/)[0]);
     if (k.length < NAJKRACI_NASLOV) continue;
-    const s = cijela.includes(k) ? 1 : glavni.length >= 25 && cijela.includes(glavni) ? 0.95 : Math.max(0, ...naslovi.map((n) => slicnost(n, k)));
+    const s = cijela.includes(k) ? 1 : glavni.length >= 25 && cijela.includes(glavni) && !drugiPodnaslov(stavka, naslov) ? 0.95 : Math.max(0, ...naslovi.map((n) => slicnost(n, k)));
     // "Prezime, Ime; Prezime, Ime": prezime od vise rijeci dovoljna je jedna rijec. Dvoslovno ("Su") vrijedi samo na pocetku stavke.
     const autor = r.autori.split(";").some((a) => rijeci(a.split(",")[0]).some((p) => (p.length > 2 && sve.has(p)) || (p.length === 2 && prva === p)));
     if (s < SLICNO || !autor) continue;

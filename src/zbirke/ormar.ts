@@ -94,6 +94,6 @@ export const dovrseniDijelovi = (korijen: string): string[] => readdirSync(korij
 /** Arhiva se zadaje okolinom, da kljuc ne prolazi kroz naredbeni redak. */
 export const otvoriOrmar = (mapa: string): Ormar => new Ormar(mapa, process.env.ZBIRKE_ARHIVA ? { adresa: process.env.ZBIRKE_ARHIVA, kljuc: process.env.ZBIRKE_KLJUC } : undefined);
 
-const NAZIVI: Record<string, string> = { znanje: "Radovi iz hrvatskih repozitorija (ZNANJE)", wikipedija: "Hrvatska Wikipedija", finepdfs: "Hrvatski PDF-ovi s interneta (FinePDFs)", fineweb: "Hrvatske web-stranice (FineWeb-2)", classla: "Hrvatske web-stranice (CLASSLA-web)", hrwac: "Hrvatske web-stranice (hrWaC)", hplt: "Hrvatske web-stranice (HPLT)" };
+const NAZIVI: Record<string, string> = { znanje: "Radovi iz hrvatskih repozitorija (ZNANJE)", wikipedija: "Hrvatska Wikipedija", finepdfs: "Hrvatski PDF-ovi s interneta (FinePDFs)", fineweb: "Hrvatske web-stranice (FineWeb-2)", classla: "Hrvatske web-stranice (CLASSLA-web)", hrwac: "Hrvatske web-stranice (hrWaC)", hplt: "Hrvatske web-stranice (HPLT)", skupljeno: "Hrvatske web-stranice (vlastiti skupljač)", literatura: "Izvori otvoreni u ranijim provjerama" };
 const broj = new Intl.NumberFormat("hr-HR");
 export const opisOpsega = (o: ReturnType<Ormar["opseg"]>): string[] => o.map((x) => `${NAZIVI[x.zbirka.replace(/[-_\d].*$/, "")] ?? x.zbirka}: ${broj.format(x.dokumenata)} dokumenata`);

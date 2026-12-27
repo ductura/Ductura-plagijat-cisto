@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { izvjestajHtml, podaciIzvjestaja } from "../src/agent/izvjestaj.ts";
-import { doiLiterature, engleskeKljucne, izvoriZaZnacenje, poZnacenju, spojiRetke } from "../src/agent/prijevodi.ts";
+import { dohvaceniZaZnacenje, doiLiterature, engleskeKljucne, izvoriZaZnacenje, poZnacenju, spojiRetke } from "../src/agent/prijevodi.ts";
 import type { ModelZnacenja } from "../src/znacenje.ts";
 
 const RAD = `Abstract
@@ -58,4 +58,19 @@ test("nesto dalja recenica ulazi samo uz nadjenu susjednu iz istog dijela izvora
   assert.equal(await broj(`${S("Prva")} ${S("Druga")}`, `${S("Alfa")} ${S("Beta")}`), 2);
   assert.equal(await broj(`${S("Druga")}`, `${S("Alfa")} ${S("Beta")}`), 0);
   assert.equal(await broj(`${S("Prva")} ${S("Druga")}`, `${S("Alfa")} ${S("Gama")} ${S("Delta")} ${S("Beta")}`), 1);
+});
+
+test("dohvacena literatura ulazi u usporedbu po znacenju jednom, a stavka bez teksta ne", () => {
+  const s = (stanje: "tekst" | "sazetak" | "bez-teksta", url: string) => ({ pocetak: 0, kraj: 1, stanje, url, naslov: "N" }), a = "https://a.example/1", b = "https://a.example/2";
+  assert.deepEqual(dohvaceniZaZnacenje([s("tekst", a), s("tekst", a), s("sazetak", b), s("bez-teksta", "https://a.example/3"), s("tekst", "https://a.example/4")], (u) => (u === a ? { tekst: "Vrtovi su ze-\nleni." } : u === b ? { tekst: "Kratko." } : u.endsWith("3") ? { tekst: "Ne." } : undefined)),
+    [{ url: a, naslov: "N", tekst: "Vrtovi su zeleni.", naveden: true }, { url: b, naslov: "N", tekst: "Kratko.", naveden: true }]);
+});
+
+test("jace prepricana recenica oznacava se samo prema navedenoj literaturi i uz zajednicke rijeci", async () => {
+  const rad = "Zajednicki vrtovi u gradovima okupljaju susjede razlicite dobi oko istog posla.", slican = "Susjedi razlicite dobi okupljaju se zbog posla u gradskim i zajednickim vrtovima.", tudi = "Stanovnici se druze dok obradjuju male parcele izmedju zgrada svojeg naselja.";
+  const m: ModelZnacenja = { oznaka: "proba-blazi", prag: 0.8, vektori: async (t) => t.map((x) => x === rad ? [1, 0, 0] : x === slican || x === tudi ? [0.75, Math.sqrt(1 - 0.75 ** 2), 0] : [0, 0, 1]) };
+  const broj = async (tekst: string, naveden?: true) => (await poZnacenju(rad, [{ url: "https://a.example/", tekst, naveden }], m, []))!.nalazi.length;
+  assert.equal(await broj(slican, true), 1);
+  assert.equal(await broj(slican), 0);
+  assert.equal(await broj(tudi, true), 0);
 });

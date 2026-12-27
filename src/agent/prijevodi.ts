@@ -6,9 +6,11 @@ import type { Raspon } from "../navodi.ts";
 import { stavkeLiterature } from "../popis-radova.ts";
 import type { Dohvat } from "../pretraga-izvora.ts";
 import { navodUzRecenicu, receniceZaUsporedbu, vektoriRecenica, NAJVISE_RECENICA, type ModelZnacenja, type MogucaSlicnost } from "../znacenje.ts";
+import type { StavkaLiterature } from "./literatura.ts";
 import { adresaTeksta, sazetak, type Djelo } from "./otvoreni.ts";
 
-export interface IzvorZnacenja { url: string; naslov?: string; tekst: string }
+/** `naveden`: rad ga sam navodi u literaturi. */
+export interface IzvorZnacenja { url: string; naslov?: string; tekst: string; naveden?: true }
 export type NalazZnacenja = Omit<MogucaSlicnost, "izvorId"> & { izvor: number };
 const PO_UPITU = 50, NAJVISE_TEKSTOVA = 12, POLJA = "id,doi,title,language,ids,locations,abstract_inverted_index";
 
@@ -42,6 +44,25 @@ export async function izvoriZaZnacenje(tekst: string, dohvati: Dohvat, otvori: (
   return [...izvori.values()];
 }
 
+/** Navedena literatura koju je agent dohvatio, na bilo kojem jeziku: najvjerojatnije mjesto prepricanog i prevedenog odlomka. */
+export function dohvaceniZaZnacenje(dohvat: readonly StavkaLiterature[], spremljena: (url: string) => { tekst: string } | undefined): IzvorZnacenja[] {
+  const izvori = new Map<string, IzvorZnacenja>();
+  for (const s of dohvat) {
+    const t = (s.stanje === "tekst" || s.stanje === "sazetak") && s.url && !izvori.has(s.url) ? spremljena(s.url)?.tekst : undefined;
+    if (t) izvori.set(s.url!, { url: s.url!, naslov: s.naslov, tekst: spojiRetke(t), naveden: true });
+  }
+  return [...izvori.values()];
+}
+
+/** Jace prepricana recenica iz literature koju rad sam navodi: blazi prag, ali uz zajednicke kljucne rijeci (mjereno u docs/30). */
+const PRAG_NAVEDENOG = 0.72, ZAJEDNICKIH = 3, UDIO_ZAJEDNICKIH = 0.34;
+const korijeni = (t: string): Set<string> => new Set((t.toLowerCase().match(/\p{L}{5,}/gu) ?? []).map((r) => r.slice(0, 5)));
+function dijeleRijeci(a: Set<string>, b: Set<string>): boolean {
+  let n = 0;
+  for (const k of a) if (b.has(k)) n++;
+  return n >= ZAJEDNICKIH && n >= UDIO_ZAJEDNICKIH * Math.min(a.size, b.size);
+}
+
 /** Uz vec nadjenu recenicu susjedna iz istog dijela istog izvora smije biti malo dalje: slucajan niz na oba mjesta je rijedak. */
 const SUSJEDNI_POPUST = 0.06, BLIZU = 2;
 const slicnost = (x: Float32Array | number[], y: Float32Array | number[]) => { let b = 0; for (let k = 0; k < y.length; k++) b += x[k] * y[k]; return b; };
@@ -53,11 +74,13 @@ export async function poZnacenju(rad: string, izvori: readonly IzvorZnacenja[], 
   const njihove = izvori.map((i) => { const r = receniceZaUsporedbu(i.tekst); ukupno += r.length; return ukupno > NAJVISE_RECENICA ? [] : r; });
   if (moje.length > NAJVISE_RECENICA) return undefined;
   const a = await vektoriRecenica(model, moje), nalazi: NalazZnacenja[] = [], naj = a.map(() => ({ b: model.prag, izvor: -1, r: [0, 0] as Raspon, red: -1 })), vektori: Awaited<ReturnType<typeof vektoriRecenica>>[] = [];
+  const blage = a.map(() => ({ b: PRAG_NAVEDENOG, izvor: -1, r: [0, 0] as Raspon, red: -1 })), moji = a.map((x) => korijeni(rad.slice(...x.raspon)));
   for (const [izvor, r] of njihove.entries()) {
     vektori.push(await vektoriRecenica(model, r));
     vektori[izvor].forEach((y, red) => a.forEach((x, i) => {
       const b = slicnost(x.vektor, y.vektor);
       if (b >= naj[i].b) naj[i] = { b, izvor, r: y.raspon, red };
+      if (izvori[izvor].naveden && b >= blage[i].b && dijeleRijeci(moji[i], korijeni(izvori[izvor].tekst.slice(...y.raspon)))) blage[i] = { b, izvor, r: y.raspon, red };
     }));
   }
   const sigurni = naj.map((n) => ({ ...n }));
@@ -69,6 +92,6 @@ export async function poZnacenju(rad: string, izvori: readonly IzvorZnacenja[], 
       if (red !== s.red && b >= najvise) { najvise = b; naj[i] = { b, izvor: s.izvor, r: y.raspon, red }; }
     }
   });
-  a.forEach((x, i) => { const n = naj[i]; if (n.izvor >= 0) nalazi.push({ izvor: n.izvor, pocetak: x.raspon[0], kraj: x.raspon[1], uIzvoru: { pocetak: n.r[0], kraj: n.r[1] }, navod: navodUzRecenicu(rad, x.raspon) }); });
+  a.forEach((x, i) => { const n = naj[i].izvor >= 0 ? naj[i] : blage[i]; if (n.izvor >= 0) nalazi.push({ izvor: n.izvor, pocetak: x.raspon[0], kraj: x.raspon[1], uIzvoru: { pocetak: n.r[0], kraj: n.r[1] }, navod: navodUzRecenicu(rad, x.raspon) }); });
   return { izvora: njihove.filter((r) => r.length).length, nalazi };
 }

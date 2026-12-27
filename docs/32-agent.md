@@ -50,6 +50,23 @@ Ograničenja: mjerenje je na skupu na kojem je agent razvijan. Dio državnih str
 
 Osvježavanje već skupljenih stranica još ne postoji.
 
+## Dohvat navedene literature
+
+Svaku stavku popisa literature agent pokušava nabaviti, usporediti s radom i zapamtiti za sljedeće radove (`src/agent/literatura.ts`).
+
+1. Prvo gleda priložene datoteke (`--prilozi mapa`) i pamćenje.
+2. Zatim otvara poveznicu iz stavke, a DOI i naslov traži u OpenAlexu, do osam naslova u jednom upitu.
+3. Otvara samo ono što je javno dostupno i provjerava da je na početku teksta baš naslov navedenog rada. Datoteke iz repozitorija Dabra ne preuzima, a knjižnice s neovlaštenim kopijama ne otvara ni kad ih rad navodi.
+4. Tekst i podaci o radu idu u pamćenje. Isti izvor ne preuzima se dvaput, a neuspjeh se ponovno pokušava nakon 30 dana.
+
+U izvještaju uz svaku stavku piše je li uspoređen puni tekst, samo sažetak, ili teksta nema. Kad je izvor prepisanog odlomka naveden u literaturi, a uz odlomak nije, izvještaj to kaže. `--bez-dohvata` isključuje ovaj dio. OpenAlexu se šalju samo naslov i DOI.
+
+Skenirane stranice rada i izvora čitaju se prepoznavanjem teksta na istom računalu (najviše 40 stranica, oko 4,5 s po stranici). Slika unutar inače čitljive stranice i sken u DOCX-u ne čitaju se.
+
+## Skupni upiti
+
+Tražilice dobivaju više odlomaka u jednom upitu: OpenAlex 16, OpenAIRE 5. Rezultat je isti kao za zasebne upite. Prvo ide po jedan upit za svaki odlomak rada, pa tek onda drugi, da kraj rada ne ostane nepretražen kad ponestane vremena. OpenAlex veće skupne upite prima jednom u sekundi, i toga se agent drži. Sažetak iz odgovora uspoređuje se prije otvaranja stranice zapisa.
+
 ## Provjera literature
 
 Agent popis literature uspoređuje s popisom radova iz Hrčka i Dabra (`src/popis-radova.ts`) i u izvještaju navodi pronađene radove s poveznicom. Rad je pronađen kad mu naslov stoji u stavci (ili je gotovo jednak) i kad je uz njega prezime barem jednog autora. Kad se godina razlikuje za više od jedne, izvještaj to napiše. Za ostale stavke ne tvrdi ništa: u popisu nema knjiga, stranih izvora ni svih novijih radova.

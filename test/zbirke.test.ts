@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { spojiIndekse } from "../src/zbirke/veliki.ts";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -266,3 +268,16 @@ test("kratki clanci po istom predlosku nisu ponavljanje", mapa((m) => {
   assert.ok(razliciti.size > 150);
   assert.equal(spojiIndekse(m, ["z"], join(m, "veliki")).dokumenata, razliciti.size);
 }));
+
+test("alat za arhivu iz pamcenja pravi dio koji pretraga cita, bez povucenih stranica i bez prepisivanja starog dijela", async () => {
+  const m = mkdtempSync(join(tmpdir(), "u-ormar-")), baza = join(m, "p.sqlite"), p = new Pamcenje(baza);
+  p.zapamti("https://a.example/1", "Vrtovi na krovovima gradskih kuca zadrzavaju kisnicu i hlade stanove u najtoplijem dijelu ljeta, pa ih grad potice.", "Vrtovi");
+  p.zapamti("https://a.example/2", "Ribari na otoku popravljaju mreze zimi, kada bura danima ne dopusta izlazak brodova iz stare luke.");
+  p.povuci("https://a.example/2"); p.zatvori();
+  const alat = (...a: string[]) => spawnSync(process.execPath, [fileURLToPath(new URL("../alati/u-ormar.ts", import.meta.url)), ...a], { encoding: "utf8" }), dio = join(m, "ormar", "literatura", "000");
+  assert.equal(alat(dio, "--pamcenje", baza).status, 0);
+  assert.notEqual(alat(dio, "--pamcenje", baza).status, 0);
+  const o = new Ormar(join(m, "ormar"));
+  assert.deepEqual(o.opseg(), [{ zbirka: "literatura", dokumenata: 1 }]);
+  rmSync(m, { recursive: true });
+});
