@@ -6,6 +6,7 @@ import { test } from "node:test";
 import { bajtovi, izVertikale, izZnanja, retci, sWeba, uveziTok } from "../alati/uvezi-zbirku.ts";
 import { nizovi } from "../src/zbirke/indeks.ts";
 import { istrazi } from "../src/agent/istraga.ts";
+import { naViseJezgri } from "../src/agent/usporedba.ts";
 import { Pamcenje } from "../src/agent/pamcenje.ts";
 import { osvjezi } from "../src/agent/pretraga-rada.ts";
 import { provjeriPodudarnost, ZbirkaUMemoriji } from "../src/provjera.ts";
@@ -187,4 +188,18 @@ test("odlomak s promijenjenom svakom trecom rijeci oznacen je cijeli, a nekoliko
   assert.ok(p[0].kraj - p[0].pocetak > 0.9 * odlomak.join(" ").length);
   const rasuto = Array.from({ length: 12 }, (_, i) => [...izvor.slice(i * 100, i * 100 + 2), ...slucajan(7000 + i, 4)]).flat().join(" ");
   assert.equal(provjeriPodudarnost(rasuto, zbirka).podudaranja.length, 0);
+});
+
+test("vise jezgri daje isti nalaz kao jedna, a zatvaranje ne ostavlja poslove da vise", async () => {
+  const izvori = Array.from({ length: 12 }, (_, i) => slucajan(50 + i, 1500)), rad = izvori.flatMap((w, i) => [...slucajan(9100 + i, 60), ...w.slice(300, 340)]).join(" ");
+  const nalazi = async (jezgri: number) => {
+    const j = naViseJezgri(rad, jezgri);
+    try { return await Promise.all(izvori.map((w) => j.usporedi(w.join(" ")))); } finally { j.zatvori(); }
+  };
+  const jedna = await nalazi(1);
+  assert.deepEqual(jedna.map((p) => p.length), izvori.map(() => 1));
+  assert.deepEqual(await nalazi(3), jedna);
+  const j = naViseJezgri(rad, 2), cekaju = Promise.allSettled(izvori.map((w) => j.usporedi(w.join(" "))));
+  j.zatvori();
+  assert.ok((await cekaju).every((x) => x.status === "rejected"));
 });

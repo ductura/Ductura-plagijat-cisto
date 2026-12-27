@@ -1,5 +1,7 @@
 # Plan: svi izvori
 
+Faze posla i zadaci su u [docs/36](36-plan-po-fazama.md).
+
 Stanje 27. 12. 2026. Cilj je imati svaki izvor iz kojeg hrvatski student može prepisati. Veličine s oznakom ~ su procjene iz uzoraka, ostale su očitane na izvoru.
 
 ## Kratko
@@ -12,7 +14,7 @@ Stanje 27. 12. 2026. Cilj je imati svaki izvor iz kojeg hrvatski student može p
 
 1. **Arhiva** (`src/zbirke/ormar.ts`): svaka zbirka podijeljena je na dijelove. Dio ima stisnute tekstove, mjesto svakog dokumenta i indeks. Prekinut uvoz ponavlja samo nedovršen dio.
 2. **Indeks** (`src/zbirke/indeks.ts`): oko trećine ukupne veličine. Traži i izmijenjen tekst. Ne treba poslužitelj baze.
-3. **Pretraga**: indeks stoji na računalu koje provjerava, a tekst se dohvaća samo za predložene izvore. Dohvat iz arhive na daljinu još nije napravljen.
+3. **Pretraga**: indeks stoji na računalu koje provjerava, a tekst se dohvaća samo za predložene izvore.
 4. **Uvoz**: `node alati/uvezi-zbirku.ts <ime> <mapa>`.
 
 ## Faza 1: hrvatska jezgra (u tijeku)
@@ -150,7 +152,7 @@ Slobodna licenca zbirke ne pokriva pojedine radove u njoj. U uzorku ZNANJA 768 o
 1. Dovršiti faze 1 i 2 (uvoz teče).
 2. Spojiti novi indeks s provjerom, uz dohvat teksta iz privatne arhive. **Napravljeno 27. 12.**
 3. Bolje prepoznati izmijenjen tekst. **Napravljeno 27. 12.**, mjere su u docs/22.
-4. Ubrzati provjeru: usporedba na više jezgri.
+4. Ubrzati provjeru: usporedba na više jezgri. **Napravljeno 27. 12.**
 5. Ukloniti ponovljene stranice među zbirkama i izmjeriti pretragu na svemu zajedno.
 6. Ćirilica i ekavica, zatim faza 3.
 7. Prepoznavanje prijevoda uz OPUS, zatim faza 4.
