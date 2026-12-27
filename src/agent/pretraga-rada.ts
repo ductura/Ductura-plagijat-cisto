@@ -4,7 +4,7 @@ import { narodneNovine, openAire, openAlex, type Dohvat } from "../pretraga-izvo
 import { NAJMANJA_PAUZA_S, PristojnaMreza } from "../uvoz/mreza.ts";
 import { Arhiva } from "./arhiva.ts";
 import { Citac } from "./citac.ts";
-import { istrazi, pravniTekst, type Istraga, type IzvorPretrage, type OpcaPretraga } from "./istraga.ts";
+import { istrazi, pravniTekst, type Istraga, type IzvorPretrage, type OpcaPretraga, type Zbirke } from "./istraga.ts";
 import type { Pamcenje } from "./pamcenje.ts";
 
 /** Sucelja koja se smiju pitati bez modela i bez kljuca; najsire i najjeftinije ide prvo. */
@@ -20,12 +20,12 @@ export interface WebIshod { izvori: WebIzvor[]; odlomaka: number; nepretrazeno: 
 /** Dijelovi teksta idu vanjskim trazilicama, pa o ukljucivanju odlucuje onaj tko ugradjuje servis. `prvi` dobiva stranice iz pamcenja cim su procitane, prije pretrage. */
 export type WebPretraga = (tekst: string, prvi?: (w: WebIshod) => Promise<void>) => Promise<WebIshod>;
 
-export interface PostavkePretrage { pamcenje: Pamcenje; opca?: OpcaPretraga; agenata?: number; najviseOpcih?: number; rokMs?: number; citac?: () => Citac }
+export interface PostavkePretrage { pamcenje: Pamcenje; zbirke?: Zbirke; opca?: OpcaPretraga; agenata?: number; najviseOpcih?: number; rokMs?: number; citac?: () => Citac }
 
 /** Prvi rezultat ceka tudje posluzitelje samo ovoliko; ostalo stigne u drugom koraku. */
 export const PRVI_KORAK = { rokMs: 30_000, najviseStranica: 30 };
-/** Wikipedija dolazi iz sluzbene kopije, a njezine se stranice ne obilaze. */
-export const osvjezi = (url: string): boolean => !new URL(url).host.endsWith(".wikipedia.org");
+/** Wikipedija dolazi iz sluzbene kopije, a datoteke repozitorija Dabra traze potvrdu covjeka: te se adrese ne obilaze. */
+export const osvjezi = (url: string): boolean => { const u = new URL(url); return !u.host.endsWith(".wikipedia.org") && !u.pathname.includes("/islandora/object/"); };
 const OSVJEZI_MREZU_MS = 3_600_000;
 
 /** Stranica procitana u prvom koraku ne otvara se ponovno u drugom. */
@@ -56,7 +56,7 @@ export function napraviPretragu({ citac, ...o }: PostavkePretrage): (tekst: stri
       const p = citac.pdf.get(x.url), izvornik = p && izvornikPdf(p.rad, p.datoteka);
       return { url: x.url, tekst: x.tekst, procitano, naslov: citac.naslovi.get(x.url), html: citac.html.get(x.url), pdf: p && izvornik && { adresa: p.adresa, pomak: p.pomak, ...izvornik } };
     }) });
-    const brzo = prvi && istrazi(tekst, { pamcenje: o.pamcenje, agenata: o.agenata, otvori, naslov, pusti: citac.pusti, ...PRVI_KORAK })
+    const brzo = prvi && istrazi(tekst, { pamcenje: o.pamcenje, zbirke: o.zbirke, agenata: o.agenata, otvori, naslov, pusti: citac.pusti, ...PRVI_KORAK })
       .then((i) => i.izvori.length ? prvi({ ...ishod(i), cijeliWeb: false, nepretrazeno: i.odlomaka }) : undefined);
     const moj = Promise.all([red, brzo]).then(async () => {
       const istraga = await istrazi(tekst, { ...o, otvori, naslov, osvjezi, pusti: citac.pusti, trazilice: izravne(citac.bajtovi) });

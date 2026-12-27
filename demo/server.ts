@@ -8,6 +8,7 @@ import { dirname } from "node:path";
 import { parseArgs } from "node:util";
 import { HaikuPretraga } from "../src/agent/haiku.ts";
 import { Pamcenje } from "../src/agent/pamcenje.ts";
+import { otvoriOrmar } from "../src/zbirke/ormar.ts";
 import { napraviPretragu, type WebPretraga } from "../src/agent/pretraga-rada.ts";
 import { Kljucevi } from "../src/baza/kljuc.ts";
 import { GRANICE } from "../src/citanje/rad.ts";
@@ -23,7 +24,7 @@ const PRIKAZ = ["izvjestaj.html", "izvjestaj.css", "izvjestaj.js", "dijelovi.js"
 const DATOTEKE = new Map([["/", "../demo/index.html"], ...PRIKAZ.map((x): [string, string] => [`/prikaz/${x}`, `../prikaz/${x}`])]);
 const VRSTE: Record<string, string> = { html: "text/html; charset=utf-8", css: "text/css; charset=utf-8", js: "text/javascript; charset=utf-8", woff2: "font/woff2" };
 
-const { radovi, web, pamcenje } = parseArgs({ options: { radovi: { type: "string" }, web: { type: "boolean", default: false }, pamcenje: { type: "string", default: "podaci/pamcenje.sqlite" } } }).values;
+const { radovi, web, pamcenje, zbirke } = parseArgs({ options: { zbirke: { type: "string" }, radovi: { type: "string" }, web: { type: "boolean", default: false }, pamcenje: { type: "string", default: "podaci/pamcenje.sqlite" } } }).values;
 const { pool, ugasi } = await lokalniPostgres();
 const kljucevi = new Kljucevi(randomBytes(32), 1), domacin = new DemoDomacin();
 const model = imaModel() ? await ucitajLabse() : null;
@@ -34,7 +35,7 @@ const ucitani: string[] = [];
 let pretraga: WebPretraga | null = null;
 if (web) {
   mkdirSync(dirname(pamcenje), { recursive: true });
-  const opca = process.env.ANTHROPIC_API_KEY ? new HaikuPretraga() : undefined, trazi = napraviPretragu({ pamcenje: new Pamcenje(pamcenje), opca, rokMs: 8 * 60_000 });
+  const opca = process.env.ANTHROPIC_API_KEY ? new HaikuPretraga() : undefined, trazi = napraviPretragu({ pamcenje: new Pamcenje(pamcenje), zbirke: zbirke ? otvoriOrmar(zbirke) : undefined, opca, rokMs: 8 * 60_000 });
   pretraga = async (t) => (await trazi(t)).web;
   console.log(opca ? "Internet se pretražuje i preko Haikua." : "Od interneta se pretražuju samo Narodne novine i već pročitane stranice (nema ANTHROPIC_API_KEY).");
 }

@@ -1,5 +1,5 @@
 // Istraga jednog rada na internetu.
-//   npm run agent -- rad.docx [--agenata 8] [--pamcenje podaci/pamcenje.sqlite] [--opcih 30] [--izvjestaj podaci/izvjestaj.html] [--popis podaci/popis-radova.sqlite]
+//   npm run agent -- rad.docx [--agenata 8] [--pamcenje podaci/pamcenje.sqlite] [--opcih 30] [--zbirke podaci/zbirke] [--izvjestaj podaci/izvjestaj.html] [--popis podaci/popis-radova.sqlite]
 // Literatura se usporedjuje s popisom Hrcka i Dabra: s LEKTA_URL i LEKTA_KLJUC iz Lektine baze, inace iz datoteke --popis.
 // Bez kljuca radi pamcenje i izravna pretraga. S ANTHROPIC_API_KEY ukljucuje se i Haiku, koji se placa.
 import { existsSync } from "node:fs";
@@ -13,12 +13,13 @@ import { izvjestajHtml, podaciIzvjestaja, type StanjePretrage } from "../src/age
 import { spremiKopije } from "../src/agent/kopije.ts";
 import { istrazi, type Istraga } from "../src/agent/istraga.ts";
 import { Pamcenje } from "../src/agent/pamcenje.ts";
+import { otvoriOrmar } from "../src/zbirke/ormar.ts";
 import { procitajRad } from "../src/citanje/index.ts";
 import { Crossref, dopuniCrossrefom } from "../src/crossref.ts";
 import { LektinPopis, LokalniPopis, provjeriLiteraturu, type ProvjeraLiterature } from "../src/popis-radova.ts";
 import { izravne, jednom, osvjezi, PRVI_KORAK } from "../src/agent/pretraga-rada.ts";
 
-const { values: v, positionals: [put] } = parseArgs({ allowPositionals: true, options: { agenata: { type: "string", default: "8" }, pamcenje: { type: "string", default: "podaci/pamcenje.sqlite" }, opcih: { type: "string", default: "30" }, izvjestaj: { type: "string", default: "podaci/izvjestaj.html" }, popis: { type: "string", default: "podaci/popis-radova.sqlite" } } });
+const { values: v, positionals: [put] } = parseArgs({ allowPositionals: true, options: { zbirke: { type: "string" }, agenata: { type: "string", default: "8" }, pamcenje: { type: "string", default: "podaci/pamcenje.sqlite" }, opcih: { type: "string", default: "30" }, izvjestaj: { type: "string", default: "podaci/izvjestaj.html" }, popis: { type: "string", default: "podaci/popis-radova.sqlite" } } });
 if (!put) throw new Error("navedi datoteku rada (PDF, DOCX ili TXT)");
 const agenata = Number(v.agenata), najviseOpcih = Number(v.opcih);
 if (!(agenata >= 1) || !(najviseOpcih >= 0)) throw new Error("--agenata i --opcih su brojevi");
@@ -44,7 +45,7 @@ const popis = LEKTA_URL && LEKTA_KLJUC ? new LektinPopis(LEKTA_URL, LEKTA_KLJUC)
 const literatura: Promise<ProvjeraLiterature | undefined> = popis ? provjeriLiteraturu(rad.rad.tekst, popis).catch((g: Error) => { console.error(`Literatura nije provjerena: ${g.message}`); return undefined; }) : Promise.resolve(undefined);
 // Crossref dopusta jedan upit u sekundi, pa strani radovi ulaze tek u konacni izvjestaj.
 const saStranima = literatura.then((l) => dopuniCrossrefom(rad.rad.tekst, l ?? null, new Crossref())).catch(() => literatura);
-const osnovno = { pamcenje, otvori, naslov: (url: string) => citac.naslovi.get(url), pusti: citac.pusti, agenata };
+const osnovno = { pamcenje, zbirke: v.zbirke ? otvoriOrmar(v.zbirke) : undefined, otvori, naslov: (url: string) => citac.naslovi.get(url), pusti: citac.pusti, agenata };
 const brzo = await istrazi(rad.rad.tekst, { ...osnovno, ...PRVI_KORAK });
 await zapisi(brzo, { odlomaka: brzo.odlomaka, nepretrazeno: brzo.odlomaka, cijeliWeb: false, traje: true });
 console.log(`Prvi rezultat nakon ${((Date.now() - pocetak) / 1000).toFixed(1)} s, izvora: ${brzo.izvori.length}. Pretraga interneta još traje: ${v.izvjestaj}`);

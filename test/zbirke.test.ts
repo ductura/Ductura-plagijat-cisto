@@ -1,10 +1,13 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, statSync } from "node:fs";
+import { mkdtempSync, readFileSync, renameSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { bajtovi, izVertikale, izZnanja, retci, sWeba, uveziTok } from "../alati/uvezi-zbirku.ts";
 import { nizovi } from "../src/zbirke/indeks.ts";
+import { istrazi } from "../src/agent/istraga.ts";
+import { Pamcenje } from "../src/agent/pamcenje.ts";
+import { osvjezi } from "../src/agent/pretraga-rada.ts";
 import { Ormar, Pisac } from "../src/zbirke/ormar.ts";
 
 const SLOGOVI = "ka lo mi re tu ve za bo di fe gu ha ne po ri su to vu ze pla kro sti dra gle".split(" ");
@@ -15,7 +18,7 @@ function slucajan(sjeme: number, n: number): string[] {
 }
 const mapa = (radi: (m: string) => void | Promise<void>) => async () => { const m = mkdtempSync(join(tmpdir(), "ormar-")); try { await radi(m); } finally { rmSync(m, { recursive: true, force: true }); } };
 
-test("ormar nalazi izvor doslovnog i izmijenjenog odlomka i vraca cijeli dokument", mapa((m) => {
+test("ormar nalazi izvor doslovnog i izmijenjenog odlomka i vraca cijeli dokument", mapa(async (m) => {
   const tekstovi = Array.from({ length: 300 }, (_, i) => slucajan(i + 1, 400));
   for (const dio of [0, 1]) {
     const p = new Pisac(join(m, "z", `0${dio}`));
@@ -27,7 +30,7 @@ test("ormar nalazi izvor doslovnog i izmijenjenog odlomka i vraca cijeli dokumen
   assert.equal(o.dijelova, 2);
   for (const [i, svaka] of [[7, 0], [120, 0], [299, 0], [42, 6], [201, 6]]) {
     const rad = [...slucajan(9000 + i, 300), ...tekstovi[i].slice(100, 200).map((w, k) => (svaka && k % svaka === 0 ? "promijenjeno" : w)), ...slucajan(8000 + i, 300)].join(" ");
-    const k = o.kandidati(rad)[0], d = o.dokument(k.dio, k.dokument);
+    const k = o.kandidati(rad)[0], d = await o.dokument(k.dio, k.dokument);
     assert.equal(d.url, `https://primjer.hr/${i}`);
     assert.equal(d.tekst, tekstovi[i].join(" "));
   }
@@ -88,7 +91,7 @@ test("stisnuta zbirka ide trojici radnika, nastavlja gdje je stala i ne dira got
   const o = new Ormar(m);
   assert.deepEqual([o.dokumenata, statSync(prvi).mtimeMs], [64, prije]);
   const k = o.kandidati(slucajan(65, 120).slice(20, 100).join(" "))[0];
-  assert.equal(o.dokument(k.dio, k.dokument).url, "https://primjer.hr/64");
+  assert.equal((await o.dokument(k.dio, k.dokument)).url, "https://primjer.hr/64");
   o.zatvori();
 }));
 
@@ -117,4 +120,37 @@ test("stranica bez adrese ili s premalo teksta ne ulazi", () => {
   assert.equal(sWeba({ url: "", text }), null);
   assert.equal(sWeba({ url: "https://primjer.hr", text: "kratko" }), null);
   assert.deepEqual(sWeba({ url: "https://primjer.hr", text }), { url: "https://primjer.hr", tekst: text.trim() });
+});
+
+test("provjera rada koristi zbirku, a tekst dohvaca iz arhive kad nije na disku", mapa(async (m) => {
+  const izvor = slucajan(3, 400), p = new Pisac(join(m, "z", "000"));
+  for (let i = 10; i < 60; i++) p.dodaj({ url: `https://primjer.hr/${i}`, tekst: slucajan(i, 400).join(" ") });
+  p.dodaj({ url: "https://primjer.hr/izvor", naslov: "Izvor", tekst: izvor.join(" ") });
+  p.zavrsi();
+  const rad = [...slucajan(9001, 200), ...izvor.slice(100, 180), ...slucajan(9002, 200)].join(" ");
+  const pamcenje = new Pamcenje(join(m, "p.sqlite")), otvori = async (): Promise<string> => { throw new Error("mreza se ne smije pitati"); };
+  const provjeri = async (zbirke: Ormar) => { const r = await istrazi(rad, { pamcenje, zbirke, otvori }); zbirke.zatvori(); return r; };
+  const s = await provjeri(new Ormar(m));
+  assert.deepEqual(s.izvori.map((x) => [x.url, x.spremljeno?.naslov]), [["https://primjer.hr/izvor", "Izvor"]]);
+  assert.ok(s.nalazi[0].rijeci >= 75);
+
+  const put = join(m, "z", "000", "tekst.zst"), sadrzaj = readFileSync(put), zahtjevi: [string, string, string][] = [];
+  renameSync(put, `${put}.negdje`);
+  const dohvati = (async (u: string, o: { headers: Record<string, string> }) => {
+    zahtjevi.push([u, o.headers.range, o.headers.authorization]);
+    const [a, b] = o.headers.range.match(/\d+/g)!.map(Number);
+    return new Response(new Uint8Array(sadrzaj.subarray(a, b + 1)), { status: 206 });
+  }) as unknown as typeof fetch;
+  const d = await provjeri(new Ormar(m, { adresa: "https://arhiva.primjer.hr", kljuc: "k", dohvati }));
+  assert.deepEqual(d.nalazi, s.nalazi);
+  assert.deepEqual([zahtjevi[0][0], zahtjevi[0][2]], ["https://arhiva.primjer.hr/z/000/tekst.zst", "Bearer k"]);
+  // Bez teksta i bez arhive to je zabiljezena greska, a ne cist rad.
+  const bez = await provjeri(new Ormar(m));
+  assert.deepEqual([bez.nalazi.length, Object.keys(bez.greske)], [0, ["tekst nije na disku, a arhiva nije zadana"]]);
+  pamcenje.zatvori();
+}));
+
+test("datoteka iz Dabra ne otvara se ponovno", () => {
+  assert.equal(osvjezi("https://repository.primjer.hr/islandora/object/x%3A1/datastream/FILE0/view"), false);
+  assert.equal(osvjezi("https://primjer.hr/clanak"), true);
 });

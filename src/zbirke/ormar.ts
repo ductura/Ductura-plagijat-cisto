@@ -1,6 +1,6 @@
 // Jedan dio velike zbirke na disku: stisnuti tekstovi, mjesto svakog dokumenta i zbijeni indeks (indeks.ts).
 // Dio je gotov tek kad postoji indeks/opis.json, pa se prekinut uvoz prepozna i ponovi samo za taj dio.
-import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, rmSync, writeFileSync, writeSync } from "node:fs";
+import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, rmSync, statSync, writeFileSync, writeSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { constants, zstdCompressSync, zstdDecompressSync } from "node:zlib";
@@ -45,13 +45,17 @@ export class Pisac {
 
 export interface Nalaz extends Kandidat { dio: string }
 
-/** Svi gotovi dijelovi ispod jedne mape (npr. znanje/00, znanje/01, finepdfs/00). */
+/** Arhiva na daljinu: ondje su isti dijelovi pod istim putanjama. Kljuc ide samo toj adresi, ne i posluziteljima na koje ona preusmjeri. */
+export interface Arhiva { adresa: string; kljuc?: string; dohvati?: typeof fetch }
+
+/** Svi gotovi dijelovi ispod jedne mape (npr. znanje/000, finepdfs/001). Na disku moraju biti indeks i mjesta.bin; tekst moze ostati u arhivi. */
 export class Ormar {
-  #dijelovi = new Map<string, { indeks: VelikiIndeks; mapa: string }>();
-  constructor(korijen: string) {
+  #dijelovi = new Map<string, { indeks: VelikiIndeks; mapa: string; uvezeno: number }>(); #arhiva?: Arhiva;
+  constructor(korijen: string, arhiva?: Arhiva) {
+    this.#arhiva = arhiva;
     for (const p of readdirSync(korijen, { recursive: true, encoding: "utf8" }).sort()) if (/(^|[\\/])indeks[\\/]opis\.json$/.test(p)) {
-      const dio = p.replace(/[\\/]?indeks[\\/]opis\.json$/, "").replaceAll("\\", "/"), mapa = join(korijen, dio);
-      if (existsSync(join(mapa, "mjesta.bin"))) this.#dijelovi.set(dio, { indeks: new VelikiIndeks(join(mapa, "indeks")), mapa });
+      const dio = p.replace(/[\\/]?indeks[\\/]opis\.json$/, "").replaceAll("\\", "/"), mapa = join(korijen, dio), mjesta = join(mapa, "mjesta.bin");
+      if (existsSync(mjesta)) this.#dijelovi.set(dio, { indeks: new VelikiIndeks(join(mapa, "indeks")), mapa, uvezeno: statSync(mjesta).mtimeMs });
     }
   }
   get dokumenata(): number { return [...this.#dijelovi.values()].reduce((a, d) => a + d.indeks.opis.dokumenata, 0); }
@@ -61,12 +65,29 @@ export class Ormar {
     for (const [dio, d] of this.#dijelovi) for (const k of d.indeks.kandidati(rad, najvise, poDijelu)) sve.push({ ...k, dio });
     return sve.sort((a, b) => b.tezina - a.tezina).filter((k) => { const m = Math.floor(k.mjesto / 100), n = broj.get(m) ?? 0; broj.set(m, n + 1); return n < poDijelu; }).slice(0, najvise);
   }
-  dokument(dio: string, i: number): Dokument {
-    const { mapa } = this.#dijelovi.get(dio)!, m = Buffer.alloc(MJESTO), fm = openSync(join(mapa, "mjesta.bin"), "r");
+  async dokument(dio: string, i: number): Promise<Dokument & { uvezeno: number }> {
+    const { mapa, uvezeno } = this.#dijelovi.get(dio)!, m = Buffer.alloc(MJESTO), fm = openSync(join(mapa, "mjesta.bin"), "r");
     try { if (readSync(fm, m, 0, MJESTO, i * MJESTO) !== MJESTO) throw new Error(`nema dokumenta ${dio}/${i}`); } finally { closeSync(fm); }
-    const b = Buffer.alloc(m.readUInt32LE(8)), f = openSync(join(mapa, "tekst.zst"), "r");
-    try { readSync(f, b, 0, b.length, m.readDoubleLE(0)); } finally { closeSync(f); }
-    return JSON.parse(zstdDecompressSync(b).toString("utf8").split("\n")[m.readUInt32LE(12)]) as Dokument;
+    const b = await this.#blok(dio, mapa, m.readDoubleLE(0), m.readUInt32LE(8));
+    return { ...(JSON.parse(zstdDecompressSync(b).toString("utf8").split("\n")[m.readUInt32LE(12)]) as Dokument), uvezeno };
+  }
+  async #blok(dio: string, mapa: string, od: number, n: number): Promise<Buffer> {
+    const put = join(mapa, "tekst.zst");
+    if (existsSync(put)) {
+      const b = Buffer.alloc(n), f = openSync(put, "r");
+      try { if (readSync(f, b, 0, n, od) !== n) throw new Error(`${put} je krnji`); } finally { closeSync(f); }
+      return b;
+    }
+    if (!this.#arhiva) throw new Error("tekst nije na disku, a arhiva nije zadana");
+    const { adresa, kljuc, dohvati = fetch } = this.#arhiva;
+    const o = await dohvati(`${adresa}/${dio}/tekst.zst`, { headers: { range: `bytes=${od}-${od + n - 1}`, ...(kljuc && { authorization: `Bearer ${kljuc}` }) } });
+    if (o.status !== 206) { await o.body?.cancel(); throw new Error(`arhiva: HTTP ${o.status}`); }
+    const b = Buffer.from(await o.arrayBuffer());
+    if (b.length !== n) throw new Error("arhiva: krnji odgovor");
+    return b;
   }
   zatvori(): void { for (const d of this.#dijelovi.values()) d.indeks.zatvori(); }
 }
+
+/** Arhiva se zadaje okolinom, da kljuc ne prolazi kroz naredbeni redak. */
+export const otvoriOrmar = (mapa: string): Ormar => new Ormar(mapa, process.env.ZBIRKE_ARHIVA ? { adresa: process.env.ZBIRKE_ARHIVA, kljuc: process.env.ZBIRKE_KLJUC } : undefined);

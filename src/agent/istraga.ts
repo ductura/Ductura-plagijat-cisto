@@ -12,7 +12,10 @@ export interface IzvorPretrage extends Trazilica { /** Bez toga trazilica dobiva
 /** Pretraga cijelog weba, npr. Haiku; vraca samo adrese, nikad zakljucak. */
 export interface OpcaPretraga { naziv: string; trazi(odlomak: string): Promise<string[]> }
 export interface Nalaz { url: string; pocetak: number; kraj: number; rijeci: number; kategorija: Kategorija; izPamcenja: boolean }
+/** Velika gotova zbirka (src/zbirke/ormar.ts). Samo predlaze i daje tekst; o podudaranju odlucuje isti motor. */
+export interface Zbirke { kandidati(rad: string): { dio: string; dokument: number }[]; dokument(dio: string, i: number): Promise<{ url: string; tekst: string; naslov?: string; uvezeno: number }> }
 export interface OpcijeIstrage {
+  zbirke?: Zbirke;
   pamcenje: Pamcenje; otvori: (url: string) => Promise<string>;
   /** Nakon roka ne pocinje nista novo, a odlomci do kojih se nije stiglo broje se kao nepretrazeni. */
   rokMs?: number;
@@ -81,7 +84,7 @@ export async function istrazi(rad: string, o: OpcijeIstrage): Promise<Istraga> {
     for (const [x, y] of dijelovi) { zbroj += Math.max(0, y - Math.max(x, dokle)); dokle = Math.max(dokle, y); }
     return zbroj * 2 >= b - a;
   }
-  function pogledaj(url: string, izPamcenja = false): Promise<void> {
+  function pogledaj(url: string, izPamcenja = false, izZbirke?: Spremljena): Promise<void> {
     let p = videno.get(url);
     if (p) return p;
     videno.set(url, p = (async () => {
@@ -94,7 +97,7 @@ export async function istrazi(rad: string, o: OpcijeIstrage): Promise<Istraga> {
           pamcenje.zapamti(url, t, o.naslov?.(url));
           return t;
         };
-        const s = pamcenje.spremljena(url);
+        const s = pamcenje.spremljena(url) ?? izZbirke;
         if (!s) { usporedi(url, await otvori(), izPamcenja); return; }
         trosak.izPamcenja++;
         const svjez = o.osvjezi?.(url) && podudara(s.tekst) ? await otvori().catch((g) => { if (nemaStranice(g)) throw g; greska(g); }) : undefined;
@@ -111,6 +114,10 @@ export async function istrazi(rad: string, o: OpcijeIstrage): Promise<Istraga> {
   };
 
   await uRedu(pamcenje.kandidati(rad), (k) => pogledaj(k.url, true));
+  if (o.zbirke) await uRedu(o.zbirke.kandidati(rad), async ({ dio, dokument }) => {
+    if (isteklo()) return;
+    try { const d = await uRoku(o.zbirke!.dokument(dio, dokument)); await pogledaj(d.url, true, { tekst: d.tekst, naslov: d.naslov, procitano: d.uvezeno }); } catch (g) { greska(g); }
+  });
 
   await uRedu(odlomci, async (r) => {
     const t = rad.slice(...r);
