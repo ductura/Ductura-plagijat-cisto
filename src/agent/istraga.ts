@@ -4,6 +4,7 @@
 // zatvara i druge odlomke. U izvjestaj ulazi samo ono sto je motor podudario.
 import { popisLiterature, type Raspon } from "../navodi.ts";
 import { nizovi, type Trazilica } from "../pretraga-izvora.ts";
+import { odaberiIzvore } from "./izbor.ts";
 import { naViseJezgri } from "./usporedba.ts";
 import { provjeriPodudarnost, ZbirkaUMemoriji, type Kategorija, type Podudaranje } from "../provjera.ts";
 import { nemaStranice } from "../uvoz/mreza.ts";
@@ -35,6 +36,8 @@ export interface Istraga {
   nalazi: Nalaz[];
   /** Tekst stranica s nalazom, za izvjestaj i oznacene kopije. `spremljeno` ima samo stranica koja je uzeta iz pamcenja. */
   izvori: { url: string; tekst: string; spremljeno?: Pick<Spremljena, "procitano" | "naslov"> }[];
+  /** Izvori izostavljeni jer im svako mjesto u radu vec pokazuju tri bolja izvora. */
+  ponovljenih: number;
   odlomaka: number; rijeseno: number;
   /** Odlomci do kojih se nije stiglo zbog granice potrosnje; nepoznato nije cisto. */
   nepretrazeno: number;
@@ -187,7 +190,9 @@ export async function istrazi(rad: string, o: OpcijeIstrage): Promise<Istraga> {
 
   trosak.ms = Math.round(performance.now() - pocetak);
   nalazi.sort((a, b) => a.pocetak - b.pocetak || b.rijeci - a.rijeci);
-  return { nalazi, izvori, odlomaka: odlomci.length, rijeseno: odlomci.filter(rijesen).length, nepretrazeno: [...nestiglo].filter((r) => !rijesen(r)).length, trosak, greske };
+  const ostaju = odaberiIzvore(nalazi, rad.length);
+  for (const i of izvori) if (!ostaju.has(i.url)) o.pusti?.(i.url);
+  return { nalazi: nalazi.filter((n) => ostaju.has(n.url)), izvori: izvori.filter((i) => ostaju.has(i.url)), ponovljenih: izvori.length - ostaju.size, odlomaka: odlomci.length, rijeseno: odlomci.filter(rijesen).length, nepretrazeno: [...nestiglo].filter((r) => !rijesen(r)).length, trosak, greske };
 }
 
 /** Propisi: jedina trazilica s ogranicenim podrucjem, pa joj idu samo odlomci pravnog jezika. */

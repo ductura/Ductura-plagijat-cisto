@@ -67,7 +67,7 @@ Tko radi: **Claude** motor, agenta, izvještaj i velike zbirke; **ChatGPT** zaje
 | 2.2 | Usporedba na više jezgri: s oko 20 na oko 7 sekundi za rad od 5.000 riječi | gotovo, bez interneta |
 | 2.3 | Ponovljene stranice među zbirkama prikazati kao jedan izvor (MinHash ili SimHash) | sljedeće |
 | 2.4 | Šablonski tekst (zakoni, natječaji, obrasci) odvojiti, da ne zauzme mjesta pravim izvorima | |
-| 2.5 | Izvještaj: najviše nekoliko najboljih izvora po odlomku, ostali pod „još izvora” | |
+| 2.5 | Izvještaj: najviše tri najbolja izvora po mjestu (sa 109 na 30 izvora u probi) | gotovo; popis ostalih u izvještaju još ne |
 | 2.6 | Mjerenje na cijeloj zbirci: nađeni izvori, lažni nalazi, vrijeme | nakon faze 1 |
 | 2.7 | Parovi korijena i u bazi poslužitelja, ako prostor dopusti | |
 
@@ -77,11 +77,13 @@ Tko radi: **Claude** motor, agenta, izvještaj i velike zbirke; **ChatGPT** zaje
 
 | # | Zadatak | Tko |
 |---|---|---|
-| 3.1 | Odlučiti gdje stoji indeks: za faze 1 i 2 treba oko 25 GB (procjena), a na laptopu je slobodno 20 GB. Prijedlog je vanjski disk | Daniel |
-| 3.2 | Preuzimanje indeksa jednom naredbom, s nastavkom nakon prekida | Claude |
-| 3.3 | Dohvat teksta iz arhive izmjeriti na stvarnoj vezi | Claude |
+| 3.1 | Dijelove indeksa spojiti u dva do tri velika, da jedna provjera traži na malo mjesta | Claude |
+| 3.2 | Čitanje indeksa iz privatne arhive, bez preuzimanja: čitaju se samo mjesta koja rad treba. Proba 27. 12.: 600 čitanja za 1,2 sekunde iz oblaka | Claude |
+| 3.3 | Izmjeriti isto s laptopa. Ako je sporo, indeks (oko 25 GB, procjena) ide na vanjski disk | Claude i Daniel |
 | 3.4 | Pokretanje provjere na dvoklik: ubaci `.docx` ili PDF, otvori izvještaj | Claude |
 | 3.5 | Probni prolaz s vlastitim Danielovim radom | Daniel |
+
+Indeks se ne smanjuje dalje. Mjereno na 60 odlomaka, sa svakim trećim nizom u indeksu predložen je pravi izvor za 17 od 20 odlomaka s promijenjenom svakom šestom riječi, sa svakim šestim 12, a sa svakim dvanaestim samo 7. Google Drive je za ovo neprikladan: besplatno daje 15 GB. Ostaje mjesto za skupljač.
 
 **Gotovo kad** Daniel sam provjeri rad na svom računalu, bez pomoći i bez plaćanja.
 
@@ -170,7 +172,6 @@ Drugi poslužitelj dolazi kad jedan ne stigne obraditi provjere, kad indeks ne s
 
 | Odluka | Potrebna za |
 |---|---|
-| Vanjski disk ili drugo računalo za indeks od oko 25 GB | fazu 3 |
 | Prostor iznad 100 GB: vlastiti disk ili plaćena arhiva | fazu 4 |
 | Dvadeset radova uz pristanak i pristup Turnitinu | fazu 7 |
 | Smije li Ductura koristiti usporedbu po značenju (dopuna D-260) | fazu 8 |

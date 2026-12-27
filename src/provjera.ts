@@ -93,9 +93,14 @@ export function odlomakIzvora(tekst: string, raspon: { od: number; do: number })
   return tekst.slice(...rasponIzvora(tekst, raspon));
 }
 /** Raspon rijeci izvora kao raspon znakova njegova teksta. */
-export function rasponIzvora(tekst: string, raspon: { od: number; do: number }): [number, number] {
-  const r = bezRaspona(pripremiTekst(tekst).rijeci, popisLiterature(tekst)).slice(raspon.od, raspon.do);
-  return r.length === 0 ? [0, 0] : [r[0].pocetak, r[r.length - 1].kraj];
+export function rasponIzvora(tekst: string, raspon: { od: number; do: number }): [number, number] { return rasponiIzvora(tekst)(raspon); }
+/** Isto za vise nalaza u istom izvoru: knjiga se priprema jednom, a ne za svaki nalaz. */
+export function rasponiIzvora(tekst: string): (raspon: { od: number; do: number }) => [number, number] {
+  const rijeci = bezRaspona(pripremiTekst(tekst).rijeci, popisLiterature(tekst));
+  return ({ od, do: do_ }) => {
+    const r = rijeci.slice(od, do_);
+    return r.length === 0 ? [0, 0] : [r[0].pocetak, r[r.length - 1].kraj];
+  };
 }
 
 /** Svi otisci koje provjera rada moze traziti, za dohvat iz baze odjednom. */
