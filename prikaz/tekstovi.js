@@ -66,6 +66,11 @@ export const T = {
   potvrdi: "Isključi i izračunaj ponovno",
   odustani: "Odustani",
   literatura: "Navedeni radovi u Hrčku i Dabru",
+  literaturaStrani: "Navedeni radovi u Hrčku, Dabru i Crossrefu",
+  straniNapomena: "Popisi nemaju sve knjige, zbornike i novije radove. Izvor kojeg ovdje nema može postojati.",
+  straniTraje: "Provjera stranih radova još traje.",
+  straniNepotpuno: "Crossref nije odgovorio za sve stavke, pa popis nije potpun.",
+  obavijest: "Obavijest izdavača",
   literaturaNapomena: "Popis nema knjiga, stranih izvora ni svih novijih radova. Izvor kojeg ovdje nema može postojati.",
 };
 
@@ -87,6 +92,7 @@ export const recenice = (n) => `${n} rečenic${n % 10 >= 2 && n % 10 <= 4 && (n 
 
 /** Navedeni radovi pronadjeni u popisu; nista se ne zakljucuje o ostalima. */
 export const literaturaOpis = (l) => `Pronađeno: ${l.nadeno.length} od ${l.stavki} stavki popisa literature.`;
+export const povlacenje = (p) => `${{ povucen: "Rad je povučen", djelomicno: "Rad je djelomično povučen", upozorenje: "Izdavač je objavio upozorenje o radu" }[p.vrsta]}${p.datum ? `, ${dan(p.datum)}` : "."}`;
 export const drugaGodina = (g) => `U popisu je godina ${g}, a u radu druga.`;
 
 export function mjesto(m) {

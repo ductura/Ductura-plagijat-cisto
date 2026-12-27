@@ -2,24 +2,26 @@
 // Popis ima samo podatke o radovima. Radi iz vlastite datoteke koju puni skupljac ili izravno iz Lektine baze.
 // Nepronadjen izvor NIJE dokaz da izvor ne postoji: knjige, strani i dio novijih radova nisu u popisu.
 import { DatabaseSync, type StatementSync } from "node:sqlite";
+import type { Povlacenje } from "./crossref.ts";
 import { popisLiterature } from "./navodi.ts";
 
 export interface RadPopisa { naslov: string; autori: string; godina?: number; url: string }
 /** Vraca kandidate; odluku donosi `pronadji`. */
 export interface PopisRadova { trazi(stavke: readonly string[]): Promise<RadPopisa[][]> }
-export interface NadenRad extends RadPopisa { pocetak: number; kraj: number; /** Godina u radu razlikuje se od godine u popisu za vise od jedne. */ drugaGodina?: true }
-export interface ProvjeraLiterature { stavki: number; nadeno: NadenRad[] }
+export interface NadenRad extends RadPopisa { pocetak: number; kraj: number; /** Godina u radu razlikuje se od godine u popisu za vise od jedne. */ drugaGodina?: true; povlacenje?: Povlacenje }
+/** `strani`: stanje provjere stranih radova u Crossrefu; bez nje se pitao samo domaci popis. */
+export interface ProvjeraLiterature { stavki: number; nadeno: NadenRad[]; strani?: "traje" | "gotovo" | "nepotpuno" }
 
 const NAJKRACI_NASLOV = 12, SLICNO = 0.85, NAJVISE_KANDIDATA = 15, RIJETKO = 4000;
 const VRSTA_RADA = /\s*:\s*(?:završni|diplomski|doktorski|magistarski|specijalistički)\b.*$/iu;
 const bezZnakova = (s: string): string => s.replace(/[đĐ]/g, "d").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 /** Slova i brojke bez razmaka: prelom retka i interpunkcija ne smetaju. */
-const kljuc = (s: string): string => bezZnakova(s).replace(/[^a-z0-9]/g, "");
+export const kljuc = (s: string): string => bezZnakova(s).replace(/[^a-z0-9]/g, "");
 /** Isti oblik kao stupac title_norm u Lekti, gdje je "đ" ispusteno. */
 const kljucLekte = (s: string): string => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
 const rijeci = (s: string): string[] => bezZnakova(s).match(/[a-z0-9]+/g) ?? [];
 
-const POCETAK_STAVKE = /^(?:(?:\p{Lu}\.[ -]?){1,3}\p{Lu}[\p{L}’'-]+(?:[ -]\p{Lu}[\p{L}-]+)?,|\p{Lu}[\p{L}’'-]+(?:[ -]\p{Lu}[\p{L}-]+)?,?\s+\p{Lu}\p{Ll}*[.,:]|\p{Lu}.{2,150}\((?:1[89]|20)\d{2})/u, REDNI_BROJ = /^\[?\d{1,3}(?:[.)]|\])\s+\S/;
+const POCETAK_STAVKE = /^(?:(?:\p{Lu}\.[ -]?){1,3}\p{Lu}[\p{L}’'-]+(?:[ -]\p{Lu}[\p{L}-]+)?(?:,|\s+(?:and|i|et|&)\s)|\p{Lu}[\p{L}’'-]+(?:[ -]\p{Lu}[\p{L}-]+)?,?\s+\p{Lu}\p{Ll}*[.,:]|\p{Lu}.{2,150}\((?:1[89]|20)\d{2})/u, REDNI_BROJ = /^\[?\d{1,3}(?:[.)]|\])\s+\S/;
 /** Popis literature kao stavke. `popisLiterature` sluzi izuzimanju, pa u PDF-u zna spojiti nekoliko stavki u jednu. */
 export function stavkeLiterature(tekst: string): [number, number][] {
   const rasponi = popisLiterature(tekst);
@@ -68,8 +70,8 @@ export function pronadji(stavka: string, kandidati: readonly RadPopisa[]): Omit<
     // "Prezime, Ime; Prezime, Ime": prezime od vise rijeci dovoljna je jedna rijec. Dvoslovno ("Su") vrijedi samo na pocetku stavke.
     const autor = r.autori.split(";").some((a) => rijeci(a.split(",")[0]).some((p) => (p.length > 2 && sve.has(p)) || (p.length === 2 && prva === p)));
     if (s < SLICNO || !autor) continue;
-    // Isti naslov zna imati vise zapisa: prednost ima ista godina, pa dulji naslov.
-    const ocjena = s + (r.godina !== undefined && godine.some((g) => Math.abs(g - r.godina!) <= 1) ? 1 : 0) + k.length / 10_000;
+    // Isti naslov zna imati vise zapisa: prednost ima ista godina, pa susjedna, pa dulji naslov.
+    const ocjena = s + (r.godina !== undefined && godine.some((g) => Math.abs(g - r.godina!) <= 1) ? 1 : 0) + (r.godina !== undefined && godine.includes(r.godina) ? 0.5 : 0) + k.length / 10_000;
     if (!najbolji || ocjena > najbolji.ocjena) najbolji = { r, ocjena };
   }
   if (!najbolji) return undefined;

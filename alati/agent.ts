@@ -14,6 +14,7 @@ import { spremiKopije } from "../src/agent/kopije.ts";
 import { istrazi, type Istraga } from "../src/agent/istraga.ts";
 import { Pamcenje } from "../src/agent/pamcenje.ts";
 import { procitajRad } from "../src/citanje/index.ts";
+import { Crossref, dopuniCrossrefom } from "../src/crossref.ts";
 import { LektinPopis, LokalniPopis, provjeriLiteraturu, type ProvjeraLiterature } from "../src/popis-radova.ts";
 import { izravne, jednom, osvjezi, PRVI_KORAK } from "../src/agent/pretraga-rada.ts";
 
@@ -32,7 +33,7 @@ await mkdir(dirname(v.izvjestaj), { recursive: true });
 async function zapisi(i: Istraga, web: StanjePretrage) {
   const izvori = i.izvori.map(({ url, tekst, spremljeno: s }) => s ? { url, tekst, naslov: s.naslov, procitano: dan(new Date(s.procitano)) }
     : { url, tekst, naslov: citac.naslovi.get(url), pdf: citac.pdf.get(url), html: citac.html.get(url) });
-  const podaci = podaciIzvjestaja(rad.rad.tekst, izvori, datum, web, await literatura);
+  const podaci = podaciIzvjestaja(rad.rad.tekst, izvori, datum, web, await (web.traje ? literatura : saStranima));
   await spremiKopije(v.izvjestaj, izvori, podaci, datum);
   await writeFile(v.izvjestaj, izvjestajHtml(podaci));
   return podaci;
@@ -41,6 +42,8 @@ const { LEKTA_URL, LEKTA_KLJUC } = process.env, lokalni = !(LEKTA_URL && LEKTA_K
 const popis = LEKTA_URL && LEKTA_KLJUC ? new LektinPopis(LEKTA_URL, LEKTA_KLJUC) : lokalni;
 // Kvar popisa ne smije srusiti provjeru; dio o literaturi se tada ne prikazuje.
 const literatura: Promise<ProvjeraLiterature | undefined> = popis ? provjeriLiteraturu(rad.rad.tekst, popis).catch((g: Error) => { console.error(`Literatura nije provjerena: ${g.message}`); return undefined; }) : Promise.resolve(undefined);
+// Crossref dopusta jedan upit u sekundi, pa strani radovi ulaze tek u konacni izvjestaj.
+const saStranima = literatura.then((l) => dopuniCrossrefom(rad.rad.tekst, l ?? null, new Crossref())).catch(() => literatura);
 const osnovno = { pamcenje, otvori, naslov: (url: string) => citac.naslovi.get(url), pusti: citac.pusti, agenata };
 const brzo = await istrazi(rad.rad.tekst, { ...osnovno, ...PRVI_KORAK });
 await zapisi(brzo, { odlomaka: brzo.odlomaka, nepretrazeno: brzo.odlomaka, cijeliWeb: false, traje: true });
@@ -51,8 +54,8 @@ console.log({ odlomaka: r.odlomaka, sIzvorom: r.rijeseno, nepretrazeno: r.nepret
 const podaci = await zapisi(r, { odlomaka: r.odlomaka, nepretrazeno: r.nepretrazeno, cijeliWeb: Boolean(haiku) });
 if (podaci.izvjestaj.pokrivenih) console.log(`Izostavljeno kratkih podudaranja koja pokriva dulji nalaz: ${podaci.izvjestaj.pokrivenih}.`);
 console.log(`Izvještaj: ${v.izvjestaj}`);
-const l = await literatura;
-console.log(l ? `Literatura: u popisu Hrčka i Dabra je ${l.nadeno.length} od ${l.stavki} stavki.` : "Literatura nije uspoređena s popisom Hrčka i Dabra.");
+const l = await saStranima;
+console.log(l ? `Literatura: u Hrčku, Dabru ili Crossrefu je ${l.nadeno.length} od ${l.stavki} stavki${l.strani === "nepotpuno" ? " (Crossref nije odgovorio za sve)" : ""}, povučenih ili s upozorenjem: ${l.nadeno.filter((n) => n.povlacenje).length}.` : "Literatura nije uspoređena.");
 lokalni?.zatvori();
 if (!haiku) console.log("Pretraga cijelog weba nije uključena (nema ANTHROPIC_API_KEY): provjereni su pamćenje, znanstveni radovi (OpenAIRE, OpenAlex) i Narodne novine.");
 pamcenje.zatvori();

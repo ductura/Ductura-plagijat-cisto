@@ -5,6 +5,7 @@ import type pg from "pg";
 import { DemoDomacin, napuni } from "../demo/domacin.ts";
 import type { WebPretraga } from "../src/agent/pretraga-rada.ts";
 import { Kljucevi } from "../src/baza/kljuc.ts";
+import { Crossref } from "../src/crossref.ts";
 import { LokalniPopis } from "../src/popis-radova.ts";
 import { obradiJedan } from "../src/servis/radnik.ts";
 import { napraviUgradnju, UgradjeniDomacin } from "../src/servis/ugradnja.ts";
@@ -95,4 +96,23 @@ test("uz izvjestaj idu navedeni radovi iz popisa, a kvar popisa ga ne rusi", asy
   const kvar = await pita(napraviUgradnju(pool, kljucevi, domacin, TAJNA, { trazi: async () => { throw new Error("503"); } }));
   assert.equal(kvar.literatura, null);
   assert.equal(kvar.izvjestaj.postotak, x.izvjestaj.postotak);
+});
+
+test("strani se radovi pitaju samo uz pretragu interneta i dolaze naknadno", async () => {
+  const rad = `${RAD}\n\nLiteratura\n\nHorvat, I. (2015). Navike putnika u izmišljenom gradu. Časopis, 3, 1-9.`, p = poziv("rad-strani", { datoteka: Buffer.from(rad).toString("base64") });
+  let upita = 0, pusti = () => {};
+  const vrata = new Promise<void>((r) => { pusti = r; });
+  const crossref = new Crossref(async () => { upita++; await vrata; return Response.json({ message: { items: [{ DOI: "10.1234/abc", title: ["Navike putnika u izmišljenom gradu"], author: [{ family: "Horvat" }], issued: { "date-parts": [[2015]] } }] } }); }, async () => {});
+  const s = napraviUgradnju(pool, kljucevi, domacin, TAJNA, null, crossref);
+  const pita = () => s(new Request("http://x/ugradnja/v1/stanje", { method: "POST", headers: { authorization: `Bearer ${TAJNA}` }, body: JSON.stringify(p) })).then((o) => o.json());
+  await zovi("provjera", p);
+  while (await obradiJedan(pool, kljucevi, domacin, (g) => { throw g; }, null, null));
+  assert.equal((await pita()).literatura, null);
+  assert.equal(upita, 0);
+  p.radId = "rad-strani-web";
+  await zovi("provjera", p); await obradi();
+  assert.deepEqual((await pita()).literatura, { stavki: 1, nadeno: [], strani: "traje" });
+  await pita(); pusti(); await new Promise((r) => setTimeout(r, 50));
+  const { literatura } = await pita();
+  assert.deepEqual([literatura.strani, literatura.nadeno[0].url, upita], ["gotovo", "https://doi.org/10.1234/abc", 1]);
 });

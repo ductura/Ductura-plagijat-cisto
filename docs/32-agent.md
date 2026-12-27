@@ -139,4 +139,6 @@ Svih 15 uzbuna došlo je od jedne rečenice, „stupa na snagu osmoga dana od da
 
 Uz izvještaj ide i `literatura`: koje su stavke popisa literature pronađene u popisu radova s Hrčka i iz Dabra (`--popis` ili Lektina baza preko `LEKTA_URL` i `LEKTA_KLJUC`). Kad popisa nema ili ne odgovara, vrijednost je `null`, a izvještaj ostaje isti.
 
+Uz `--web` strani se radovi traže i u Crossrefu (`src/crossref.ts`, besplatno, bez ključa). Šalju se samo naslov, prezime prvog autora, godina i DOI iz literature, nikad tekst rada. Crossref dopušta jednu pretragu u sekundi, pa ovaj dio stiže naknadno (`strani`: `traje`, `gotovo` ili `nepotpuno`). Povučen rad dobiva oznaku `povlacenje` samo kad se naslov, autor i godina poklapaju, a zapis je jedini takav ili ga potvrđuje DOI.
+
 Bez `--web` i Lektine baze ništa ne izlazi na internet; Lekti se šalju samo naslovi iz literature. U Ducturi je provjera zadano isključena (odluka D-260: pravno mišljenje, procjena učinka i ugovor o obradi prije stvarnih radova).

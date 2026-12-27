@@ -1,6 +1,7 @@
 // Servis provjere podudarnosti za lokalnu Ducturu: npm run ugradnja -- --primjeri --web
 // Baza je privremena i nestaje gasenjem. Pretraga interneta je iskljucena bez --web, a usporedba po znacenju uvijek.
 // Literatura se usporedjuje s popisom Hrcka i Dabra: s LEKTA_URL i LEKTA_KLJUC iz Lektine baze, inace iz datoteke --popis.
+// Uz --web strani se radovi traze i u Crossrefu: salju se samo naslov, prezime, godina i DOI iz literature.
 import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync } from "node:fs";
 import { createServer } from "node:http";
@@ -11,6 +12,7 @@ import { HaikuPretraga } from "../src/agent/haiku.ts";
 import { Pamcenje } from "../src/agent/pamcenje.ts";
 import { napraviPretragu, type WebPretraga } from "../src/agent/pretraga-rada.ts";
 import { Kljucevi } from "../src/baza/kljuc.ts";
+import { Crossref } from "../src/crossref.ts";
 import { GRANICE } from "../src/citanje/rad.ts";
 import { LektinPopis, LokalniPopis } from "../src/popis-radova.ts";
 import { pokreniRadnika } from "../src/servis/radnik.ts";
@@ -25,7 +27,7 @@ const izvori = primjeri ? new DemoDomacin() : null;
 if (izvori) await napuni(pool, kljucevi, izvori);
 const { LEKTA_URL, LEKTA_KLJUC } = process.env, popis = LEKTA_URL && LEKTA_KLJUC ? new LektinPopis(LEKTA_URL, LEKTA_KLJUC) : existsSync(datotekaPopisa) ? new LokalniPopis(datotekaPopisa) : null;
 console.log(popis ? "Navedena literatura uspoređuje se s popisom Hrčka i Dabra." : "Popisa radova nema, pa se literatura ne provjerava.");
-const domacin = new UgradjeniDomacin(izvori), ugradnja = napraviUgradnju(pool, kljucevi, domacin, tajna, popis);
+const domacin = new UgradjeniDomacin(izvori), ugradnja = napraviUgradnju(pool, kljucevi, domacin, tajna, popis, web ? new Crossref() : null);
 let pretraga: WebPretraga | null = null;
 if (web) {
   mkdirSync(dirname(pamcenje), { recursive: true });

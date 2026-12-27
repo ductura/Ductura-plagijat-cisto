@@ -83,7 +83,7 @@ test("izvjestaj nosi literaturu", async () => {
 });
 
 test("u stilu IEEE inicijal ispred prezimena pocinje novu stavku", () => {
-  const stavke = ["H. Ivanković, „Izmišljeni naslov o prometu”, Časopis, vol. 4, str. 10-20, 2014.", "A.-M. Horvat Kos, I. Barišić, „Drugi izmišljeni naslov”, Časopis, 2015.", "T. Lukić, „Treći izmišljeni naslov”, Zagreb, 2016."];
+  const stavke = ["H. Ivanković, „Izmišljeni naslov o prometu”, Časopis, vol. 4, str. 10-20, 2014.", "A.-M. Horvat Kos, I. Barišić, „Drugi izmišljeni naslov”, Časopis, 2015.", "R. Marić and C. Barić, “Izmišljeni četvrti naslov,” Časopis, vol. 8, 2010.", "T. Lukić, „Treći izmišljeni naslov”, Zagreb, 2016."];
   const tekst = `Zaključak rada.\n\nLiteratura\n\n${stavke.join("\n\n")}`;
   assert.deepEqual(stavkeLiterature(tekst).map(([a, b]) => tekst.slice(a, b)), stavke);
 });

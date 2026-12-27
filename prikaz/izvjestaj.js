@@ -2,7 +2,7 @@
 // dvaju odlomaka desno. Student i nastavnik dobivaju isti prikaz; nastavnik
 // jos moze iskljuciti izvor. Ispis uvijek sadrzi sve.
 import { dijeloviTeksta, komadiOdlomka, nalazNa, redoslijed } from "./dijelovi.js";
-import { drugaGodina, literaturaOpis, IZUZETO, KATEGORIJE, mjesto, postotak, RAZLOZI, recenice, rijeci, T, vrijeme, dan, webOpis, ZNACENJE } from "./tekstovi.js";
+import { drugaGodina, literaturaOpis, povlacenje, IZUZETO, KATEGORIJE, mjesto, postotak, RAZLOZI, recenice, rijeci, T, vrijeme, dan, webOpis, ZNACENJE } from "./tekstovi.js";
 
 /** Element; tekst uvijek ide kao tekst, nikad kao HTML. */
 function el(oznaka, svojstva = {}, ...djeca) {
@@ -221,9 +221,9 @@ export function prikaziIzvjestaj(korijen, x, radnje, original) {
 
   function literatura() {
     const l = x.literatura;
-    return l?.stavki > 0 && el("section", {}, el("h2", {}, T.literatura), el("p", {}, literaturaOpis(l)),
-      el("ul", { class: "iskljuceni" }, l.nadeno.map((n) => el("li", {}, el("a", { href: n.url, target: "_blank", rel: "noopener" }, n.naslov), el("p", {}, [n.autori, n.godina].filter(Boolean).join(", ")), n.drugaGodina && el("p", {}, drugaGodina(n.godina))))),
-      el("p", { class: "napomena" }, T.literaturaNapomena));
+    return l?.stavki > 0 && el("section", {}, el("h2", {}, l.strani ? T.literaturaStrani : T.literatura), el("p", {}, literaturaOpis(l)),
+      el("ul", { class: "iskljuceni" }, l.nadeno.map((n) => el("li", {}, el("a", { href: n.url, target: "_blank", rel: "noopener" }, n.naslov), el("p", {}, [n.autori, n.godina].filter(Boolean).join(", ")), n.povlacenje && el("p", {}, el("strong", {}, povlacenje(n.povlacenje)), " ", n.povlacenje.url && el("a", { href: n.povlacenje.url, target: "_blank", rel: "noopener" }, T.obavijest)), n.drugaGodina && el("p", {}, drugaGodina(n.godina))))),
+      l.strani === "traje" && el("p", {}, T.straniTraje), l.strani === "nepotpuno" && el("p", {}, T.straniNepotpuno), el("p", { class: "napomena" }, l.strani ? T.straniNapomena : T.literaturaNapomena));
   }
 
   function iskljuceni() {
