@@ -16,7 +16,7 @@ $Mapa = Join-Path $env:LOCALAPPDATA 'Ductura'
 $Node = Join-Path $Mapa 'node'
 $Kod = Join-Path $Mapa 'kod'
 $Podaci = Join-Path $Mapa 'podaci'
-$Inacica = '4'
+$Inacica = '5'
 
 function Preuzmi($adresa, $datoteka) { Invoke-WebRequest -Uri $adresa -OutFile $datoteka -UseBasicParsing }
 function Raspakiraj($zip, $cilj) {

@@ -52,6 +52,8 @@ Paketi na Driveu su spremište. Za brzu provjeru spoje se u bazu na računalu ko
 npm run spoji-pakete -- "G:\My Drive\Ductura-baza"
 ```
 
+Pri spajanju se izbornici, podnožja i najave koji se na istom hostu ponavljaju izostavljaju. Prve tri kopije uvijek ostaju, pa se nijedan odlomak ne gubi. Paket sadrži do 35 MB teksta, stisnuto otprilike 8 MB.
+
 Ponovno pokretanje dodaje samo nove pakete. Spojena baza zauzima oko 10 KB po stranici, dakle oko 10 GB za milijun stranica, pa nije za računalo s malo mjesta.
 
 ## Uklanjanje

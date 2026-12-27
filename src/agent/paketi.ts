@@ -19,7 +19,7 @@ export class Paketi {
   zapreka: string | undefined;
   poslano = 0;
   constructor(mapa: string, o: { odrediste?: string; najvise?: number; sada?: () => number; slobodno?: (put: string) => number } = {}) {
-    this.#mapa = mapa; this.#odrediste = o.odrediste; this.#najvise = o.najvise ?? 100_000_000; this.#sada = o.sada ?? Date.now;
+    this.#mapa = mapa; this.#odrediste = o.odrediste; this.#najvise = o.najvise ?? 35_000_000; this.#sada = o.sada ?? Date.now;
     this.#slobodno = o.slobodno ?? ((p) => { const d = statfsSync(p); return d.bavail * d.bsize; });
     mkdirSync(mapa, { recursive: true });
     this.#otvori();
