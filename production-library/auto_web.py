@@ -243,7 +243,7 @@ def run(get,put):
                 if time.monotonic()-start>=235:break
                 try:data=_pack(row,warc)
                 except urllib.error.HTTPError as ex:
-                    if ex.code not in (404,410) or ex.headers.get('Retry-After'):
+                    if ex.code not in (301,302,303,307,308,400,404,410,414) or (ex.headers or {}).get('Retry-After'):
                         _pause(s,ex);break
                 except OSError as ex:
                     _pause(s,ex);break
@@ -265,6 +265,7 @@ def run(get,put):
                     s['saved']+=1
                     s['bytes']+=len(data)
             s['cursor']+=1
+            s['updated']=int(time.time())
             put(STATE,_json(s))
         if s['status']=='active':s['status']='ready'
         s['updated']=int(time.time())
