@@ -98,7 +98,7 @@ export function uvuceniOdlomci(tekst: string): Raspon[] {
   return out;
 }
 
-const NASLOV_LITERATURE = /^(?:\d+(?:\.\d+)*\.?\s*)?(?:popis (?:literature|izvora)|(?:popis )?kori[sš]ten[aei] literatur[ae]|literatura(?: i izvori)?|bibliografija|izvori(?: i literatura)?|reference|references|bibliography)\s*:?$/i;
+const NASLOV_LITERATURE = /^(?:[-*•#]+\s*)*(?:\d+(?:\.\d+)*\.?\s*)?(?:(?:internet(?:ski|sk[ei])?|mre[zž]n[ie]|elektroni[cč]k[ie]) (?:izvori|stranice)|izvori s (?:interneta|mre[zž]e)|popis (?:literature|izvora)|(?:popis )?kori[sš]ten[aei] literatur[ae]|literatura(?: i izvori)?|bibliografija|izvori(?: i literatura)?|reference|references|bibliography)\s*:?\**$/i;
 const NASLOV_IZA = /^(?:\d+(?:\.\d+)*\.?\s*)?(?:prilo(?:g|zi)\b.{0,60}|dodat(?:ak|ci)\b.{0,60}|[zž]ivotopis|sa[zž]etak|summary|abstract|zaklju[cč]ak|uvod|popis (?:slika|tablica|priloga|grafikona).{0,30}|izjava\b.{0,60})\s*:?$/i;
 const LINK = /https?:\/\/|\bwww\.|\bdoi\b|\bNN\b|Narodne novine/iu;
 const GOD = String.raw`(?:1[5-9]|20)\d{2}[a-z]?`;
@@ -164,10 +164,14 @@ function stavkePopisa(tekst: string, naslov: number): Raspon[] {
     }
     return d;
   };
-  const odlomci = dijelovi(/\n(?:[ \t\r]*\n)+/g);
+  // Stavke su cesto redak do retka, a prazan red je samo na prijelomu stranice; takav se odlomak dijeli na retke.
+  const redci = dijelovi(/\n/g), odlomci = dijelovi(/\n(?:[ \t\r]*\n)+/g).flatMap(([a, b]) => {
+    const l = redci.filter(([x]) => x >= a && x < b);
+    return l.filter(([x, y]) => jeStavka(tekst.slice(x, y))).length > 1 ? l : [[a, b] as Raspon];
+  });
   // Stavka prelomljena u vise redaka ili odlomaka spaja se s pocetkom.
   const stavke: Raspon[] = [];
-  for (const [a, b] of odlomci.length > 1 ? odlomci : dijelovi(/\n/g)) {
+  for (const [a, b] of odlomci.length > 1 ? odlomci : redci) {
     const t = tekst.slice(a, b), z = stavke.at(-1);
     const prije = z ? tekst.slice(z[0], z[1]) : "";
     // Iza poveznice ili godine stavka je gotova, pa se recenica ispod nje ne pripaja.

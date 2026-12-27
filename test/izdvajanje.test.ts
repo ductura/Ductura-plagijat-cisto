@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { izvjestajHtml, podaciIzvjestaja } from "../src/agent/izvjestaj.ts";
 import { istrazi } from "../src/agent/istraga.ts";
 import { Pamcenje } from "../src/agent/pamcenje.ts";
+import { popisLiterature } from "../src/navodi.ts";
 import { adreseIStavke, izLiterature, nazivi, propisi, ustaljeno } from "../src/izdvajanje.ts";
 
 const FRAZA = "Statistička značajnost određena je na razini manjoj od pet posto za sve primijenjene testove u obradi podataka.";
@@ -54,4 +55,12 @@ Babić, M. (2018). Voda u gradu. Zagreb: Prostor.
 `, m = (x: string) => ({ url: host(1), pocetak: t.indexOf(x), kraj: t.indexOf(x) + x.length, rijeci: x.split(" ").length }), n = [djelo, naziv, PREUZETO, "24, 25, 26, 27, 28"].map(m), tekst = (l: { pocetak: number; kraj: number }[]) => l.map((x) => t.slice(x.pocetak, x.kraj));
   assert.deepEqual(tekst(izLiterature(t, n)), [djelo]);
   assert.deepEqual(tekst(nazivi(t, n)), [naziv, "24, 25, 26, 27, 28"]);
+});
+test("popis literature s retkom po stavci prepoznaje se i preko prijeloma stranice", () => {
+  const prva = ["1. Marović, I. (2020). Gradski vrtovi kao mjesto susreta. Zagreb: Prostor.", "2. Horvat, A. (2019). Nasipi i ljudi uz rijeku i njezine rukavce kroz stoljeća", "obnove i zapuštanja. Zagreb: Prostor.", "3. Babić, M. (2018). Voda u gradu. Zagreb: Prostor."];
+  const druga = ["4. Kos, L. (2017). Mostovi. Zagreb: Prostor.", "5. Vuk, P. (2016). Obale. Zagreb: Prostor."], proza = "Ova je rečenica obična i govori o tome kako su vrtovi nastali, pa ne smije nestati iz usporedbe.";
+  const t = `Tekst rada.\n9. Literatura\n\n${prva.join("\n")}\n\n${druga.join("\n")}\n\n${proza}\n\n- **IZVORI S INTERNETA:**\n\nhttps://primjer.hr/vrt (10.06.2015.)\n`;
+  const nadeno = popisLiterature(t).map(([a, b]) => t.slice(a, b)).join("|");
+  for (const x of [...prva, ...druga, "https://primjer.hr/vrt"]) assert.ok(nadeno.includes(x), x);
+  assert.ok(!nadeno.includes(proza));
 });
