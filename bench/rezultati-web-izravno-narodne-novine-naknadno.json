@@ -1,0 +1,199 @@
+{
+ "datum": "2026-12-26",
+ "trazilica": "narodne-novine",
+ "zbroj": {
+  "narodne-novine izmijenjeno": {
+   "odlomaka": 6,
+   "dokazano": 3,
+   "tocnaAdresa": 2
+  },
+  "narodne-novine kratko": {
+   "odlomaka": 2,
+   "dokazano": 0,
+   "tocnaAdresa": 0
+  },
+  "narodne-novine doslovno": {
+   "odlomaka": 1,
+   "dokazano": 1,
+   "tocnaAdresa": 1
+  },
+  "izmisljeno -": {
+   "odlomaka": 6,
+   "dokazano": 0,
+   "tocnaAdresa": 0
+  }
+ },
+ "redci": [
+  {
+   "id": 11,
+   "vrsta": "narodne-novine",
+   "preinaka": "izmijenjeno",
+   "dokazano": true,
+   "udio": 1,
+   "tocan": true,
+   "upita": 4,
+   "otvoreno": 5,
+   "url": "https://narodne-novine.nn.hr/clanci/sluzbeni/2020_01_1_1.html",
+   "greske": []
+  },
+  {
+   "id": 23,
+   "vrsta": "narodne-novine",
+   "preinaka": "izmijenjeno",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 6,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 35,
+   "vrsta": "narodne-novine",
+   "preinaka": "izmijenjeno",
+   "dokazano": true,
+   "udio": 0.65,
+   "tocan": false,
+   "upita": 4,
+   "otvoreno": 5,
+   "url": "https://narodne-novine.nn.hr/clanci/sluzbeni/2026_12_148_1878.html",
+   "greske": []
+  },
+  {
+   "id": 43,
+   "vrsta": "narodne-novine",
+   "preinaka": "kratko",
+   "dokazano": false,
+   "udio": 0.45,
+   "tocan": false,
+   "upita": 4,
+   "otvoreno": 20,
+   "url": "https://narodne-novine.nn.hr/clanci/sluzbeni/2026_12_149_1899.html",
+   "greske": []
+  },
+  {
+   "id": 47,
+   "vrsta": "narodne-novine",
+   "preinaka": "izmijenjeno",
+   "dokazano": true,
+   "udio": 0.86,
+   "tocan": true,
+   "upita": 3,
+   "otvoreno": 1,
+   "url": "https://narodne-novine.nn.hr/clanci/sluzbeni/2019_01_1_4.html",
+   "greske": []
+  },
+  {
+   "id": 59,
+   "vrsta": "narodne-novine",
+   "preinaka": "izmijenjeno",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 6,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 63,
+   "vrsta": "narodne-novine",
+   "preinaka": "doslovno",
+   "dokazano": true,
+   "udio": 0.93,
+   "tocan": true,
+   "upita": 1,
+   "otvoreno": 1,
+   "url": "https://narodne-novine.nn.hr/clanci/sluzbeni/2023_01_1_4.html",
+   "greske": []
+  },
+  {
+   "id": 67,
+   "vrsta": "narodne-novine",
+   "preinaka": "kratko",
+   "dokazano": false,
+   "udio": 0.44,
+   "tocan": false,
+   "upita": 2,
+   "otvoreno": 10,
+   "url": "https://narodne-novine.nn.hr/clanci/sluzbeni/2026_06_60_739.html",
+   "greske": []
+  },
+  {
+   "id": 71,
+   "vrsta": "narodne-novine",
+   "preinaka": "izmijenjeno",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 5,
+   "otvoreno": 5,
+   "greske": []
+  },
+  {
+   "id": 100,
+   "vrsta": "izmisljeno",
+   "preinaka": "-",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 6,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 101,
+   "vrsta": "izmisljeno",
+   "preinaka": "-",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 6,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 102,
+   "vrsta": "izmisljeno",
+   "preinaka": "-",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 6,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 103,
+   "vrsta": "izmisljeno",
+   "preinaka": "-",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 6,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 104,
+   "vrsta": "izmisljeno",
+   "preinaka": "-",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 6,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 105,
+   "vrsta": "izmisljeno",
+   "preinaka": "-",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 6,
+   "otvoreno": 0,
+   "greske": []
+  }
+ ]
+}

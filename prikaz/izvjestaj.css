@@ -5,9 +5,9 @@
 @font-face { font-family: Literata; src: url("./pisma/Literata-latin-ext.woff2") format("woff2"); font-weight: 200 900; font-display: swap; unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+20A0-20AB; }
 
 :root {
-  --ground: #242422; --chrome: #292a28; --card: #33332f; --hover: #3a3a36; --field: #2a2a27; --field-rule: #a6a196;
+  --ground: #191a1a; --chrome: #191a1a; --card: #222323; --hover: #2c2d2c; --field: #222323; --field-rule: #a6a196;
   --ink: #faf9f5; --ink-2: #dedbd3; --ink-3: #c9c5bb; --rule-2: #5a5853; --error: #f0a08f;
-  --accent: #c8aa6e; --accent-hover: #dcc28a; --accent-ink: #242422;
+  --accent: #c8aa6e; --accent-hover: #dcc28a; --accent-ink: #191a1a;
   --sheet: #fcfbf8; --sheet-ink: #242422; --sheet-ink-3: #5c5a54; --sheet-accent: #806529; --sheet-soft: #8065291a; --sheet-pick: #80652926; --sheet-red: #a8231b; --sheet-red-soft: #a8231b14; --red: #ff9a8f;
   color-scheme: dark;
 }
@@ -78,8 +78,9 @@ mark[data-odabran] { background: var(--sheet-pick); outline: 2px solid var(--she
 .veza:hover { text-decoration: underline; }
 .usporedba .red { justify-content: space-between; align-items: center; }
 .par blockquote { padding: 14px 16px; border-radius: 6px; background: var(--sheet); color: var(--sheet-ink); font-size: 16px; line-height: 1.6; overflow-wrap: anywhere; }
-/* Ista zuta kao u originalnom PDF-u. */
-.uizvoru span { background: #ffd60073; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+/* Isto crveno kao u radu, samo na jednakim rijecima. */
+.uizvoru { white-space: pre-line; }
+.uizvoru span { color: var(--sheet-red); background: var(--sheet-red-soft); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 a.gumb { display: flex; align-items: center; justify-content: center; text-decoration: none; }
 .postotak { font-size: 42px; font-weight: 400; line-height: 1.1; margin-block-end: 6px; }
 .napomena { color: var(--ink-2); }
@@ -89,6 +90,14 @@ legend { padding: 0; font-size: 17px; font-weight: 500; margin-block-end: 6px; }
 .filtar input { width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--accent); }
 .filtar small { display: block; }
 .filtar b { font-weight: 400; white-space: nowrap; }
+.postavka:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.postavka b { color: var(--ink-3); font-size: 14px; }
+.predlosci { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-block-start: 12px; }
+.predlosci button { display: flex; flex-direction: column; gap: 4px; padding: 10px; border: 1px solid var(--rule-2); border-radius: 6px; background: none; color: var(--ink-2); font: inherit; text-align: start; cursor: pointer; }
+.predlosci button[aria-pressed="true"] { border-color: var(--accent); color: var(--ink); }
+.predlosci b { font-size: 20px; font-weight: 400; }
+.izbornik { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; border-block-end: 1px solid var(--rule-2); }
+.izbornik select { min-height: 40px; padding: 0 10px; border: 1px solid var(--field-rule); border-radius: 6px; background: var(--card); color: var(--ink); font: inherit; }
 .oznaka { text-decoration: var(--linija, underline) var(--crta, solid) 2px var(--oznaka, var(--red)); text-underline-offset: 4px; }
 
 .izvor { display: grid; grid-template-columns: 28px 1fr; padding-block: 16px; border-block-start: 1px solid var(--rule-2); }
@@ -101,6 +110,18 @@ legend { padding: 0; font-size: 17px; font-weight: 500; margin-block-end: 6px; }
 .odlomak:hover { color: var(--accent); }
 .gdje { font-size: 13px; color: var(--ink-3); }
 .odlomci blockquote { color: var(--ink-2); }
+.ploha h3, .popravak h4 { margin-top: 14px; }
+.opseg + .napomena { margin-top: 6px; }
+.zasto { padding: 10px 14px; border-left: 3px solid var(--accent); }
+.zamjene, .opseg { padding-left: 0; list-style: none; }
+.zamjene li, .opseg li { padding-block: 4px; overflow-wrap: anywhere; }
+.zapis { user-select: all; padding: 10px 14px; border-radius: 6px; background: var(--sheet); color: var(--sheet-ink); overflow-wrap: anywhere; }
+.popravak > * + * { margin-top: 8px; }
+.popravak summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
+.popravak summary::before { content: "▸"; margin-right: 8px; color: var(--accent); }
+.popravak[open] summary::before { content: "▾"; }
+.prvo ol { padding-left: 0; list-style: none; }
+.isjecak { flex-basis: 100%; overflow: hidden; color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; margin-bottom: 14px; }
 form { display: grid; gap: 6px; }
 form[hidden], .gumb[hidden] { display: none; }
 textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--field-rule); border-radius: 5px; background: var(--field); color: var(--ink); font: inherit; resize: vertical; }

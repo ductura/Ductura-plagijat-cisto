@@ -1,0 +1,508 @@
+{
+ "datum": "2026-12-27",
+ "skup": "treci",
+ "dokazano": "28/72",
+ "poVrsti": {
+  "hrcak-sazetak": "19/24",
+  "hrcak-pdf": "1/24",
+  "narodne-novine": "8/24"
+ },
+ "poPreinaci": {
+  "doslovno": "10/24",
+  "kratko": "11/24",
+  "izmijenjeno": "7/24"
+ },
+ "upita": 1571,
+ "otvoreno": 138,
+ "laznih": 0,
+ "nepretrazeno": 0,
+ "medijanMs": 500103,
+ "greske": {
+  "https://www.croris.hr/crosbi/publikacija/resolve/croris/710438": 2,
+  "https://www.croris.hr/crosbi/publikacija/resolve/irb/1157972": 2,
+  "https://www.croris.hr/crosbi/publikacija/resolve/irb/1281068": 1,
+  "https://www.croris.hr/crosbi/publikacija/resolve/croris/23531": 1,
+  "repozitorij.fpzg.unizg.hr: 418": 1,
+  "dopusten je samo https": 5,
+  "repozitorij.unipu.hr: 418": 1,
+  "fetch failed": 19,
+  "https://www.croris.hr/crosbi/publikacija/resolve/croris/211124": 1,
+  "https://www.croris.hr/crosbi/publikacija/resolve/croris/880909": 1,
+  "repository.pravri.uniri.hr: 418": 1,
+  "repository.pfri.uniri.hr: 418": 1,
+  "repozitorij.unipu.hr": 1,
+  "doaj.org: 403": 1,
+  "scindeks.ceon.rs": 1,
+  "doaj.org": 2,
+  "https://www.croris.hr/crosbi/publikacija/resolve/croris/342238": 1,
+  "https://www.croris.hr/crosbi/publikacija/resolve/croris/265196": 1
+ },
+ "redci": [
+  {
+   "vrsta": "hrcak-sazetak",
+   "preinaka": "doslovno",
+   "dokazano": true,
+   "tocan": true,
+   "url": "https://perspektiveobrazovanja.files.wordpress.com/2021/09/knjiga-sazetaka-dani-doktoranada-06092021.pdf"
+  },
+  {
+   "vrsta": "hrcak-pdf",
+   "preinaka": "doslovno",
+   "dokazano": false,
+   "tocan": false,
+   "url": "https://hrcak.srce.hr/346358"
+  },
+  {
+   "vrsta": "narodne-novine",
+   "preinaka": "doslovno",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "hrcak-sazetak",
+   "preinaka": "doslovno",
+   "dokazano": true,
+   "tocan": true,
+   "url": "https://hrcak.srce.hr/309801"
+  },
+  {
+   "vrsta": "hrcak-pdf",
+   "preinaka": "doslovno",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "narodne-novine",
+   "preinaka": "doslovno",
+   "dokazano": true,
+   "tocan": true,
+   "url": "https://narodne-novine.nn.hr/clanci/sluzbeni/2019_01_1_3.html"
+  },
+  {
+   "vrsta": "hrcak-sazetak",
+   "preinaka": "doslovno",
+   "dokazano": true,
+   "tocan": true,
+   "url": "https://hrcak.srce.hr/309815"
+  },
+  {
+   "vrsta": "hrcak-pdf",
+   "preinaka": "kratko",
+   "dokazano": true,
+   "tocan": false,
+   "url": "https://www.bib.irb.hr/1281068"
+  },
+  {
+   "vrsta": "narodne-novine",
+   "preinaka": "doslovno",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "hrcak-sazetak",
+   "preinaka": "kratko",
+   "dokazano": true,
+   "tocan": true,
+   "url": "https://hrcak.srce.hr/309816"
+  },
+  {
+   "vrsta": "hrcak-pdf",
+   "preinaka": "izmijenjeno",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "narodne-novine",
+   "preinaka": "kratko",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "hrcak-sazetak",
+   "preinaka": "kratko",
+   "dokazano": true,
+   "tocan": true,
+   "url": "https://hrcak.srce.hr/309803"
+  },
+  {
+   "vrsta": "hrcak-pdf",
+   "preinaka": "kratko",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "narodne-novine",
+   "preinaka": "kratko",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "hrcak-sazetak",
+   "preinaka": "izmijenjeno",
+   "dokazano": true,
+   "tocan": true,
+   "url": "https://hrcak.srce.hr/309809"
+  },
+  {
+   "vrsta": "hrcak-pdf",
+   "preinaka": "izmijenjeno",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "narodne-novine",
+   "preinaka": "izmijenjeno",
+   "dokazano": false,
+   "tocan": false,
+   "url": "https://urn.nsk.hr/urn:nbn:hr:137:515023"
+  },
+  {
+   "vrsta": "hrcak-sazetak",
+   "preinaka": "doslovno",
+   "dokazano": true,
+   "tocan": true,
+   "url": "https://hrcak.srce.hr/309832"
+  },
+  {
+   "vrsta": "hrcak-pdf",
+   "preinaka": "kratko",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "narodne-novine",
+   "preinaka": "doslovno",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "hrcak-sazetak",
+   "preinaka": "izmijenjeno",
+   "dokazano": true,
+   "tocan": true,
+   "url": "https://hrcak.srce.hr/309821"
+  },
+  {
+   "vrsta": "hrcak-pdf",
+   "preinaka": "doslovno",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "narodne-novine",
+   "preinaka": "izmijenjeno",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "hrcak-sazetak",
+   "preinaka": "izmijenjeno",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "hrcak-pdf",
+   "preinaka": "izmijenjeno",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "narodne-novine",
+   "preinaka": "izmijenjeno",
+   "dokazano": true,
+   "tocan": false,
+   "url": "https://narodne-novine.nn.hr/clanci/sluzbeni/2017_02_10_289.html"
+  },
+  {
+   "vrsta": "hrcak-sazetak",
+   "preinaka": "izmijenjeno",
+   "dokazano": true,
+   "tocan": true,
+   "url": "https://hrcak.srce.hr/309834"
+  },
+  {
+   "vrsta": "hrcak-pdf",
+   "preinaka": "doslovno",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "narodne-novine",
+   "preinaka": "izmijenjeno",
+   "dokazano": true,
+   "tocan": true,
+   "url": "https://narodne-novine.nn.hr/clanci/sluzbeni/2023_01_1_6.html"
+  },
+  {
+   "vrsta": "hrcak-sazetak",
+   "preinaka": "kratko",
+   "dokazano": true,
+   "tocan": true,
+   "url": "https://hrcak.srce.hr/309833"
+  },
+  {
+   "vrsta": "hrcak-pdf",
+   "preinaka": "izmijenjeno",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "narodne-novine",
+   "preinaka": "kratko",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "hrcak-sazetak",
+   "preinaka": "doslovno",
+   "dokazano": true,
+   "tocan": true,
+   "url": "https://hrcak.srce.hr/309835"
+  },
+  {
+   "vrsta": "hrcak-pdf",
+   "preinaka": "izmijenjeno",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "narodne-novine",
+   "preinaka": "kratko",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "hrcak-sazetak",
+   "preinaka": "kratko",
+   "dokazano": true,
+   "tocan": true,
+   "url": "https://hrcak.srce.hr/309846"
+  },
+  {
+   "vrsta": "hrcak-pdf",
+   "preinaka": "doslovno",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "narodne-novine",
+   "preinaka": "izmijenjeno",
+   "dokazano": false,
+   "tocan": false,
+   "url": "https://hrcak.srce.hr/149915"
+  },
+  {
+   "vrsta": "hrcak-sazetak",
+   "preinaka": "izmijenjeno",
+   "dokazano": false,
+   "tocan": true,
+   "url": "https://hrcak.srce.hr/309849"
+  },
+  {
+   "vrsta": "hrcak-pdf",
+   "preinaka": "kratko",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "narodne-novine",
+   "preinaka": "doslovno",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "hrcak-sazetak",
+   "preinaka": "kratko",
+   "dokazano": true,
+   "tocan": true,
+   "url": "https://perspektiveobrazovanja.files.wordpress.com/2021/09/knjiga-sazetaka-dani-doktoranada-06092021.pdf"
+  },
+  {
+   "vrsta": "hrcak-pdf",
+   "preinaka": "doslovno",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "narodne-novine",
+   "preinaka": "kratko",
+   "dokazano": true,
+   "tocan": false,
+   "url": "https://narodne-novine.nn.hr/clanci/sluzbeni/2026_03_23_259.html"
+  },
+  {
+   "vrsta": "hrcak-sazetak",
+   "preinaka": "izmijenjeno",
+   "dokazano": false,
+   "tocan": true,
+   "url": "https://hrcak.srce.hr/clanak/447164"
+  },
+  {
+   "vrsta": "hrcak-pdf",
+   "preinaka": "kratko",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "narodne-novine",
+   "preinaka": "izmijenjeno",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "hrcak-sazetak",
+   "preinaka": "izmijenjeno",
+   "dokazano": true,
+   "tocan": true,
+   "url": "https://hrcak.srce.hr/309858"
+  },
+  {
+   "vrsta": "hrcak-pdf",
+   "preinaka": "kratko",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "narodne-novine",
+   "preinaka": "doslovno",
+   "dokazano": true,
+   "tocan": false,
+   "url": "https://urn.nsk.hr/urn:nbn:hr:137:515023"
+  },
+  {
+   "vrsta": "hrcak-sazetak",
+   "preinaka": "kratko",
+   "dokazano": true,
+   "tocan": true,
+   "url": "https://hrcak.srce.hr/clanak/447164"
+  },
+  {
+   "vrsta": "hrcak-pdf",
+   "preinaka": "kratko",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "narodne-novine",
+   "preinaka": "kratko",
+   "dokazano": true,
+   "tocan": false,
+   "url": "https://narodne-novine.nn.hr/clanci/sluzbeni/2026_03_23_259.html"
+  },
+  {
+   "vrsta": "hrcak-sazetak",
+   "preinaka": "doslovno",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "hrcak-pdf",
+   "preinaka": "izmijenjeno",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "narodne-novine",
+   "preinaka": "doslovno",
+   "dokazano": true,
+   "tocan": false,
+   "url": "https://narodne-novine.nn.hr/clanci/sluzbeni/2014_12_157_2973.html"
+  },
+  {
+   "vrsta": "hrcak-sazetak",
+   "preinaka": "izmijenjeno",
+   "dokazano": false,
+   "tocan": true,
+   "url": "https://hrcak.srce.hr/309803"
+  },
+  {
+   "vrsta": "hrcak-pdf",
+   "preinaka": "kratko",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "narodne-novine",
+   "preinaka": "izmijenjeno",
+   "dokazano": true,
+   "tocan": true,
+   "url": "https://narodne-novine.nn.hr/clanci/sluzbeni/2020_01_1_6.html"
+  },
+  {
+   "vrsta": "hrcak-sazetak",
+   "preinaka": "doslovno",
+   "dokazano": true,
+   "tocan": true,
+   "url": "https://hrcak.srce.hr/309809"
+  },
+  {
+   "vrsta": "hrcak-pdf",
+   "preinaka": "izmijenjeno",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "narodne-novine",
+   "preinaka": "doslovno",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "hrcak-sazetak",
+   "preinaka": "doslovno",
+   "dokazano": true,
+   "tocan": true,
+   "url": "https://hrcak.srce.hr/309853"
+  },
+  {
+   "vrsta": "hrcak-pdf",
+   "preinaka": "izmijenjeno",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "narodne-novine",
+   "preinaka": "kratko",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "hrcak-sazetak",
+   "preinaka": "kratko",
+   "dokazano": true,
+   "tocan": true,
+   "url": "https://hrcak.srce.hr/309855"
+  },
+  {
+   "vrsta": "hrcak-pdf",
+   "preinaka": "doslovno",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "narodne-novine",
+   "preinaka": "izmijenjeno",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "hrcak-sazetak",
+   "preinaka": "kratko",
+   "dokazano": true,
+   "tocan": true,
+   "url": "https://hrcak.srce.hr/309801"
+  },
+  {
+   "vrsta": "hrcak-pdf",
+   "preinaka": "doslovno",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "narodne-novine",
+   "preinaka": "kratko",
+   "dokazano": false,
+   "tocan": false
+  }
+ ]
+}

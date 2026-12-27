@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { GRANICE, type Citanje, type Dio } from "./rad.ts";
 
 export type Format = "docx" | "pdf";
-export type Posao = { format: Format; b: Uint8Array } | { b: Uint8Array; oznake: readonly Dio[] };
+export type Posao = { format: Format; b: Uint8Array; slika?: number } | { b: Uint8Array; oznake: readonly Dio[] };
 export interface GraniceProcesa { vrijemeMs: number; hrpaMb: number; memorijaMb: number }
 const ISTODOBNO = 2;
 let slobodno = ISTODOBNO;
@@ -16,8 +16,8 @@ const cekaju: (() => void)[] = [];
 const zauzeto = (pid: number): Promise<number> =>
   readFile(`/proc/${pid}/statm`, "utf8").then((t) => Number(t.split(" ")[1]) * 4096 / 1e6, () => 0);
 
-export const uProcesu = async (format: Format, b: Uint8Array, g: GraniceProcesa = GRANICE): Promise<Citanje> =>
-  await pokreni<Citanje>({ format, b }, g) ?? { ok: false, razlog: "preslozena-datoteka" };
+export const uProcesu = async (format: Format, b: Uint8Array, g: GraniceProcesa = GRANICE, slika = 0): Promise<Citanje> =>
+  await pokreni<Citanje>({ format, b, slika }, g) ?? { ok: false, razlog: "preslozena-datoteka" };
 /** PDF s oznacenim dijelovima; null kad ga nije moguce oznaciti. */
 export const oznaciUProcesu = (b: Uint8Array, oznake: readonly Dio[], g: GraniceProcesa = GRANICE): Promise<Uint8Array | null> => pokreni<Uint8Array>({ b, oznake }, g);
 

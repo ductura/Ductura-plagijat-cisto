@@ -50,6 +50,16 @@ Test dio skupa nije ponovno pokretan jer je po nalogu smio samo jednom. Zato **z
 - Oko 8 MB na 1000 rečenica izvora. Traženje za 400 rečenica u zbirci od 20.000 traje 0,6 s (nasumični vektori).
 - Rad s više od 8000 rečenica javlja da ova usporedba nije provedena.
 
+### Brzo sito (27. 12. 2026.)
+
+`python3 alati/brzi-model.py` iz preuzetog modela složi inačicu od 8 bita. Ona samo bira parove rečenica, a o svakoj oznaci odlučuje puni model. Bez nje provjera daje isti rezultat, samo sporije.
+
+- Gotova stisnuta inačica s interneta ne valja: blizina joj se s punim modelom slaže samo 0,70, i lažni parovi prelaze prag. Uzrok je izlazni sloj prvih devet razina, gdje jedna vrijednost strši i do stotinjak puta. Kad ti slojevi ostanu u punoj točnosti, slaganje je 0,99.
+- Kod parova iznad 0,70 razlika je od −0,016 do +0,027 (98 % parova), pa sito propušta sve do 0,03 ispod praga, i susjedne rečenice.
+- Dva stvarna rada, svaki s 14 izvora: iste oznake (49 od 49 i 38 od 38). Prvi rad: 94 → 56 s, dok je na istom stroju radio i drugi posao.
+- Obje inačice zajedno traže oko 3,6 GB memorije.
+- `alati/agent.ts` uspoređuje rad s dohvaćenom literaturom već dok pretraga interneta traje; završna usporedba uzima gotove vektore.
+
 ## Literatura i radovi drugih studenata (korak 13)
 
 Vlasnik je to odobrio 24. 12. 2026.. Time se proširuje ranije pravilo, koje je dopuštalo samo otiske. Istog je dana odobrio i da ova usporedba sama traži u svim izvorima, i na drugom jeziku, uključujući Hrčak i Dabar. Dotad je bila dopuštena kao drugi stupanj nad doslovnim kandidatima, a za prijevod i kao prvi stupanj nad zadanom literaturom. Izvori s weba nisu obuhvaćeni.
@@ -69,6 +79,19 @@ Vlasnik je to odobrio 24. 12. 2026.. Time se proširuje ranije pravilo, koje je 
 | uredni radovi kolega s lažnom oznakom, sada | 1 od 33 |
 
 Svih pet lažnih oznaka bile su inačice rečenice „Potrebna su daljnja istraživanja”. Popis ustaljenih rečenica nadopunjen je upravo zbog tog nalaza, pa brojka „sada” nije neovisna potvrda. Preostala oznaka je iste vrste. Tekstovi u skupu su kratki; na dugim radovima iste teme oznaka može biti više. To se bez stvarnih radova ne može izmjeriti.
+
+## Navedena literatura: blaži prag
+
+Agent po značenju uspoređuje i tekstove koje je dohvatio iz popisa literature rada (`src/agent/prijevodi.ts`). Samo za njih vrijedi blaži prag od 0,72, i to kad rečenice dijele najmanje tri ključne riječi (barem 34 % kraće rečenice). Za sve ostale izvore ostaje 0,80. Nalaz je i dalje „moguća sličnost”, izvan postotka.
+
+| Mjereno | Prag 0,80 | Uz blaži prag |
+|---|---|---|
+| 120 stvarnih parova hrvatskih i engleskih rečenica iz sažetaka | 115, nijedan pripisan drugom radu | isto |
+| 24 jako prepričane rečenice | 9 | 13 |
+| 330 rečenica triju objavljenih radova prema njihovoj literaturi | 1 | 11 |
+| istih 330 rečenica prema literaturi drugih radova | 0 | 0 |
+
+Od tih 11 oznaka otprilike polovica zaista prepričava izvor, a ostale govore o istoj stvari istim pojmovima. Zato ih nastavnik mora pročitati, a ne brojiti. Prepričane rečenice sastavio je autor alata, pa brojka od 13 od 24 nije neovisna. Prag je biran na istim rečenicama. Bez zajedničkih riječi jako prepričavanje i dalje prolazi neopaženo.
 
 ## Granice
 

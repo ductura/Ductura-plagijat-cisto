@@ -85,7 +85,7 @@ test("matrica pristupa: funkcije", async () => {
     podudarnost_api: ["dokumenti_radova", "drzi_posao", "iskljuci_izvor", "obrisi_rad", "oznake_izvora", "radovi_studenta", "trenutna_ustanova", "upisi_rad", "upisi_vektore_rada", "vrati_izvor", "zatrazi_provjeru"],
     podudarnost_uvoz: ["obrisi_javni_izvor", "upisi_javni_izvor", "upisi_vektore"],
     podudarnost_brisanje: ["obrisi_istekle", "obrisi_istekle_provjere"],
-    podudarnost_radnik: ["uzmi_posao", "zavrsi_posao"],
+    podudarnost_radnik: ["produlji_posao", "uzmi_posao", "zavrsi_posao"],
     public: [],
   };
   for (const [u, f] of Object.entries(smije)) {

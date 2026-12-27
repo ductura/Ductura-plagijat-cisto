@@ -1,0 +1,20 @@
+{
+ "datum": "2026-12-27",
+ "stranica": 107,
+ "radova": 180,
+ "radovaSUzbunom": 0,
+ "poSkupini": {
+  "vlastiti": 0,
+  "citat": 0,
+  "fraze": 0
+ },
+ "urednoPrepoznatihCitata": 83,
+ "pogresniIzvori": {
+  "odlomaka": 144,
+  "bez": 72,
+  "uz": 48,
+  "pronadenoBez": 143,
+  "pronadenoUz": 143
+ },
+ "uzbune": []
+}

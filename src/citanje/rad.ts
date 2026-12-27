@@ -28,6 +28,8 @@ export interface ProcitanRad {
   /** PDF sadrzi skriptu, pa se kao izvornik ne izdaje. */
   skripta?: boolean;
   neprocitaneStranice: number[];
+  /** Skenirane stranice s prepoznatim tekstom; u njemu su moguce pogreske. */
+  prepoznateStranice?: number[];
 }
 export interface Izvornik { datoteka: Uint8Array; stranice: number[] }
 export type Citanje = { ok: true; rad: ProcitanRad } | { ok: false; razlog: RazlogNecitanja };
@@ -37,6 +39,8 @@ export const GRANICE = { bajtova: 60_000_000, dioDatoteke: 80_000_000, stranica:
   dioPdfa: 30_000_000, pdfUkupno: 200_000_000,
   /** Citanje jedne datoteke, u zasebnom procesu. */
   vrijemeMs: 60_000, hrpaMb: 1024, memorijaMb: 1536 } as const;
+/** Skenirane stranice traju nekoliko sekunda po stranici, pa imaju svoj broj i rok. */
+export const SLIKE = { stranica: 40, vrijemeMs: 360_000 } as const;
 
 /** Slaze tekst iz dijelova i pamti gdje je koji. */
 export class Slagac {
@@ -64,6 +68,22 @@ export class Slagac {
 const GORNJI = "⁰¹²³⁴⁵⁶⁷⁸⁹";
 export const gornjiBroj = (n: string): string => n.replace(/\d/g, (z) => GORNJI[Number(z)]);
 
+// Prosjecne sirine slova u uobicajenim pismima. PDF daje samo sirinu cijelog retka, a "ili" je uze od "mom".
+const SIRINE: [RegExp, number][] = [[/[ijl.,:;'|!]/, 27], [/[ tfI()[\]"/-]/, 32], [/r/, 40], [/[sczkvxyJ]/, 48], [/w/, 76], [/m/, 86], [/[MW]/, 90], [/[A-Z]/, 68]];
+const sirinaZnaka = new Map<string, number>();
+function sirina(t: string): number {
+  let s = 0;
+  for (const z of t) {
+    let w = sirinaZnaka.get(z);
+    if (w === undefined) {
+      const slovo = z === "đ" ? "d" : z.normalize("NFD")[0];
+      sirinaZnaka.set(z, w = SIRINE.find(([r]) => r.test(slovo))?.[1] ?? 55);
+    }
+    s += w;
+  }
+  return s;
+}
+
 /** Mjesta u datoteci koja pokriva raspon teksta. */
 export function mjestaRaspona(rad: ProcitanRad, [od, do_]: Raspon): Dio[] {
   let a = 0, b = rad.dijelovi.length;
@@ -74,9 +94,9 @@ export function mjestaRaspona(rad: ProcitanRad, [od, do_]: Raspon): Dio[] {
     const pocetak = Math.max(od, d.pocetak), kraj = Math.min(do_, d.kraj);
     let mjesto = d.mjesto;
     if (mjesto.vrsta === "stranica") {
-      // Dio retka: polozaj se razmjerno racuna iz broja znakova.
-      const u = (d.kraj - d.pocetak) || 1;
-      mjesto = { ...mjesto, x: mjesto.x + mjesto.sirina * (pocetak - d.pocetak) / u, sirina: mjesto.sirina * (kraj - pocetak) / u };
+      // Dio retka: polozaj se racuna iz sirine slova, razmjerno sirini retka.
+      const s = (x: number, y: number) => sirina(rad.tekst.slice(x, y)), u = s(d.pocetak, d.kraj) || 1;
+      if (pocetak > d.pocetak || kraj < d.kraj) mjesto = { ...mjesto, x: mjesto.x + mjesto.sirina * s(d.pocetak, pocetak) / u, sirina: mjesto.sirina * s(pocetak, kraj) / u };
     }
     out.push({ pocetak, kraj, mjesto });
   }

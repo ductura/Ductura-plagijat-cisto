@@ -11,17 +11,30 @@
     "mjerenje": "node bench/mjerenje-lab.mjs",
     "test": "node --test test/*.test.ts",
     "test:baza": "node --test test-baza/*.test.ts",
+    "agent": "node alati/agent.ts",
     "model": "node alati/preuzmi-model.ts",
     "radovi": "node alati/radovi-iz-dabra.ts",
-    "demo": "node demo/server.ts"
+    "demo": "node demo/server.ts",
+    "skupi-web": "node alati/skupi-web.ts",
+    "knjiznica": "node alati/knjiznica.ts",
+    "spoji-pakete": "node alati/spoji-pakete.ts",
+    "wikipedija": "node alati/uvezi-wikipediju.ts",
+    "ugradnja": "node alati/ugradnja.ts"
   },
   "type": "module",
   "version": "0.1.0",
   "dependencies": {
+    "@anthropic-ai/sdk": "1.25.0",
+    "@tesseract.js-data/hrv": "1.0.0",
     "pg": "8.23.1",
+    "tesseract.js-core": "6.1.2",
     "unpdf": "3.1.0"
   },
   "optionalDependencies": {
     "@huggingface/transformers": "4.3.2"
+  },
+  "devDependencies": {
+    "hyparquet": "1.35.3",
+    "hyparquet-compressors": "1.1.5"
   }
 }

@@ -1,0 +1,1129 @@
+{
+ "datum": "2026-12-26",
+ "trazilica": "doaj",
+ "zbroj": {
+  "wikipedija doslovno": {
+   "odlomaka": 6,
+   "dokazano": 0,
+   "tocnaAdresa": 0
+  },
+  "hrcak-sazetak doslovno": {
+   "odlomaka": 6,
+   "dokazano": 0,
+   "tocnaAdresa": 0
+  },
+  "hrcak-pdf doslovno": {
+   "odlomaka": 6,
+   "dokazano": 0,
+   "tocnaAdresa": 0
+  },
+  "narodne-novine doslovno": {
+   "odlomaka": 6,
+   "dokazano": 0,
+   "tocnaAdresa": 0
+  },
+  "wikipedija kratko": {
+   "odlomaka": 6,
+   "dokazano": 0,
+   "tocnaAdresa": 0
+  },
+  "hrcak-sazetak kratko": {
+   "odlomaka": 6,
+   "dokazano": 0,
+   "tocnaAdresa": 0
+  },
+  "hrcak-pdf kratko": {
+   "odlomaka": 6,
+   "dokazano": 0,
+   "tocnaAdresa": 0
+  },
+  "narodne-novine kratko": {
+   "odlomaka": 6,
+   "dokazano": 0,
+   "tocnaAdresa": 0
+  },
+  "wikipedija izmijenjeno": {
+   "odlomaka": 6,
+   "dokazano": 0,
+   "tocnaAdresa": 0
+  },
+  "hrcak-sazetak izmijenjeno": {
+   "odlomaka": 6,
+   "dokazano": 0,
+   "tocnaAdresa": 0
+  },
+  "hrcak-pdf izmijenjeno": {
+   "odlomaka": 6,
+   "dokazano": 0,
+   "tocnaAdresa": 0
+  },
+  "narodne-novine izmijenjeno": {
+   "odlomaka": 6,
+   "dokazano": 0,
+   "tocnaAdresa": 0
+  },
+  "izmisljeno -": {
+   "odlomaka": 24,
+   "dokazano": 0,
+   "tocnaAdresa": 0
+  }
+ },
+ "redci": [
+  {
+   "id": 0,
+   "vrsta": "wikipedija",
+   "preinaka": "doslovno",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 1,
+   "vrsta": "hrcak-sazetak",
+   "preinaka": "doslovno",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 2,
+   "vrsta": "hrcak-pdf",
+   "preinaka": "doslovno",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 3,
+   "vrsta": "narodne-novine",
+   "preinaka": "doslovno",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 2,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 4,
+   "vrsta": "wikipedija",
+   "preinaka": "kratko",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 2,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 5,
+   "vrsta": "hrcak-sazetak",
+   "preinaka": "kratko",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 1,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 6,
+   "vrsta": "hrcak-pdf",
+   "preinaka": "kratko",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 1,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 7,
+   "vrsta": "narodne-novine",
+   "preinaka": "kratko",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 1,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 8,
+   "vrsta": "wikipedija",
+   "preinaka": "izmijenjeno",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 9,
+   "vrsta": "hrcak-sazetak",
+   "preinaka": "izmijenjeno",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 10,
+   "vrsta": "hrcak-pdf",
+   "preinaka": "izmijenjeno",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 11,
+   "vrsta": "narodne-novine",
+   "preinaka": "izmijenjeno",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 12,
+   "vrsta": "wikipedija",
+   "preinaka": "doslovno",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 13,
+   "vrsta": "hrcak-sazetak",
+   "preinaka": "doslovno",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 14,
+   "vrsta": "hrcak-pdf",
+   "preinaka": "doslovno",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 15,
+   "vrsta": "narodne-novine",
+   "preinaka": "doslovno",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 16,
+   "vrsta": "wikipedija",
+   "preinaka": "kratko",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 1,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 17,
+   "vrsta": "hrcak-sazetak",
+   "preinaka": "kratko",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 1,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 18,
+   "vrsta": "hrcak-pdf",
+   "preinaka": "kratko",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 2,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 19,
+   "vrsta": "narodne-novine",
+   "preinaka": "kratko",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 1,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 20,
+   "vrsta": "wikipedija",
+   "preinaka": "izmijenjeno",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 21,
+   "vrsta": "hrcak-sazetak",
+   "preinaka": "izmijenjeno",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 2,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 22,
+   "vrsta": "hrcak-pdf",
+   "preinaka": "izmijenjeno",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 23,
+   "vrsta": "narodne-novine",
+   "preinaka": "izmijenjeno",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 24,
+   "vrsta": "wikipedija",
+   "preinaka": "kratko",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 1,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 25,
+   "vrsta": "hrcak-sazetak",
+   "preinaka": "doslovno",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 26,
+   "vrsta": "hrcak-pdf",
+   "preinaka": "doslovno",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 27,
+   "vrsta": "narodne-novine",
+   "preinaka": "doslovno",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 28,
+   "vrsta": "wikipedija",
+   "preinaka": "izmijenjeno",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 29,
+   "vrsta": "hrcak-sazetak",
+   "preinaka": "kratko",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 1,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 30,
+   "vrsta": "hrcak-pdf",
+   "preinaka": "kratko",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 2,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 31,
+   "vrsta": "narodne-novine",
+   "preinaka": "kratko",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 2,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 32,
+   "vrsta": "wikipedija",
+   "preinaka": "doslovno",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 33,
+   "vrsta": "hrcak-sazetak",
+   "preinaka": "izmijenjeno",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 34,
+   "vrsta": "hrcak-pdf",
+   "preinaka": "izmijenjeno",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 35,
+   "vrsta": "narodne-novine",
+   "preinaka": "izmijenjeno",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 36,
+   "vrsta": "wikipedija",
+   "preinaka": "kratko",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 2,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 37,
+   "vrsta": "hrcak-sazetak",
+   "preinaka": "doslovno",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 38,
+   "vrsta": "hrcak-pdf",
+   "preinaka": "doslovno",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 39,
+   "vrsta": "narodne-novine",
+   "preinaka": "doslovno",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 40,
+   "vrsta": "wikipedija",
+   "preinaka": "izmijenjeno",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 41,
+   "vrsta": "hrcak-sazetak",
+   "preinaka": "kratko",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 1,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 42,
+   "vrsta": "hrcak-pdf",
+   "preinaka": "kratko",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 43,
+   "vrsta": "narodne-novine",
+   "preinaka": "kratko",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 1,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 44,
+   "vrsta": "wikipedija",
+   "preinaka": "doslovno",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 45,
+   "vrsta": "hrcak-sazetak",
+   "preinaka": "izmijenjeno",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 46,
+   "vrsta": "hrcak-pdf",
+   "preinaka": "izmijenjeno",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 47,
+   "vrsta": "narodne-novine",
+   "preinaka": "izmijenjeno",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 1,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 48,
+   "vrsta": "wikipedija",
+   "preinaka": "izmijenjeno",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 49,
+   "vrsta": "hrcak-sazetak",
+   "preinaka": "doslovno",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 50,
+   "vrsta": "hrcak-pdf",
+   "preinaka": "kratko",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 2,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 51,
+   "vrsta": "narodne-novine",
+   "preinaka": "doslovno",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 2,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 52,
+   "vrsta": "wikipedija",
+   "preinaka": "doslovno",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 53,
+   "vrsta": "hrcak-sazetak",
+   "preinaka": "kratko",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 1,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 54,
+   "vrsta": "hrcak-pdf",
+   "preinaka": "izmijenjeno",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 55,
+   "vrsta": "narodne-novine",
+   "preinaka": "kratko",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 2,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 56,
+   "vrsta": "wikipedija",
+   "preinaka": "kratko",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 2,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 57,
+   "vrsta": "hrcak-sazetak",
+   "preinaka": "izmijenjeno",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 58,
+   "vrsta": "hrcak-pdf",
+   "preinaka": "doslovno",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 59,
+   "vrsta": "narodne-novine",
+   "preinaka": "izmijenjeno",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 60,
+   "vrsta": "wikipedija",
+   "preinaka": "izmijenjeno",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 61,
+   "vrsta": "hrcak-sazetak",
+   "preinaka": "doslovno",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 62,
+   "vrsta": "hrcak-pdf",
+   "preinaka": "kratko",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 1,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 63,
+   "vrsta": "narodne-novine",
+   "preinaka": "doslovno",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 0,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 64,
+   "vrsta": "wikipedija",
+   "preinaka": "doslovno",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 2,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 65,
+   "vrsta": "hrcak-sazetak",
+   "preinaka": "kratko",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 1,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 66,
+   "vrsta": "hrcak-pdf",
+   "preinaka": "izmijenjeno",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 67,
+   "vrsta": "narodne-novine",
+   "preinaka": "kratko",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 2,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 68,
+   "vrsta": "wikipedija",
+   "preinaka": "kratko",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 2,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 69,
+   "vrsta": "hrcak-sazetak",
+   "preinaka": "izmijenjeno",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 70,
+   "vrsta": "hrcak-pdf",
+   "preinaka": "doslovno",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 71,
+   "vrsta": "narodne-novine",
+   "preinaka": "izmijenjeno",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 2,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 100,
+   "vrsta": "izmisljeno",
+   "preinaka": "-",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 101,
+   "vrsta": "izmisljeno",
+   "preinaka": "-",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 102,
+   "vrsta": "izmisljeno",
+   "preinaka": "-",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 103,
+   "vrsta": "izmisljeno",
+   "preinaka": "-",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 104,
+   "vrsta": "izmisljeno",
+   "preinaka": "-",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 105,
+   "vrsta": "izmisljeno",
+   "preinaka": "-",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 106,
+   "vrsta": "izmisljeno",
+   "preinaka": "-",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 107,
+   "vrsta": "izmisljeno",
+   "preinaka": "-",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 108,
+   "vrsta": "izmisljeno",
+   "preinaka": "-",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 109,
+   "vrsta": "izmisljeno",
+   "preinaka": "-",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 110,
+   "vrsta": "izmisljeno",
+   "preinaka": "-",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 111,
+   "vrsta": "izmisljeno",
+   "preinaka": "-",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 112,
+   "vrsta": "izmisljeno",
+   "preinaka": "-",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 113,
+   "vrsta": "izmisljeno",
+   "preinaka": "-",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 114,
+   "vrsta": "izmisljeno",
+   "preinaka": "-",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 115,
+   "vrsta": "izmisljeno",
+   "preinaka": "-",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 116,
+   "vrsta": "izmisljeno",
+   "preinaka": "-",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 117,
+   "vrsta": "izmisljeno",
+   "preinaka": "-",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 118,
+   "vrsta": "izmisljeno",
+   "preinaka": "-",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 119,
+   "vrsta": "izmisljeno",
+   "preinaka": "-",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 120,
+   "vrsta": "izmisljeno",
+   "preinaka": "-",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 121,
+   "vrsta": "izmisljeno",
+   "preinaka": "-",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 122,
+   "vrsta": "izmisljeno",
+   "preinaka": "-",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  },
+  {
+   "id": 123,
+   "vrsta": "izmisljeno",
+   "preinaka": "-",
+   "dokazano": false,
+   "udio": 0,
+   "tocan": false,
+   "upita": 3,
+   "otvoreno": 0,
+   "greske": []
+  }
+ ]
+}

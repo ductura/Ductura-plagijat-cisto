@@ -17,6 +17,7 @@ export interface JavniIzvor {
   identifikator: string; // OAI identifikator ili DOI
   poveznica?: string;
   sazetak?: string;
+  opisi?: string[]; // svi dc:description, najdulji prvi
   vrsta?: string; // dc:type ili Crossref type
   vrste?: string[]; // svi dc:type
   prava?: string[]; // svi dc:rights, doslovno
@@ -131,6 +132,7 @@ export function parseOaiPmh(xml: string): OaiOdgovor {
       identifikator,
       poveznica,
       sazetak: opisi[0],
+      opisi,
       vrsta: elementi(meta, "type")[0],
       vrste: elementi(meta, "type"),
       prava: elementi(meta, "rights"),

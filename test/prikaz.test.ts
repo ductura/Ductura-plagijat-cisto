@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { dijeloviTeksta, komadiOdlomka, nalazNa, redoslijed } from "../prikaz/dijelovi.js";
-import { KATEGORIJE as NAZIVI, mjesto, postotak, RAZLOZI, recenice, rijeci } from "../prikaz/tekstovi.js";
+import { KATEGORIJE as NAZIVI, mjesto, postotak, RAZLOZI, recenice, rijeci, webOpis } from "../prikaz/tekstovi.js";
 import { KATEGORIJE, provjeriPodudarnost, ZbirkaUMemoriji } from "../src/provjera.ts";
 import { opisZapazanja } from "../src/tekst.ts";
 
@@ -98,4 +98,14 @@ test("zadnji izracun ostaje dok nova provjera ceka, ne uspije ili se rad promije
     assert.doesNotMatch(t, /Isključeni naslov/);
     assert.doesNotMatch(prikaz({ ...x, raniji: null }), /Zadnji izračun/);
   }
+});
+
+test("dok pretraga interneta traje ili nije uspjela, to pise uz izvore", () => {
+  const w = { odlomaka: 4, nepretrazeno: 4, cijeliWeb: false };
+  assert.match(webOpis({ ...w, traje: true }), /još traje/);
+  assert.match(webOpis(w), /^Internet nije pretražen\./);
+  assert.match(webOpis(null), /^Internet nije pretražen\./);
+  assert.doesNotMatch(webOpis({ ...w, nepretrazeno: 0 }), /nije pretražen|traje/);
+  assert.match(webOpis({ ...w, nepretrazeno: 0, neprocitano: 24 }), /nisu otvoreni: 24\.$/);
+  assert.doesNotMatch(webOpis({ ...w, nepretrazeno: 0 }), /nisu otvoreni/);
 });

@@ -71,6 +71,14 @@ test("mreza: host koji odbije vise se ne dira, a nedostupan robots znaci ne", as
   await assert.rejects(mreza.dohvati("http://b.hr/1"), /https/);
 });
 
+test("mreza: posluzitelj koji kaze kad se vratiti dobije jos jedan zahtjev, samo jednom i nakon cijele pauze", async () => {
+  const { mreza, zahtjevi } = lazna({ "https://b.hr/1": [429, "", { "retry-after": "40" }], "https://c.hr/1": [503, "", { "retry-after": "3600" }] });
+  for (let i = 0; i < 2; i++) await assert.rejects(mreza.dohvati("https://b.hr/1"), HostOdbio);
+  assert.deepEqual(zahtjevi.filter(([, u]) => u === "https://b.hr/1").map(([t]) => t), [5, 45]);
+  await assert.rejects(mreza.dohvati("https://c.hr/1"), HostOdbio);
+  assert.equal(zahtjevi.filter(([, u]) => u === "https://c.hr/1").length, 1, "predugacka pauza znaci ne");
+});
+
 const zapis = (n: number, prava: string, vrsta = "article") => `<record><header><identifier>oai:hrcak.srce.hr:${n}</identifier></header><metadata>
   <dc:title>Naslov ${n}</dc:title><dc:creator>Autor A</dc:creator><dc:date>2026</dc:date><dc:type>${vrsta}</dc:type><dc:rights>${prava}</dc:rights>
   <dc:identifier>https://hrcak.srce.hr/${n}</dc:identifier><dc:identifier>https://hrcak.srce.hr/file/${n}</dc:identifier></metadata></record>`;
@@ -167,4 +175,19 @@ test("preuzimanje uz osobu: popis ima samo dopustene radove, a preuzeti PDF prep
   const s = popis[0];
   assert.equal(prepoznaj(c.rad.tekst, [s, { ...s, id: "drugi" }]), null, "dva moguca rada nisu prepoznata");
   assert.equal(prepoznaj(c.rad.tekst, [{ ...s, autori: "Nepostojeci, Ivo" }]), null);
+});
+
+test("mreza: sucelju koje kaze previse zahtjeva daje se sve dulja pauza, najvise tri puta", async () => {
+  const { mreza, zahtjevi } = lazna({ "https://api.openalex.org/works": [429, ""] });
+  await assert.rejects(mreza.dohvati("https://api.openalex.org/works"), HostOdbio);
+  const v = zahtjevi.filter(([, u]) => u.endsWith("/works")).map(([t]) => t);
+  assert.equal(v.length, 4);
+  assert.deepEqual(v.slice(1).map((t, i) => Math.floor(t - v[i])), [10, 20, 40]);
+  await assert.rejects(mreza.dohvati("https://api.openalex.org/works"), HostOdbio);
+  assert.equal(zahtjevi.filter(([, u]) => u.endsWith("/works")).length, 4);
+  // Povremeno odbijanje izmedju uspjesnih odgovora ne zatvara sucelje.
+  let n = 0;
+  const m = new PristojnaMreza({ sada: () => 0, cekaj: async () => {}, fetch: async (u) => u.endsWith("robots.txt") ? new Response("", { status: 404 }) : n++ % 2 ? new Response("ok") : new Response("", { status: 429, headers: { "retry-after": "1" } }) });
+  for (let i = 0; i < 6; i++) await m.dohvati("https://api.openalex.org/works");
+  assert.equal(n, 12);
 });

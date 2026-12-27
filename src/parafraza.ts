@@ -307,7 +307,7 @@ export const SINONIMI: Record<string, string> = {
 };
 function sinonim(korijen: string): string {
   let k = korijen;
-  for (let i = 0; i < 3 && SINONIMI[k] && SINONIMI[k] !== k; i++) {
+  for (let i = 0; i < 3 && Object.hasOwn(SINONIMI, k) && SINONIMI[k] !== k; i++) {
     k = SINONIMI[k];
   }
   return k;
@@ -322,9 +322,19 @@ const IZNIMKE: Record<string, string> = {
   pravila: "pravil", pravilo: "pravil", pravili: "pravil",
 };
 
+const poznatiKorijeni = new Map<string, string>();
 export function korijenRijeci(rijec: string): string {
+  let k = poznatiKorijeni.get(rijec);
+  if (k === undefined) {
+    if (poznatiKorijeni.size > 300_000) poznatiKorijeni.clear();
+    poznatiKorijeni.set(rijec, k = izracunajKorijen(rijec));
+  }
+  return k;
+}
+function izracunajKorijen(rijec: string): string {
   let w = normalizeWords(rijec, true)[0] ?? "";
-  if (IZNIMKE[w]) return IZNIMKE[w];
+  // Tekst smije sadrzavati i rijec "constructor", koju obican objekt nasljedjuje.
+  if (Object.hasOwn(IZNIMKE, w)) return IZNIMKE[w];
   if (w.length <= 3) return sinonim(w);
 
   // Drugi prolaz smije skinuti samo zadnji samoglasnik, inače se reže

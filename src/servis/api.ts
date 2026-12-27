@@ -4,7 +4,13 @@ import { JAVNO, type Kljucevi } from "../baza/kljuc.ts";
 import { uTransakciji } from "../baza/pg-zbirka.ts";
 import { mjestaRaspona, oznaciUProcesu, procitajRad } from "../citanje/index.ts";
 import { odlomakIzvora, rasponIzvora } from "../provjera.ts";
+import { jednakoUIzvoru } from "../usporedba.ts";
+import type { Raspon } from "../navodi.ts";
 import { opisZapazanja } from "../tekst.ts";
+import { adresaMjesta, oko } from "../agent/izvjestaj.ts";
+import { PRAVILA_KOPIJE } from "../agent/html.ts";
+import { kopijaIzvora } from "../agent/kopije.ts";
+import type { WebIzvor } from "../agent/pretraga-rada.ts";
 import type { Akter, Domacin } from "./domacin.ts";
 import { otisakTeksta, type SpremljenIzvjestaj, type SpremljenIzvor } from "./radnik.ts";
 
@@ -61,23 +67,23 @@ export function napraviApi(pool: Pool, kljucevi: Kljucevi, domacin: Domacin): (z
     return { p, o };
   }
 
-  /** Zadnji gotov izracun bez polozaja, jer oni vrijede samo uz tekst koji je tada provjeren. */
+  /** Zadnji gotov izracun (prvi rezultat to nije) bez polozaja, jer oni vrijede samo uz tekst koji je tada provjeren. */
   function raniji({ izvjestaj: s, zavrseno }: { izvjestaj: SpremljenIzvjestaj | null; zavrseno: Date | null }) {
-    return s?.izvjestaj ? { inacica: s.otisakTeksta, postotak: s.izvjestaj.postotak, zavrseno, izvori: s.izvori.map(({ dokument: _, ...i }) => i) } : null;
+    return s?.izvjestaj && !s.web?.traje ? { inacica: s.otisakTeksta, postotak: s.izvjestaj.postotak, zavrseno, izvori: s.izvori.map(({ dokument: _, ...i }) => i) } : null;
   }
 
   async function prikazi(a: Akter, id: string): Promise<Response> {
     const { p } = await dostupna(a, id);
     const osnovno = { id: p.id, stanje: p.stanje, prijePredaje: p.prije_predaje, zavrseno: p.zavrseno };
-    if (p.stanje !== "gotovo" || !p.izvjestaj) return json({ ...osnovno, raniji: raniji(p) });
-    const { otisakTeksta: otisak, izvjestaj, izvori: spremljeni, znacenje, ...bez } = p.izvjestaj;
-    const ostalo = { ...bez, izvori: spremljeni.map(({ dokument: _, ...i }) => i) };
+    if (!prikaziv(p)) return json({ ...osnovno, raniji: raniji(p) });
+    const { otisakTeksta: otisak, izvjestaj, izvori: spremljeni, znacenje, web, ...bez } = p.izvjestaj;
+    const ostalo = { ...bez, web: web ?? null, izvori: spremljeni.map(({ dokument: _, ...i }) => i) };
     const iskljucenja = await kao(a, `select izvor, razlog, vrijeme, ukinuto from podudarnost.iskljucenja where provjera_id = $1 order by id`, [id]);
     if (!izvjestaj) return json({ ...osnovno, ...ostalo, izvjestaj: null, iskljucenja });
     const rad = await domacin.rad(a.ustanovaId, p.rad_id);
     const c = rad && await procitajRad(rad.datoteka);
     if (!c?.ok || otisakTeksta(c.rad.tekst) !== otisak) return json({ ...osnovno, promijenjen: true, raniji: raniji(p) });
-    const tekstovi = await tekstoviIzvora(a, id, spremljeni.filter((i) => !i.iskljucen));
+    const vazeci = spremljeni.filter((i) => !i.iskljucen), tekstovi = await tekstoviIzvora(a, id, vazeci), sWeba = await webIzvori(a, p, vazeci);
     /** Stranica izvornika; samo javni izvor ciji je PDF pohranjen. */
     const stranica = (izvorId: string, pocetak: number) => {
       const n = tekstovi.get(izvorId)?.stranice?.findLastIndex((od) => od <= pocetak) ?? -1;
@@ -90,29 +96,71 @@ export function napraviApi(pool: Pool, kljucevi: Kljucevi, domacin: Domacin): (z
         odlomakIzvora: tekstovi.get(x.izvorId)?.tekst.slice(uIzvoru.pocetak, uIzvoru.kraj) || null,
         stranicaIzvora: stranica(x.izvorId, uIzvoru.pocetak),
       })) },
-      izvjestaj: { ...izvjestaj, zapazanja: izvjestaj.zapazanja.map((x) => ({ ...x, opis: opisZapazanja(x) })), podudaranja: izvjestaj.podudaranja.map(({ uIzvoru, ...x }) => ({
-        ...x, mjesta: mjestaRaspona(c.rad, [x.pocetak, x.kraj]),
+      izvjestaj: { ...izvjestaj, zapazanja: izvjestaj.zapazanja.map((x) => ({ ...x, opis: opisZapazanja(x) })), podudaranja: izvjestaj.podudaranja.map(({ uIzvoru, ...x }, n) => {
+        const w = sWeba.get(x.izvorId);
+        if (w) return { ...x, mjesta: mjestaRaspona(c.rad, [x.pocetak, x.kraj]), ...prikazWeba(w, uIzvoru, x.jednako, c.rad.tekst, n) };
         // Samo podudarni odlomak, bez okolnog teksta.
-        odlomakIzvora: tekstovi.has(x.izvorId) ? odlomakIzvora(tekstovi.get(x.izvorId)!.tekst, uIzvoru) : null,
-        stranicaIzvora: tekstovi.get(x.izvorId)?.stranice && stranica(x.izvorId, rasponIzvora(tekstovi.get(x.izvorId)!.tekst, uIzvoru)[0]),
-      })) },
+        const odlomak = tekstovi.has(x.izvorId) ? odlomakIzvora(tekstovi.get(x.izvorId)!.tekst, uIzvoru) : null;
+        return {
+          ...x, mjesta: mjestaRaspona(c.rad, [x.pocetak, x.kraj]),
+          odlomakIzvora: odlomak, jednakoIzvora: odlomak === null ? undefined : jednakoUIzvoru(c.rad.tekst, x.jednako, odlomak),
+          stranicaIzvora: tekstovi.get(x.izvorId)?.stranice && stranica(x.izvorId, rasponIzvora(tekstovi.get(x.izvorId)!.tekst, uIzvoru)[0]),
+        };
+      }) },
     });
   }
 
-  /** PDF javnog izvora u kojem su zuto oznaceni svi dijelovi koji se podudaraju s radom. */
-  async function original(a: Akter, id: string, izvor: string): Promise<Response> {
+  const kljucKopija = (a: Akter, p: { rad_id: string; prije_predaje: boolean }) => ({ ustanovaId: a.ustanovaId, radId: p.rad_id, prijePredaje: p.prije_predaje });
+  /** Stranice s interneta iz ovog izvjestaja; zamijenjena ili obrisana kopija nema odlomka. */
+  async function webIzvori(a: Akter, p: { rad_id: string; prije_predaje: boolean }, izvori: readonly SpremljenIzvor[]): Promise<Map<string, WebIzvor>> {
+    const trazeni = izvori.filter((i) => i.web), k = trazeni.length ? await domacin.webKopije?.citaj(kljucKopija(a, p)) : null, r = new Map<string, WebIzvor>();
+    for (const i of trazeni) {
+      const w = k?.izvori.find((x) => "poveznica" in i && x.url === i.poveznica);
+      if (w && otisakTeksta(w.tekst) === i.web!.otisak) r.set(i.id, w);
+    }
+    return r;
+  }
+
+  /** Procitana stranica ili PDF s interneta, s crvenim podudarnim rijecima. */
+  async function webOriginal(w: WebIzvor, nalazi: { n: number; uIzvoru: { od: number; do: number }; jednako: readonly Raspon[] }[], rad: string, kaoPdf: boolean): Promise<Response> {
+    const oznake = nalazi.map((x) => { const [od, do_] = rasponIzvora(w.tekst, x.uIzvoru); return { n: x.n, rasponi: jednakoUIzvoru(rad, x.jednako, w.tekst.slice(od, do_)).map(([y, z]): [number, number] => [od + y, od + z]) }; });
+    if (kaoPdf && w.pdf) {
+      const { datoteka, pomak } = w.pdf, c = await procitajRad(datoteka);
+      const b = c.ok && await oznaciUProcesu(datoteka, spoji(oznake.flatMap((o) => o.rasponi).filter(([y]) => y >= pomak)).flatMap(([y, z]) => mjestaRaspona(c.rad, [y - pomak, z - pomak])));
+      if (b) return pdfOdgovor(b);
+    }
+    // Tudji HTML ide s nase adrese: "sandbox" mu daje zasebno podrijetlo, bez skripti, obrazaca i kolacica.
+    return new Response(kopijaIzvora(w, oznake, new Intl.DateTimeFormat("hr-HR", { dateStyle: "short", timeZone: "Europe/Zagreb" }).format(new Date(w.procitano))), { headers: {
+      "content-type": "text/html; charset=utf-8", "content-security-policy": `sandbox allow-popups allow-popups-to-escape-sandbox; frame-ancestors 'none'; ${PRAVILA_KOPIJE}`,
+      "cache-control": "no-store", "x-content-type-options": "nosniff", "referrer-policy": "no-referrer" } });
+  }
+
+  /** PDF javnog izvora u kojem su crveno oznacene rijeci koje se podudaraju s radom, a kod slicnosti po znacenju cijeli odlomak. */
+  async function original(a: Akter, id: string, izvor: string, dio: string | null): Promise<Response> {
     const { p } = await dostupna(a, id), s = p.izvjestaj;
-    const i = p.stanje === "gotovo" && s?.izvjestaj ? s.izvori.find((x) => x.id === izvor && !x.iskljucen && x.vrsta === "javni-izvor") : undefined;
+    const i = prikaziv(p) && s?.izvjestaj ? s.izvori.find((x) => x.id === izvor && !x.iskljucen && x.vrsta === "javni-izvor") : undefined;
+    if (i?.web) {
+      const w = (await webIzvori(a, p, [i])).get(izvor), rad = w && await domacin.rad(a.ustanovaId, p.rad_id), c = rad && await procitajRad(rad.datoteka);
+      if (!w || !c?.ok || otisakTeksta(c.rad.tekst) !== s!.otisakTeksta) throw new Odbijeno(404, "nije-pronadeno");
+      return webOriginal(w, s!.izvjestaj!.podudaranja.flatMap((x, n) => x.izvorId === izvor ? [{ ...x, n }] : []), c.rad.tekst, dio === "pdf");
+    }
     const [d] = i ? await dokumenti(a, id, [i]) : [];
     const b = d?.vrsta === "javni-izvor" ? await domacin.izvornik(a.ustanovaId, d.vanjski_id) : null, c = b && await procitajRad(b);
     if (!b || !c?.ok || c.rad.format !== "pdf" || c.rad.skripta) throw new Odbijeno(404, "nije-pronadeno");
     const tekst = c.rad.tekst.slice(0, c.rad.tijeloDo);
     if (!istiTekst(a, d, tekst)) throw new Odbijeno(404, "nije-pronadeno");
     const moji = <T extends { izvorId: string }>(x: readonly T[]) => x.filter((y) => y.izvorId === izvor);
-    const rasponi = [...moji(s!.izvjestaj!.podudaranja).map((x) => rasponIzvora(tekst, x.uIzvoru)), ...moji(s!.znacenje?.nalazi ?? []).map((x): [number, number] => [x.uIzvoru.pocetak, x.uIzvoru.kraj])];
+    const predan = await domacin.rad(a.ustanovaId, p.rad_id), r = predan && await procitajRad(predan.datoteka);
+    // Polozaji jednakih rijeci vrijede samo uz provjereni tekst; inace je oznacen cijeli odlomak.
+    const isti = r?.ok && otisakTeksta(r.rad.tekst) === s!.otisakTeksta ? r.rad.tekst : null;
+    const rijeci = (x: { uIzvoru: { od: number; do: number }; jednako: readonly (readonly [number, number])[] }): [number, number][] => {
+      const [od, do_] = rasponIzvora(tekst, x.uIzvoru), j = isti === null ? [] : jednakoUIzvoru(isti, x.jednako, tekst.slice(od, do_));
+      return j.length ? j.map(([y, z]) => [od + y, od + z]) : [[od, do_]];
+    };
+    const rasponi = [...moji(s!.izvjestaj!.podudaranja).flatMap(rijeci), ...moji(s!.znacenje?.nalazi ?? []).map((x): [number, number] => [x.uIzvoru.pocetak, x.uIzvoru.kraj])];
     const oznaceno = await oznaciUProcesu(b, spoji(rasponi).flatMap((r) => mjestaRaspona(c.rad, r)));
     if (!oznaceno) throw new Odbijeno(404, "nije-pronadeno");
-    return new Response(Buffer.from(oznaceno), { headers: { "content-type": "application/pdf", "content-disposition": 'inline; filename="izvor.pdf"', "cache-control": "no-store", "x-content-type-options": "nosniff" } });
+    return pdfOdgovor(oznaceno);
   }
 
   /** Zamijenjen tekst nema odlomka ni izvornika: polozaji bi pali na krivo mjesto. */
@@ -121,7 +169,7 @@ export function napraviApi(pool: Pool, kljucevi: Kljucevi, domacin: Domacin): (z
 
   const dokumenti = (a: Akter, provjera: string, izvori: SpremljenIzvor[]) =>
     kao<{ id: string; vrsta: SpremljenIzvor["vrsta"]; vanjski_id: string; cijeli_tekst: string | null }>(
-      a, "select d.id, d.vrsta, o.vanjski_id, o.cijeli_tekst from podudarnost.oznake_izvora($1) o join podudarnost.dokumenti d on d.id = o.id where d.id = any($2::bigint[])", [provjera, izvori.map((i) => i.dokument)]);
+      a, "select d.id, d.vrsta, o.vanjski_id, o.cijeli_tekst from podudarnost.oznake_izvora($1) o join podudarnost.dokumenti d on d.id = o.id where d.id = any($2::bigint[])", [provjera, izvori.flatMap((i) => i.dokument ?? [])]);
 
   async function tekstoviIzvora(a: Akter, provjera: string, izvori: SpremljenIzvor[]) {
     const r = new Map<string, { tekst: string; stranice?: number[] }>();
@@ -142,8 +190,10 @@ export function napraviApi(pool: Pool, kljucevi: Kljucevi, domacin: Domacin): (z
   }
 
   async function iskljuci(a: Akter, id: string, z: Request): Promise<Response> {
-    const { o } = await dostupna(a, id);
+    const { p, o } = await dostupna(a, id);
     if (o.odnos !== "nastavnik") throw new Odbijeno(403, "samo-nastavnik");
+    // Iskljucenje bi prekinulo pretragu interneta i pokrenulo je iz pocetka.
+    if (p.stanje === "u-obradi" && prikaziv(p)) throw new Odbijeno(409, "provjera-traje");
     const { izvor, razlog } = await tijelo(z);
     if (typeof izvor !== "string" || typeof razlog !== "string" || razlog.trim().length < 5 || razlog.length > 500) throw new Odbijeno(400, "potreban-razlog");
     const [{ x }] = await kao<{ x: boolean }>(a, "select podudarnost.iskljuci_izvor($1,$2,$3,$4) as x", [id, izvor, razlog, a.osobaId]);
@@ -152,8 +202,9 @@ export function napraviApi(pool: Pool, kljucevi: Kljucevi, domacin: Domacin): (z
   }
 
   async function vrati(a: Akter, id: string, izvor: string): Promise<Response> {
-    const { o } = await dostupna(a, id);
+    const { p, o } = await dostupna(a, id);
     if (o.odnos !== "nastavnik") throw new Odbijeno(403, "samo-nastavnik");
+    if (p.stanje === "u-obradi" && prikaziv(p)) throw new Odbijeno(409, "provjera-traje");
     const [{ x }] = await kao<{ x: boolean }>(a, "select podudarnost.vrati_izvor($1,$2,$3) as x", [id, izvor, a.osobaId]);
     if (!x) throw new Odbijeno(404, "nije-pronadeno");
     return json({ id }, 202);
@@ -168,7 +219,7 @@ export function napraviApi(pool: Pool, kljucevi: Kljucevi, domacin: Domacin): (z
       const m = new RegExp(`^${OSNOVA}/provjere/(${UUID})(/iskljucenja(?:/([0-9a-f]{16}))?)?$`).exec(put);
       if (m && !m[2] && z.method === "GET") return await naRedu(a, z, () => prikazi(a, m[1]));
       const n = new RegExp(`^${OSNOVA}/provjere/(${UUID})/original/([0-9a-f]{16})$`).exec(put);
-      if (n && z.method === "GET") return await naRedu(a, z, () => original(a, n[1], n[2]));
+      if (n && z.method === "GET") return await naRedu(a, z, () => original(a, n[1], n[2], new URL(z.url).searchParams.get("dio")));
       if (m?.[2] && !m[3] && z.method === "POST") return await iskljuci(a, m[1], z);
       if (m?.[3] && z.method === "DELETE") return await vrati(a, m[1], m[3]);
       throw new Odbijeno(404, "nije-pronadeno");
@@ -180,6 +231,22 @@ export function napraviApi(pool: Pool, kljucevi: Kljucevi, domacin: Domacin): (z
       }
       throw g;
     }
+  };
+}
+
+/** Gotov izvjestaj ili prvi rezultat dok pretraga interneta traje; stari izracun ponovljene provjere nije ni jedno. */
+const prikaziv = <P extends { stanje: string; izvjestaj: SpremljenIzvjestaj | null }>(p: P): p is P & { izvjestaj: SpremljenIzvjestaj } =>
+  p.izvjestaj !== null && (p.stanje === "gotovo" || (p.stanje === "u-obradi" && Boolean(p.izvjestaj.web?.traje)));
+
+const pdfOdgovor = (b: Uint8Array) => new Response(Buffer.from(b), { headers: { "content-type": "application/pdf", "content-disposition": 'inline; filename="izvor.pdf"', "cache-control": "no-store", "x-content-type-options": "nosniff" } });
+
+/** Odlomak s interneta. Stranica je javna, pa se vidi i okolni tekst; `sidroIzvora` je mjesto u oznacenoj kopiji. */
+function prikazWeba(w: WebIzvor, uIzvoru: { od: number; do: number }, jednako: readonly Raspon[], rad: string, n: number) {
+  const r = rasponIzvora(w.tekst, uIzvoru), odlomak = w.tekst.slice(...r), uPdfu = w.pdf && r[0] >= w.pdf.pomak ? w.pdf : undefined;
+  const stranica = uPdfu ? uPdfu.stranice.findLastIndex((od) => od <= r[0] - uPdfu.pomak) + 1 || undefined : undefined;
+  return {
+    odlomakIzvora: odlomak, jednakoIzvora: jednakoUIzvoru(rad, jednako, odlomak), okoIzvora: oko(w.tekst, r), stranicaIzvora: stranica,
+    sidroIzvora: stranica ? `page=${stranica}` : `ductura-n${n}`, adresaMjesta: adresaMjesta(stranica ? uPdfu!.adresa : w.url, odlomak, stranica),
   };
 }
 

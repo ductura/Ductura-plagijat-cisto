@@ -8,7 +8,7 @@ import { upisiJavniIzvor, upisiRad } from "../src/baza/pg-zbirka.ts";
 import { izvornikPdf, procitajRad, type Izvornik } from "../src/citanje/index.ts";
 import { vektoriIzvora } from "../src/baza/znacenje.ts";
 import type { ModelZnacenja } from "../src/znacenje.ts";
-import type { Domacin, RadZaProvjeru } from "../src/servis/domacin.ts";
+import type { Domacin, KljucKopija, RadZaProvjeru, WebKopije } from "../src/servis/domacin.ts";
 import { uveziMapu } from "../src/uvoz/mapa.ts";
 import { JAVNI, LITERATURA, RANIJI } from "./podaci.ts";
 
@@ -23,6 +23,12 @@ type Osoba = keyof typeof OSOBE;
 export class DemoDomacin implements Domacin {
   readonly radovi = new Map<string, RadZaProvjeru>();
   readonly uvezeni = new Map<string, { tekst: string; izvornik?: Izvornik }>();
+
+  readonly #kopije = new Map<string, WebKopije>();
+  readonly webKopije = {
+    spremi: async (k: KljucKopija, x: WebKopije) => { if (this.radovi.has(k.radId)) this.#kopije.set(`${k.radId}/${k.prijePredaje}`, x); },
+    citaj: async (k: KljucKopija) => this.radovi.has(k.radId) ? this.#kopije.get(`${k.radId}/${k.prijePredaje}`) ?? null : null,
+  };
 
   async akter(z: Request) {
     // Nova kartica ne moze poslati zaglavlje, pa demo osobu cita i iz adrese.

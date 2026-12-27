@@ -96,7 +96,7 @@ export function normalizirajDijalekt(tekst: string): string {
     .replace(/[čć]/g, "c").replace(/ž/g, "z")
     .replace(/š/g, "s").replace(/đ/g, "dj");
   return bezDijakritika.replace(/[a-z]+/g, (w) =>
-    DIJALEKT[w] ?? kanonizirajJat(w));
+    Object.hasOwn(DIJALEKT, w) ? DIJALEKT[w] : kanonizirajJat(w));
 }
 
 // Korijeni sadržajnih riječi uz dijalektnu normalizaciju. Standardni,

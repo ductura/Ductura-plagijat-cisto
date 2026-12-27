@@ -30,6 +30,25 @@ Nepostojeća provjera i provjera bez prava pristupa daju isti odgovor 404.
 - **Predani rad ulazi u zbirku** nakon provjere, samo ako je ustanova to uključila i odredila rok čuvanja.
 - **Brisanje rada** briše i njegove izvještaje, i kad rad nije u zbirci. Ako se rad obriše dok provjera traje, ne vraća se u zbirku.
 
+## Izvori s interneta
+
+- Radnik uz zbirku pokreće i agenta (`docs/32-agent.md`), ako mu onaj tko ugrađuje servis preda pretragu (`WebPretraga` u `pokreniRadnika`) i mjesto za kopije (`webKopije` u `domacin.ts`). Bez toga izvještaj piše „Internet nije pretražen”. U demou se uključuje naredbom `npm run demo -- --web`; s `ANTHROPIC_API_KEY` pretražuje i Haiku, koji se plaća.
+- **Dijelovi rada tada idu vanjskim tražilicama.** Zato je pretraga izričita postavka i zadano je isključena. Prije uključivanja u ustanovi treba o tome obavijestiti studente.
+- Pronađene stranice i izvori iz zbirke računaju se zajedno, pa se ista riječ ne broji dvaput. Isključenje web-izvora ne pokreće novu pretragu.
+- **Otvori izvor s crvenom oznakom** otvara pročitanu stranicu ili PDF. Tuđi HTML nema skripte, a zaglavlje `sandbox` odvaja ga od prijave i podataka aplikacije. Vidi ga samo tko vidi izvještaj.
+- Kopije stranica čuva aplikacija uz rad i mora ih brisati s njim i istekom roka. U bazi podudarnosti ostaju samo adresa, vrijeme čitanja i kontrolni zbroj, bez promjene sheme.
+- Pretraga traje najviše 8 minuta u demou. Ono do čega se ne stigne piše kao nepretraženo. Izvještaj zato dolazi u dva koraka.
+
+### Izvještaj u dva koraka
+
+1. **Prvi rezultat:** usporedba sa zbirkom, pa odmah zatim s tekstom stranica iz pamćenja agenta, bez mreže. Samo stranice bez spremljenog teksta otvaraju se ponovno, najviše 30 sekundi. Uz postotak piše „Pretraga interneta još traje”, da se nepotpun rezultat ne čita kao konačan.
+2. **Konačni izvještaj:** nakon pretrage interneta zamjenjuje prvi, a stranica se dopunjava sama. Usporedba po značenju računa se tek ovdje.
+
+- Radnik prvi rezultat sprema funkcijom `podudarnost.produlji_posao` (`db/004-prvi-rezultat.sql`), a svake minute javlja da još radi. Posao zastalog radnika drugi zato preuzima nakon 5 minuta, a ne nakon 20.
+- Jedan proces istodobno vodi do osam provjera, pa rad koji čeka internet ne zadržava prvi rezultat drugih. Sama pretraga i dalje ide jedan po jedan rad, a pauza po poslužitelju vrijedi za sve zajedno.
+- Dok pretraga traje, izvor se ne može isključiti (409), jer bi to pretragu prekinulo.
+- Ako pretraga stane, ostaje ono što je već nađeno, uz „Internet nije pretražen”. Sljedeći izračun predanog rada traži ponovno.
+
 ## Otvoreno
 
 - Obavijest studentu da se predani rad koristi za usporedbu mora postojati u aplikaciji prije uključivanja.

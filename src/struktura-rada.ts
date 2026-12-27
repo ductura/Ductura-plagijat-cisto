@@ -200,7 +200,7 @@ const STOP_ZNACKE = new Set([
 // Lagano skracivanje nastavaka: studenti, studentima i studenata daju
 // istu znacku. Konzervativno, korijen mora ostati najmanje 4 znaka.
 function korijen(rijec: string): string {
-  let r = PRIJEVOD_NASLOVA[rijec] ?? rijec;
+  let r = (Object.hasOwn(PRIJEVOD_NASLOVA, rijec) ? PRIJEVOD_NASLOVA[rijec] : rijec);
   for (const nastavak of ["ovima", "evima", "ama", "ima", "oga", "ome", "og", "oj", "om", "em", "ih", "im", "a", "e", "i", "o", "u"]) {
     if (r.length - nastavak.length >= 4 && r.endsWith(nastavak)) {
       r = r.slice(0, -nastavak.length);

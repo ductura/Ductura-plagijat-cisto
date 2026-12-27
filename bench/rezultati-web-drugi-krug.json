@@ -1,0 +1,52 @@
+{
+ "navodnici": {
+  "nadeno": "1/16",
+  "poVrsti": {
+   "wikipedija": "0/4",
+   "hrcak-sazetak": "0/4",
+   "hrcak-pdf": "1/4",
+   "narodne-novine": "0/4"
+  },
+  "domene": {
+   "hrcak.srce.hr": 37,
+   "www.komoot.com": 12,
+   "faolex.fao.org": 8,
+   "narodne-novine.nn.hr": 8
+  }
+ },
+ "kratak upit": {
+  "nadeno": "0/16",
+  "poVrsti": {
+   "wikipedija": "0/4",
+   "hrcak-sazetak": "0/4",
+   "hrcak-pdf": "0/4",
+   "narodne-novine": "0/4"
+  },
+  "domene": {
+   "hrcak.srce.hr": 30,
+   "www.komoot.com": 9,
+   "community.ebay.de": 6,
+   "www.novilist.hr": 5
+  }
+ },
+ "samo tri hrvatska izvora": {
+  "nadeno": "7/16",
+  "poVrsti": {
+   "wikipedija": "0/4",
+   "hrcak-sazetak": "3/4",
+   "hrcak-pdf": "2/4",
+   "narodne-novine": "2/4"
+  },
+  "domene": {
+   "hrcak.srce.hr": 86,
+   "narodne-novine.nn.hr": 46,
+   "hr.wikipedia.org": 28
+  }
+ },
+ "bilo koja postavka": "7/16",
+ "vlastiti indeks istih izvora": {
+  "izvora": 55,
+  "nadeno": "71/72",
+  "podudaranjaUIzmisljenomTekstu": 0
+ }
+}

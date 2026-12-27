@@ -143,7 +143,7 @@ export function pravniKorijeni(tekst: string): string[] {
   const korijeni = korijeniTeksta(
     rijeciSBrojevima(tekst).join(" "),
   );
-  return korijeni.map((k) => PRAVNI_SINONIMI[k] ?? k);
+  return korijeni.map((k) => (Object.hasOwn(PRAVNI_SINONIMI, k) ? PRAVNI_SINONIMI[k] : k));
 }
 
 function dice(a: Set<string>, b: Set<string>): number {

@@ -1,0 +1,502 @@
+{
+ "datum": "2026-12-26",
+ "skup": "prvi",
+ "dokazano": "31/72",
+ "poVrsti": {
+  "narodne-novine": "7/18",
+  "wikipedija": "0/18",
+  "hrcak-sazetak": "13/18",
+  "hrcak-pdf": "11/18"
+ },
+ "poPreinaci": {
+  "doslovno": "16/24",
+  "kratko": "9/24",
+  "izmijenjeno": "6/24"
+ },
+ "upita": 1151,
+ "otvoreno": 112,
+ "laznih": 0,
+ "nepretrazeno": 0,
+ "medijanMs": 371567,
+ "greske": {
+  "darhiv.ffzg.unizg.hr": 14,
+  "www.bib.irb.hr": 1,
+  "fetch failed": 2,
+  "scindeks.ceon.rs": 1,
+  "The operation was aborted due to timeout": 1,
+  "https://www.croris.hr/crosbi/publikacija/resolve/croris/431983": 1,
+  "dopusten je samo https": 3,
+  "repozitorij.ffzg.unizg.hr: 418": 1,
+  "repozitorij.ffzg.unizg.hr": 4,
+  "https://www.croris.hr/crosbi/publikacija/resolve/croris/430486": 1,
+  "https://www.croris.hr/crosbi/publikacija/resolve/croris/436114": 1,
+  "repozitorij.fpzg.unizg.hr: 418": 1
+ },
+ "redci": [
+  {
+   "vrsta": "narodne-novine",
+   "preinaka": "doslovno",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "wikipedija",
+   "preinaka": "kratko",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "hrcak-sazetak",
+   "preinaka": "kratko",
+   "dokazano": true,
+   "tocan": true,
+   "url": "https://hrcak.srce.hr/303589"
+  },
+  {
+   "vrsta": "wikipedija",
+   "preinaka": "doslovno",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "hrcak-sazetak",
+   "preinaka": "doslovno",
+   "dokazano": true,
+   "tocan": false,
+   "url": "https://www.bib.irb.hr/1157972"
+  },
+  {
+   "vrsta": "hrcak-pdf",
+   "preinaka": "doslovno",
+   "dokazano": true,
+   "tocan": true,
+   "url": "https://hrcak.srce.hr/303614"
+  },
+  {
+   "vrsta": "hrcak-pdf",
+   "preinaka": "kratko",
+   "dokazano": true,
+   "tocan": false,
+   "url": "https://hrcak.srce.hr/185882"
+  },
+  {
+   "vrsta": "narodne-novine",
+   "preinaka": "kratko",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "wikipedija",
+   "preinaka": "izmijenjeno",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "wikipedija",
+   "preinaka": "doslovno",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "hrcak-sazetak",
+   "preinaka": "doslovno",
+   "dokazano": true,
+   "tocan": true,
+   "url": "https://hrcak.srce.hr/303715"
+  },
+  {
+   "vrsta": "hrcak-pdf",
+   "preinaka": "doslovno",
+   "dokazano": true,
+   "tocan": true,
+   "url": "https://hrcak.srce.hr/303611"
+  },
+  {
+   "vrsta": "hrcak-pdf",
+   "preinaka": "kratko",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "narodne-novine",
+   "preinaka": "kratko",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "wikipedija",
+   "preinaka": "izmijenjeno",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "hrcak-sazetak",
+   "preinaka": "izmijenjeno",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "hrcak-pdf",
+   "preinaka": "izmijenjeno",
+   "dokazano": true,
+   "tocan": true,
+   "url": "https://hrcak.srce.hr/303613"
+  },
+  {
+   "vrsta": "narodne-novine",
+   "preinaka": "izmijenjeno",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "wikipedija",
+   "preinaka": "kratko",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "hrcak-sazetak",
+   "preinaka": "doslovno",
+   "dokazano": true,
+   "tocan": true,
+   "url": "https://hrcak.srce.hr/303733"
+  },
+  {
+   "vrsta": "hrcak-pdf",
+   "preinaka": "doslovno",
+   "dokazano": true,
+   "tocan": true,
+   "url": "https://hrcak.srce.hr/303616"
+  },
+  {
+   "vrsta": "narodne-novine",
+   "preinaka": "doslovno",
+   "dokazano": true,
+   "tocan": true,
+   "url": "https://narodne-novine.nn.hr/clanci/sluzbeni/2022_01_1_1.html"
+  },
+  {
+   "vrsta": "wikipedija",
+   "preinaka": "izmijenjeno",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "hrcak-sazetak",
+   "preinaka": "kratko",
+   "dokazano": true,
+   "tocan": true,
+   "url": "https://hrcak.srce.hr/303800"
+  },
+  {
+   "vrsta": "hrcak-pdf",
+   "preinaka": "kratko",
+   "dokazano": true,
+   "tocan": true,
+   "url": "https://hrcak.srce.hr/303617"
+  },
+  {
+   "vrsta": "narodne-novine",
+   "preinaka": "kratko",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "wikipedija",
+   "preinaka": "doslovno",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "hrcak-sazetak",
+   "preinaka": "izmijenjeno",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "hrcak-pdf",
+   "preinaka": "izmijenjeno",
+   "dokazano": true,
+   "tocan": true,
+   "url": "https://hrcak.srce.hr/303618"
+  },
+  {
+   "vrsta": "narodne-novine",
+   "preinaka": "izmijenjeno",
+   "dokazano": true,
+   "tocan": false,
+   "url": "https://narodne-novine.nn.hr/clanci/sluzbeni/2026_12_148_1878.html"
+  },
+  {
+   "vrsta": "hrcak-sazetak",
+   "preinaka": "izmijenjeno",
+   "dokazano": true,
+   "tocan": true,
+   "url": "https://hrcak.srce.hr/303608"
+  },
+  {
+   "vrsta": "hrcak-pdf",
+   "preinaka": "izmijenjeno",
+   "dokazano": true,
+   "tocan": true,
+   "url": "https://hrcak.srce.hr/303610"
+  },
+  {
+   "vrsta": "narodne-novine",
+   "preinaka": "izmijenjeno",
+   "dokazano": true,
+   "tocan": true,
+   "url": "https://narodne-novine.nn.hr/clanci/sluzbeni/2020_01_1_1.html"
+  },
+  {
+   "vrsta": "wikipedija",
+   "preinaka": "kratko",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "hrcak-sazetak",
+   "preinaka": "doslovno",
+   "dokazano": true,
+   "tocan": true,
+   "url": "https://hrcak.srce.hr/303803"
+  },
+  {
+   "vrsta": "hrcak-pdf",
+   "preinaka": "doslovno",
+   "dokazano": true,
+   "tocan": true,
+   "url": "https://hrcak.srce.hr/303689"
+  },
+  {
+   "vrsta": "narodne-novine",
+   "preinaka": "doslovno",
+   "dokazano": true,
+   "tocan": false,
+   "url": "https://narodne-novine.nn.hr/clanci/sluzbeni/2015_06_63_1206.html"
+  },
+  {
+   "vrsta": "wikipedija",
+   "preinaka": "izmijenjeno",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "hrcak-sazetak",
+   "preinaka": "kratko",
+   "dokazano": true,
+   "tocan": true,
+   "url": "https://hrcak.srce.hr/303804"
+  },
+  {
+   "vrsta": "hrcak-pdf",
+   "preinaka": "kratko",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "narodne-novine",
+   "preinaka": "kratko",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "wikipedija",
+   "preinaka": "doslovno",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "hrcak-sazetak",
+   "preinaka": "izmijenjeno",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "hrcak-pdf",
+   "preinaka": "izmijenjeno",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "narodne-novine",
+   "preinaka": "izmijenjeno",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "narodne-novine",
+   "preinaka": "doslovno",
+   "dokazano": true,
+   "tocan": true,
+   "url": "https://narodne-novine.nn.hr/clanci/sluzbeni/2020_01_1_4.html"
+  },
+  {
+   "vrsta": "wikipedija",
+   "preinaka": "doslovno",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "hrcak-sazetak",
+   "preinaka": "kratko",
+   "dokazano": true,
+   "tocan": true,
+   "url": "https://hrcak.srce.hr/303814"
+  },
+  {
+   "vrsta": "wikipedija",
+   "preinaka": "izmijenjeno",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "hrcak-sazetak",
+   "preinaka": "doslovno",
+   "dokazano": true,
+   "tocan": true,
+   "url": "https://hrcak.srce.hr/303807"
+  },
+  {
+   "vrsta": "hrcak-pdf",
+   "preinaka": "kratko",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "hrcak-sazetak",
+   "preinaka": "izmijenjeno",
+   "dokazano": false,
+   "tocan": true,
+   "url": "https://hrcak.srce.hr/303822"
+  },
+  {
+   "vrsta": "hrcak-pdf",
+   "preinaka": "doslovno",
+   "dokazano": true,
+   "tocan": true,
+   "url": "https://hrcak.srce.hr/303610"
+  },
+  {
+   "vrsta": "narodne-novine",
+   "preinaka": "izmijenjeno",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "wikipedija",
+   "preinaka": "izmijenjeno",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "hrcak-sazetak",
+   "preinaka": "doslovno",
+   "dokazano": true,
+   "tocan": true,
+   "url": "https://hrcak.srce.hr/303823"
+  },
+  {
+   "vrsta": "hrcak-pdf",
+   "preinaka": "kratko",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "narodne-novine",
+   "preinaka": "doslovno",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "wikipedija",
+   "preinaka": "doslovno",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "hrcak-sazetak",
+   "preinaka": "kratko",
+   "dokazano": true,
+   "tocan": true,
+   "url": "https://hrcak.srce.hr/303833"
+  },
+  {
+   "vrsta": "hrcak-pdf",
+   "preinaka": "izmijenjeno",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "narodne-novine",
+   "preinaka": "kratko",
+   "dokazano": true,
+   "tocan": true,
+   "url": "https://narodne-novine.nn.hr/clanci/sluzbeni/2021_01_1_4.html"
+  },
+  {
+   "vrsta": "wikipedija",
+   "preinaka": "kratko",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "hrcak-sazetak",
+   "preinaka": "izmijenjeno",
+   "dokazano": false,
+   "tocan": true,
+   "url": "https://hrcak.srce.hr/303834"
+  },
+  {
+   "vrsta": "hrcak-pdf",
+   "preinaka": "doslovno",
+   "dokazano": true,
+   "tocan": true,
+   "url": "https://hrcak.srce.hr/303613"
+  },
+  {
+   "vrsta": "narodne-novine",
+   "preinaka": "izmijenjeno",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "hrcak-pdf",
+   "preinaka": "izmijenjeno",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "narodne-novine",
+   "preinaka": "kratko",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "wikipedija",
+   "preinaka": "kratko",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "narodne-novine",
+   "preinaka": "doslovno",
+   "dokazano": true,
+   "tocan": true,
+   "url": "https://narodne-novine.nn.hr/clanci/sluzbeni/2021_01_1_1.html"
+  },
+  {
+   "vrsta": "wikipedija",
+   "preinaka": "kratko",
+   "dokazano": false,
+   "tocan": false
+  },
+  {
+   "vrsta": "hrcak-sazetak",
+   "preinaka": "kratko",
+   "dokazano": true,
+   "tocan": true,
+   "url": "https://hrcak.srce.hr/303716"
+  }
+ ]
+}

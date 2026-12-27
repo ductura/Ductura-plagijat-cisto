@@ -54,6 +54,12 @@ export const PREDLOZAK_FRAZE: string[] = [
   "cilj istraživanja bio je ispitati postoji li statistički značajna razlika",
   "istraživačka pitanja na koja ovaj rad nastoji odgovoriti",
   "hipoteza ovog istraživanja glasi da postoji povezanost između",
+  // Završne odredbe propisa; nađene mjerenjem lažnih uzbuna (bench/agent-uredni.ts).
+  "stupa na snagu osmoga dana od dana objave u narodnim novinama",
+  "stupa na snagu osmog dana od dana objave u narodnim novinama",
+  "stupa na snagu prvoga dana od dana objave u narodnim novinama",
+  "stupa na snagu prvog dana od dana objave u narodnim novinama",
+  "stupa na snagu danom donošenja a objavit će se u narodnim novinama",
 ];
 
 const bezDijakritika = (s: string) =>

@@ -1,0 +1,190 @@
+{
+ "datum": "2026-12-26",
+ "zbroj": {
+  "odlomaka": 16,
+  "upita": 55,
+  "medjuKandidatima": 7,
+  "odabranTocan": 5,
+  "odabran": 8,
+  "dokazanoMotorom": 5,
+  "nadenoIliDokazano": 7
+ },
+ "redci": [
+  {
+   "id": 0,
+   "vrsta": "wikipedija",
+   "preinaka": "doslovno",
+   "upita": 4,
+   "medjuKandidatima": false,
+   "odabran": false,
+   "odabranTocan": false,
+   "motor": "nije otvoreno",
+   "najbolji": null
+  },
+  {
+   "id": 1,
+   "vrsta": "hrcak-sazetak",
+   "preinaka": "doslovno",
+   "upita": 3,
+   "medjuKandidatima": true,
+   "odabran": true,
+   "odabranTocan": true,
+   "motor": "51/51",
+   "najbolji": "https://hrcak.srce.hr/clanak/426866"
+  },
+  {
+   "id": 2,
+   "vrsta": "hrcak-pdf",
+   "preinaka": "doslovno",
+   "upita": 3,
+   "medjuKandidatima": true,
+   "odabran": true,
+   "odabranTocan": true,
+   "motor": "66/70",
+   "najbolji": "https://hrcak.srce.hr/file/437763"
+  },
+  {
+   "id": 3,
+   "vrsta": "narodne-novine",
+   "preinaka": "doslovno",
+   "upita": 4,
+   "medjuKandidatima": true,
+   "odabran": true,
+   "odabranTocan": true,
+   "motor": "47/47",
+   "najbolji": "https://narodne-novine.nn.hr/clanci/sluzbeni/2012_01_1_1.html"
+  },
+  {
+   "id": 4,
+   "vrsta": "wikipedija",
+   "preinaka": "kratko",
+   "upita": 4,
+   "medjuKandidatima": false,
+   "odabran": false,
+   "odabranTocan": false,
+   "motor": "nije otvoreno",
+   "najbolji": null
+  },
+  {
+   "id": 6,
+   "vrsta": "hrcak-pdf",
+   "preinaka": "kratko",
+   "upita": 3,
+   "medjuKandidatima": false,
+   "odabran": false,
+   "odabranTocan": false,
+   "motor": "nije otvoreno",
+   "najbolji": null
+  },
+  {
+   "id": 7,
+   "vrsta": "narodne-novine",
+   "preinaka": "kratko",
+   "upita": 3,
+   "medjuKandidatima": true,
+   "odabran": false,
+   "odabranTocan": false,
+   "motor": "nije otvoreno",
+   "najbolji": null
+  },
+  {
+   "id": 12,
+   "vrsta": "wikipedija",
+   "preinaka": "doslovno",
+   "upita": 4,
+   "medjuKandidatima": false,
+   "odabran": true,
+   "odabranTocan": false,
+   "motor": "nije otvoreno: TypeError fetch failed",
+   "najbolji": "https://lastovo.org/hr/component/content/article/48-novosti-/slidenews/86-povijest-lastova"
+  },
+  {
+   "id": 14,
+   "vrsta": "hrcak-pdf",
+   "preinaka": "doslovno",
+   "upita": 4,
+   "medjuKandidatima": false,
+   "odabran": false,
+   "odabranTocan": false,
+   "motor": "nije otvoreno",
+   "najbolji": null
+  },
+  {
+   "id": 15,
+   "vrsta": "narodne-novine",
+   "preinaka": "doslovno",
+   "upita": 2,
+   "medjuKandidatima": true,
+   "odabran": true,
+   "odabranTocan": true,
+   "motor": "46/48",
+   "najbolji": "https://narodne-novine.nn.hr/clanci/sluzbeni/2021_01_1_1.html"
+  },
+  {
+   "id": 16,
+   "vrsta": "wikipedija",
+   "preinaka": "kratko",
+   "upita": 3,
+   "medjuKandidatima": false,
+   "odabran": true,
+   "odabranTocan": false,
+   "motor": "0/19",
+   "najbolji": "https://hr.wikipedia.org/wiki/Sljeme"
+  },
+  {
+   "id": 17,
+   "vrsta": "hrcak-sazetak",
+   "preinaka": "kratko",
+   "upita": 3,
+   "medjuKandidatima": true,
+   "odabran": true,
+   "odabranTocan": true,
+   "motor": "14/14",
+   "najbolji": "https://hrcak.srce.hr/clanak/437905"
+  },
+  {
+   "id": 18,
+   "vrsta": "hrcak-pdf",
+   "preinaka": "kratko",
+   "upita": 4,
+   "medjuKandidatima": false,
+   "odabran": false,
+   "odabranTocan": false,
+   "motor": "nije otvoreno",
+   "najbolji": null
+  },
+  {
+   "id": 19,
+   "vrsta": "narodne-novine",
+   "preinaka": "kratko",
+   "upita": 3,
+   "medjuKandidatima": false,
+   "odabran": false,
+   "odabranTocan": false,
+   "motor": "nije otvoreno",
+   "najbolji": null
+  },
+  {
+   "id": 25,
+   "vrsta": "hrcak-sazetak",
+   "preinaka": "doslovno",
+   "upita": 4,
+   "medjuKandidatima": true,
+   "odabran": false,
+   "odabranTocan": false,
+   "motor": "nije otvoreno",
+   "najbolji": null
+  },
+  {
+   "id": 29,
+   "vrsta": "hrcak-sazetak",
+   "preinaka": "kratko",
+   "upita": 4,
+   "medjuKandidatima": false,
+   "odabran": true,
+   "odabranTocan": false,
+   "motor": "0/19",
+   "najbolji": "https://hrcak.srce.hr/clanak/403251"
+  }
+ ]
+}
