@@ -102,7 +102,7 @@ const adreseMape = (xml: string) => [...xml.matchAll(/<loc>\s*(?:<!\[CDATA\[)?\s
 const poveznice = (html: string, od: string) => [...html.matchAll(/<a\b[^>]*\bhref\s*=\s*["']([^"'#][^"']*)["'][^>]*>/gi)].filter((m) => !/\brel=["'][^"']*nofollow/i.test(m[0])).map((m) => cistaAdresa(m[1].replaceAll("&amp;", "&"), od)).filter((x) => x !== undefined);
 const uTekst = (b: Uint8Array) => (b[0] === 0x1f && b[1] === 0x8b ? gunzipSync(b, { maxOutputLength: 60_000_000 }) : Buffer.from(b)).toString("utf8");
 
-export interface OpcijeSkupljanja { red: Red; pamcenje: Pamcenje; mreza: Mreza; hostova?: number; poHostu?: number; rokMs?: number; /** Trajno zaustavlja posao, npr. kad ponestane diska. */ stani?: () => boolean }
+export interface OpcijeSkupljanja { red: Red; pamcenje: Pick<Pamcenje, "zapamti">; mreza: Mreza; hostova?: number; poHostu?: number; rokMs?: number; /** Trajno zaustavlja posao, npr. kad ponestane diska. */ stani?: () => boolean }
 
 export async function skupi({ red, pamcenje, mreza, hostova = 100, poHostu = 200, rokMs = Infinity, stani = () => false }: OpcijeSkupljanja): Promise<Napredak> {
   const kraj = performance.now() + rokMs, isteklo = () => performance.now() >= kraj || stani(), n: Napredak = { hostova: 0, spremljeno: 0, preskoceno: 0, gresaka: 0 };

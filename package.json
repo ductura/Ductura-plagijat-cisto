@@ -16,6 +16,7 @@
     "radovi": "node alati/radovi-iz-dabra.ts",
     "demo": "node demo/server.ts",
     "skupi-web": "node alati/skupi-web.ts",
+    "spoji-pakete": "node alati/spoji-pakete.ts",
     "wikipedija": "node alati/uvezi-wikipediju.ts",
     "ugradnja": "node alati/ugradnja.ts"
   },
