@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { core, doaj, kljucneRijeci, narodneNovine, nizovi, openAire, openAlex, provjeriIzravno, type Trazilica } from "../src/pretraga-izvora.ts";
+import { blizu, core, doaj, kljucneRijeci, narodneNovine, nizovi, openAire, openAlex, provjeriIzravno, type Trazilica } from "../src/pretraga-izvora.ts";
 
 const T = "Dozvola se izdaje na rok od najdulje trideset godina i obuhvaća istražno razdoblje te razdoblje eksploatacije koje započinje izravnom dodjelom koncesije investitoru.";
 const b = (s: string) => new TextEncoder().encode(s);
@@ -17,7 +17,7 @@ test("nizovi su doslovni, ne preklapaju se i ne prelaze interpunkciju", () => {
 
 test("trazilice citaju adrese i tekst iz odgovora", async () => {
   let u = "";
-  const nn = await narodneNovine(async (x) => (u = x, b('<a href="/clanci/sluzbeni/2012_01_1_1.html"><a href="/clanci/sluzbeni/2012_01_1_1.html">'))).trazi("a b");
+  const nn = await narodneNovine(async (x) => (u = x, b('<a href="/clanci/sluzbeni/2012_01_1_1.html"><a href="/clanci/sluzbeni/2012_01_1_1.html">'))).trazi(`"a b"`);
   assert.deepEqual(nn, [{ url: "https://narodne-novine.nn.hr/clanci/sluzbeni/2012_01_1_1.html" }]);
   assert.match(u, /upit=%22a\+b%22.*kategorija=1/);
   const d = await doaj(async () => b(JSON.stringify({ results: [{ id: "x", bibjson: { abstract: "s", link: [{ type: "fulltext", url: "https://hrcak.srce.hr/1" }] } }] }))).trazi("a");
@@ -60,10 +60,31 @@ test("OpenAIRE uz odlomak pita i po recenici, pa vlastiti tekst ne potisne prepi
   assert.ok(u.includes(kljucneRijeci(prepisano, 4)));
 });
 
-test("OpenAlex bez navodnika odbacuje presirok upit", async () => {
+test("OpenAlex pita rijeci blizu jedna drugoj po recenici i odbacuje presirok upit", async () => {
   const s = (count: number) => openAlex(async () => b(JSON.stringify({ meta: { count }, results: [{ locations: [{ landing_page_url: null, pdf_url: "https://a.example/x.pdf" }] }, { locations: [] }] })));
-  assert.deepEqual(await s(3).trazi("rijetke riječi"), [{ url: "https://a.example/x.pdf" }]);
-  assert.deepEqual(await s(5000).trazi("česte riječi"), []);
-  assert.equal((await s(5000).trazi('"točan niz"')).length, 1);
-  assert.ok(s(1).upiti!(T)[0].startsWith('"'));
+  assert.deepEqual(await s(3).trazi("q"), [{ url: "https://a.example/x.pdf" }]);
+  assert.deepEqual(await s(5000).trazi("q"), []);
+  const prepisano = "Pčelari s otoka bilježe datume cvatnje kadulje u male bilježnice.", vlastito = "Najneobjašnjivije međuuniverzitetske interdisciplinarnosti preispitujemo eksperimentalno i dugotrajno.";
+  assert.ok(s(1).upiti!(`${vlastito} ${prepisano}`).includes('"Pčelari bilježe cvatnje bilježnice"~25'));
+  assert.equal(blizu("Ovo je sve što ima."), undefined, "prekratke rijeci pogadjaju sve");
+  assert.deepEqual(s(1).upiti!("Ovo je baš sve što on tu ima."), ['"Ovo je baš sve što on tu"']);
+});
+
+test("izmijenjena recenica daje isti upit kad kljucne rijeci ostanu", () => {
+  const skup = (u?: string) => u!.match(/\p{L}+/gu)!.sort();
+  assert.deepEqual(skup(blizu("Pčelari s otoka datume bilježe cvatnje u male bilježnice.")), skup(blizu("Pčelari s otoka bilježe datume cvatnje kadulje u male bilježnice.")));
+});
+
+test("OpenAlex: Hrcak i DOI prije posluzitelja koji odbijaju automate, najvise dvije adrese po radu", async () => {
+  const rad = (...a: string[]) => ({ locations: a.map((landing_page_url) => ({ landing_page_url })) });
+  const s = openAlex(async () => b(JSON.stringify({ meta: { count: 2 }, results: [rad("https://doaj.org/article/1", "https://www.ncbi.nlm.nih.gov/pmc/articles/1", "http://dx.doi.org/10.1/x", "https://doi.org/10.1/x"), rad("https://www.croris.hr/x", "https://doi.org/10.1/y", "https://hrcak.srce.hr/7")] })));
+  assert.deepEqual((await s.trazi("q")).map((k) => k.url), ["https://doi.org/10.1/x", "https://hrcak.srce.hr/7", "https://doaj.org/article/1", "https://doi.org/10.1/y"]);
+});
+
+test("Narodne novine: tocan niz, pa sve dulje rijeci recenice; presirok odgovor se odbacuje", async () => {
+  const s = (n: string) => narodneNovine(async () => b(`${n} dokumenata <a href="/clanci/sluzbeni/2012_01_1_1.html">`));
+  const u = s("1").upiti!("Obveznik podnosi prijavu poreza na motorno vozilo nadležnoj ispostavi. Vrijedi odmah.");
+  assert.ok(u[0].startsWith('"'));
+  assert.ok(u.includes("nadležnoj ispostavi obveznik podnosi prijavu motorno poreza vozilo"));
+  assert.deepEqual([(await s("60").trazi("a b")).length, (await s("1.200").trazi("a b")).length, (await s("1.200").trazi('"a b"')).length], [1, 0, 1]);
 });

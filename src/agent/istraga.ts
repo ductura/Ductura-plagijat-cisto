@@ -59,7 +59,8 @@ export async function istrazi(rad: string, o: OpcijeIstrage): Promise<Istraga> {
   const uRoku = <T>(p: Promise<T>): Promise<T> => {
     if (kraj === Infinity) return p;
     let t: NodeJS.Timeout | undefined;
-    return Promise.race([p, new Promise<never>((_, ne) => { t = setTimeout(() => ne(new Error("isteklo vrijeme")), Math.max(0, kraj - performance.now())); })]).finally(() => clearTimeout(t));
+    // Brojac zna okinuti djelic milisekunde prije roka, pa bi krenuo jos jedan upit.
+    return Promise.race([p, new Promise<never>((_, ne) => { t = setTimeout(() => ne(new Error("isteklo vrijeme")), Math.max(0, Math.ceil(kraj - performance.now()) + 1)); })]).finally(() => clearTimeout(t));
   };
 
   const podudara = (tekst: string): boolean => provjeriPodudarnost(rad, new ZbirkaUMemoriji([{ id: "x", vrsta: "izvor", tekst }])).podudaranja.length > 0;

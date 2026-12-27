@@ -8,8 +8,8 @@ Stanje: radi izvan produkcije. Kod je u `src/agent/`, naredba je `npm run agent 
 2. **Pamćenje.** Otisci cijelog rada uspoređuju se sa svim stranicama koje su agenti ikad otvorili. To ne traži mrežu ni model.
 3. **Izravna pretraga, bez modela.** Skripta pita javna sučelja, redom od najjeftinijeg:
    - **OpenAIRE** (besplatno, bez ključa, do 7200 upita na sat): sažeci iz Hrčka, CROSBI-ja, Dabra i stranih repozitorija. Upit čine četiri najdulje riječi odlomka, pa prežive preslagivanje rečenice. Sažetak stiže s odgovorom, a stranica se otvara samo kad se tekst podudara.
-   - **OpenAlex**: puni tekst dijela radova u otvorenom pristupu. Vraća adrese, a članak se otvara na izvoru. Upit stoji 0,001 USD iz dnevne kvote, zato su najviše dva po odlomku.
-   - **Narodne novine**, samo za odlomke pravnog jezika.
+   - **OpenAlex**: puni tekst dijela radova u otvorenom pristupu. Upit traži četiri najdulje riječi iste rečenice blizu jedna drugoj, bilo kojim redom, pa nađe i tekst u kojem su riječi ispuštene ili premještene. Vraća adrese, a članak se otvara na izvoru: prvo Hrčak, zatim druge stranice i DOI, a tek onda poslužitelji koji odbijaju automate (DOAJ, PubMed, CROSBI). Upit stoji 0,001 USD iz dnevne kvote, zato su najviše tri po odlomku.
+   - **Narodne novine**, samo za odlomke pravnog jezika: prvo točan niz od sedam riječi, zatim do 14 najduljih riječi rečenice bez reda. Odgovor s više od 60 propisa se odbacuje.
 4. **Haiku.** Samo preostali odlomci idu modelu koji smišlja upite i pretražuje web. Od njega se uzimaju jedino adrese iz rezultata.
 5. **Dokaz.** Svaku stranicu motor uspoređuje s cijelim radom. U izvještaj ulazi samo tekst koji je motor podudario, pa model ne može izmisliti izvor.
 
@@ -68,7 +68,7 @@ Svih 15 uzbuna došlo je od jedne rečenice, „stupa na snagu osmoga dana od da
 
 ## Granice
 
-- Izravna pretraga šalje kratke dijelove teksta rada (do sedam riječi zaredom ili pet pojedinačnih) službama OpenAIRE, OpenAlex i Narodne novine. Za stvarne radove to mora pisati u obavijesti studentu i u ugovoru o obradi.
+- Izravna pretraga šalje kratke dijelove teksta rada (do sedam riječi zaredom ili do 14 pojedinačnih iz iste rečenice) službama OpenAIRE, OpenAlex i Narodne novine. Za stvarne radove to mora pisati u obavijesti studentu i u ugovoru o obradi.
 - Izravna pretraga ne pokriva obične web-stranice, blogove ni Wikipediju. Za njih i dalje treba model ili plaćena tražilica.
 - Haiku još nije pokrenut kroz API jer nema ključa; provjeren je samo s lažnim odgovorima. Ručni krug s istim načinom pretrage opisan je u `docs/31-web-pretraga-mjerenje.md`.
 - Pamćenje je za jedno računalo. Više poslužitelja tražilo bi postojeću PostgreSQL bazu.

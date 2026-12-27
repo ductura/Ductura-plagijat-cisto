@@ -13,25 +13,35 @@ export interface IshodIzravne { dokazi: Dokaz[]; upita: number; otvoreno: number
 const dekodiraj = (b: Uint8Array): string => new TextDecoder().decode(b);
 const json = async (dohvati: Dohvat, url: string): Promise<any> => JSON.parse(dekodiraj(await dohvati(url)));
 
-/** Narodne novine, sluzbeni dio (kategorija 1); oglasni dio robots.txt zabranjuje. */
+/** Najdulje rijeci odlomka: prezive izmjenu redoslijeda, a rijetko se nadju zajedno u drugom radu. */
+export const kljucneRijeci = (t: string, n: number, najkraca = 6): string => [...new Set(t.toLowerCase().match(/\p{L}+/gu) ?? [])].filter((r) => r.length >= najkraca).sort((a, b) => b.length - a.length).slice(0, n).join(" ");
+/** Najdulje recenice: odlomak rada cesto uz prepisanu recenicu ima i vlastiti tekst, pa rijeci cijelog odlomka promase. */
+const najduljeRecenice = (t: string, n = 2): string[] => t.split(/(?<=[.!?])\s+/).sort((a, b) => b.length - a.length).slice(0, n);
+const navodnici = (t: string, duljina: number, najvise = 1): string[] => nizovi(t, najvise, duljina).map((x) => `"${x}"`);
+const razliciti = (u: (string | undefined)[]): string[] => [...new Set(u.filter((x): x is string => Boolean(x)))];
+/** Bez navodnika trazilica vraca propise u kojima su sve rijeci; presirok odgovor ne govori nista o odlomku. */
+const NAJVISE_PROPISA = 60;
+/** Narodne novine, sluzbeni dio (kategorija 1); oglasni dio robots.txt zabranjuje. Prvo tocan niz, pa sve dulje rijeci recenice, sto nadje i izmijenjen tekst. */
 export function narodneNovine(dohvati: Dohvat): Trazilica {
-  return { naziv: "narodne-novine", async trazi(niz) {
-    const p = new URLSearchParams({ upit: `"${niz}"`, naslovi: "ne", sortiraj: "1", kategorija: "1", rpp: "10", qtype: "3", pretraga: "da" });
+  return { naziv: "narodne-novine", upiti: (t) => razliciti([...navodnici(t, 7, 2), ...najduljeRecenice(t, 3).map((r) => kljucneRijeci(r, 14, 4))]), async trazi(niz) {
+    const p = new URLSearchParams({ upit: niz, naslovi: "ne", sortiraj: "1", kategorija: "1", rpp: "10", qtype: "3", pretraga: "da" });
     const html = dekodiraj(await dohvati(`https://narodne-novine.nn.hr/search.aspx?${p}`));
+    if (!niz.startsWith('"') && Number(/([\d.]+)\s+dokumen/.exec(html)?.[1].replaceAll(".", "") ?? 0) > NAJVISE_PROPISA) return [];
     return [...new Set([...html.matchAll(/\/clanci\/sluzbeni\/\d{4}_\d\d_\d+_\d+\.html/g)].map((m) => m[0]))].map((x) => ({ url: `https://narodne-novine.nn.hr${x}` }));
   } };
 }
 
-/** Najdulje rijeci odlomka: prezive izmjenu redoslijeda, a rijetko se nadju zajedno u drugom radu. */
-export const kljucneRijeci = (t: string, n: number): string => [...new Set(t.toLowerCase().match(/\p{L}{6,}/gu) ?? [])].sort((a, b) => b.length - a.length).slice(0, n).join(" ");
-/** Dvije najdulje recenice: odlomak rada cesto uz prepisanu recenicu ima i vlastiti tekst, pa rijeci cijelog odlomka promase. */
-const najduljeRecenice = (t: string): string[] => t.split(/(?<=[.!?])\s+/).sort((a, b) => b.length - a.length).slice(0, 2);
-const navodnici = (t: string, duljina: number): string[] => nizovi(t, 1, duljina).map((x) => `"${x}"`);
-const razliciti = (u: string[]): string[] => [...new Set(u.filter(Boolean))];
-/** Stranica zapisa prije DOI-ja, jer se otvara i pokazuje studentu; samo https. */
-function stranicaZapisa(adrese: readonly (string | null | undefined)[]): string | undefined {
-  const red = (a: string) => (/^https:\/\/hrcak\.srce\.hr\/\d+$/.test(a) ? 0 : /^https:\/\/(?:dx\.)?doi\.org\//.test(a) ? 2 : 1);
-  return [...new Set(adrese.filter((a): a is string => Boolean(a)).map((a) => a.replace(/^http:/, "https:")))].filter((a) => URL.canParse(a) && a.startsWith("https:")).sort((a, b) => red(a) - red(b))[0];
+/** Posluzitelji koji automatima zabranjuju ili odbijaju clanke; koriste se samo kad druge adrese nema. */
+const ZATVORENI = /^https:\/\/(?:doaj\.org|(?:www\.|pubmed\.)?ncbi\.nlm\.nih\.gov|www\.croris\.hr|(?:www\.)?bib\.irb\.hr)\//;
+/** Adrese istog rada, najbolja prva: Hrcak, druge otvorene stranice, DOI, pa zatvoreni posluzitelji; samo https. */
+function straniceZapisa(adrese: readonly (string | null | undefined)[]): string[] {
+  const red = (a: string) => (/^https:\/\/hrcak\.srce\.hr\/\d+$/.test(a) ? 0 : ZATVORENI.test(a) ? 3 : /^https:\/\/doi\.org\//.test(a) ? 2 : 1);
+  return [...new Set(adrese.filter((a): a is string => Boolean(a)).map((a) => a.replace(/^http:/, "https:").replace("//dx.doi.org/", "//doi.org/")))].filter((a) => URL.canParse(a) && a.startsWith("https:")).sort((a, b) => red(a) - red(b));
+}
+/** Rijeci iz iste recenice blizu jedna drugoj, bilo kojim redom: nadje i tekst u kojem su rijeci ispustene ili premjestene. */
+export function blizu(recenica: string, n = 4): string | undefined {
+  const rijeci = recenica.match(/[\p{L}\p{N}-]+/gu) ?? [], izbor = new Set([...new Set(rijeci.filter((r) => /^\p{L}{5}/u.test(r)))].sort((a, b) => b.length - a.length).slice(0, n));
+  return izbor.size < 3 ? undefined : `"${rijeci.filter((r) => izbor.delete(r)).join(" ")}"~25`;
 }
 
 /** OpenAIRE: sazeci iz CROSBI-ja, Hrcka, Dabra i drugih repozitorija. Sazetak stize s rezultatom, pa se stranica otvara tek uz podudaranje. */
@@ -39,20 +49,22 @@ export function openAire(dohvati: Dohvat): Trazilica {
   return { naziv: "openaire", upiti: (t) => razliciti([kljucneRijeci(t, 4), ...navodnici(t, 7), ...najduljeRecenice(t).map((r) => kljucneRijeci(r, 4))]), async trazi(niz) {
     const j = await json(dohvati, `https://api.openaire.eu/graph/v2/researchProducts?${new URLSearchParams({ search: niz, pageSize: "10" })}`);
     return (j.results ?? []).flatMap((r: any) => {
-      const url = stranicaZapisa((r.instances ?? []).flatMap((i: any) => i.urls ?? [])), tekst = (r.descriptions ?? []).map((d: string) => tekstIzHtmla(d)).join("\n");
+      const url = straniceZapisa((r.instances ?? []).flatMap((i: any) => i.urls ?? []))[0], tekst = (r.descriptions ?? []).map((d: string) => tekstIzHtmla(d)).join("\n");
       return url && tekst ? [{ url, tekst }] : [];
     });
   } };
 }
 
-/** Upit bez navodnika koji pogadja vise radova od ovoga nije o ovom odlomku, pa se stranice ne otvaraju. */
+/** Upit koji pogadja vise radova od ovoga nije o ovom odlomku, pa se stranice ne otvaraju. */
 const NAJVISE_POGODAKA = 25;
-/** OpenAlex: puni tekst dijela radova u otvorenom pristupu. Vraca samo adrese, a clanak se otvara na izvoru. Upit se broji u dnevnu kvotu (0,001 USD), pa su najvise dva po odlomku. */
+/** OpenAlex: puni tekst dijela radova u otvorenom pristupu. Vraca samo adrese, a clanak se otvara na izvoru, najvise dvije adrese po radu. Upit se broji u dnevnu kvotu (0,001 USD), pa su najvise tri po odlomku. */
 export function openAlex(dohvati: Dohvat): Trazilica {
-  return { naziv: "openalex", upiti: (t) => razliciti([...navodnici(t, 7), kljucneRijeci(t, 5)]), async trazi(niz) {
+  return { naziv: "openalex", upiti: (t) => razliciti(najduljeRecenice(t, 3).map((r) => blizu(r) ?? navodnici(r, 7)[0])), async trazi(niz) {
     const j = await json(dohvati, `https://api.openalex.org/works?${new URLSearchParams({ search: niz, "per-page": "3", select: "id,locations" })}`);
-    if (!niz.startsWith('"') && j.meta.count > NAJVISE_POGODAKA) return [];
-    return (j.results ?? []).flatMap((r: any) => { const url = stranicaZapisa((r.locations ?? []).map((l: any) => l.landing_page_url ?? l.pdf_url)); return url ? [{ url }] : []; });
+    if (j.meta.count > NAJVISE_POGODAKA) return [];
+    const radovi = (j.results ?? []).map((r: any) => straniceZapisa((r.locations ?? []).map((l: any) => l.landing_page_url ?? l.pdf_url)).slice(0, 2)) as string[][];
+    // Druga adresa ide tek nakon prvih adresa svih radova.
+    return [0, 1].flatMap((n) => radovi.flatMap((a) => a[n] ? [{ url: a[n] }] : []));
   } };
 }
 

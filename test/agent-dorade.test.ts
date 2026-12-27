@@ -157,3 +157,15 @@ test("180 urednih radova: nijedna lazna uzbuna, a isti nenavedeni tekst se nadje
   const bez = radovi.filter((r) => r.skupina === "citat").map((r) => r.tekst.replace(/Autor navodi: „|” \(Horvat[^)]*\)/g, ""));
   assert.ok(bez.filter((t) => nalazi(t).some((p) => p.kategorija === "uncited")).length >= 50);
 });
+
+test("preusmjeren robots.txt nije zabrana, ali se njegova pravila postuju", async () => {
+  const zvano: string[] = [], mreza = (cilj: string, pravila: Response) => new PristojnaMreza({ sada: () => 0, cekaj: async () => {}, fetch: async (u) => { zvano.push(u);
+    return u === "https://a.hr/robots.txt" ? new Response(null, { status: 301, headers: { location: cilj } }) : u.endsWith("/robots.txt") ? pravila : new Response("ok"); } });
+  assert.equal(Buffer.from(await mreza("https://www.a.hr/robots.txt", new Response("", { status: 404 })).dohvati("https://a.hr/1")).toString(), "ok");
+  await assert.rejects(mreza("https://www.a.hr/robots.txt", new Response("User-agent: *\nDisallow: /1")).dohvati("https://a.hr/1"), RobotsZabranjuje);
+  await assert.rejects(mreza("https://www.a.hr/robots.txt", new Response("", { status: 403 })).dohvati("https://a.hr/1"), HostOdbio);
+  await assert.rejects(mreza("http://www.a.hr/robots.txt", new Response("")).dohvati("https://a.hr/1"), HostOdbio);
+  zvano.length = 0;
+  await assert.rejects(mreza("https://a.hr/robots.txt", new Response("")).dohvati("https://a.hr/1"), HostOdbio);
+  assert.equal(zvano.length, 6, "krug preusmjeravanja staje");
+});

@@ -1,5 +1,5 @@
 // Šesti krug: cijeli agent bez modela na svih 30 radova, svaki s praznim pamćenjem.
-//   NODE_USE_ENV_PROXY=1 node bench/web-agent-izravno.ts [novi]
+//   NODE_USE_ENV_PROXY=1 node bench/web-agent-izravno.ts [novi|treci]
 import { readFile, writeFile } from "node:fs/promises";
 import { Citac } from "../src/agent/citac.ts";
 import { istrazi } from "../src/agent/istraga.ts";
@@ -7,7 +7,7 @@ import { Pamcenje } from "../src/agent/pamcenje.ts";
 import { izravne } from "../src/agent/pretraga-rada.ts";
 import { istaAdresa, slozi, VRSTE_IZVORA, type Izvor } from "./mjere/web.ts";
 
-const novi = process.argv[2] === "novi", izvori: Izvor[] = JSON.parse(await readFile(`podaci/web-tocnost${novi ? "-novi" : ""}/izvori.json`, "utf8")), poId = new Map(izvori.map((i) => [i.id, i]));
+const skup = process.argv[2] ?? "", novi = skup !== "", izvori: Izvor[] = JSON.parse(await readFile(`podaci/web-tocnost${novi ? `-${skup}` : ""}/izvori.json`, "utf8")), poId = new Map(izvori.map((i) => [i.id, i]));
 // Jedan čitač za sve radove: pauza po hostu vrijedi ukupno.
 const citac = new Citac(), radovi = slozi(izvori, undefined, novi ? VRSTE_IZVORA.filter((v) => v !== "wikipedija") : undefined), redci: { vrsta: string; preinaka: string; dokazano: boolean; tocan: boolean; url?: string }[] = [], greske: Record<string, number> = {};
 const zbroj = { upita: 0, otvoreno: 0, laznih: 0, nepretrazeno: 0 }, trajanja: number[] = [], red = [...radovi];
@@ -27,6 +27,6 @@ await Promise.all(Array.from({ length: 8 }, async () => { for (let rad; (rad = r
 } }));
 const po = (k: "vrsta" | "preinaka", skup = redci) => Object.fromEntries([...new Set(skup.map((r) => r[k]))].map((v) => { const x = skup.filter((r) => r[k] === v); return [v, `${x.filter((r) => r.dokazano).length}/${x.length}`]; }));
 trajanja.sort((a, b) => a - b);
-const ishod = { datum: new Date().toISOString().slice(0, 10), skup: novi ? "novi" : "prvi", dokazano: `${redci.filter((r) => r.dokazano).length}/${redci.length}`, poVrsti: po("vrsta"), poPreinaci: po("preinaka"), ...zbroj, medijanMs: trajanja[trajanja.length >> 1], greske, redci };
-await writeFile(`bench/rezultati-web-agent-izravno${novi ? "-novi" : ""}.json`, JSON.stringify(ishod, null, 1) + "\n");
+const ishod = { datum: new Date().toISOString().slice(0, 10), skup: skup || "prvi", dokazano: `${redci.filter((r) => r.dokazano).length}/${redci.length}`, poVrsti: po("vrsta"), poPreinaci: po("preinaka"), ...zbroj, medijanMs: trajanja[trajanja.length >> 1], greske, redci };
+await writeFile(`bench/rezultati-web-agent-izravno${novi ? `-${skup}` : ""}.json`, JSON.stringify(ishod, null, 1) + "\n");
 console.log(JSON.stringify({ ...ishod, redci: undefined }, null, 1));

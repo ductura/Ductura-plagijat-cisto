@@ -45,7 +45,7 @@ export class PristojnaMreza {
     let h = this.#hostovi.get(u.host);
     if (!h) {
       this.#hostovi.set(u.host, h = { pravila: null, slobodan: 0, odbio: false });
-      const r = await this.#zahtjev(`https://${u.host}/robots.txt`, h, u.host).catch((g) => { h!.status = 599; throw g; });
+      const r = await this.#robots(u.host, h).catch((g) => { h!.status = 599; throw g; });
       // Bez robots.txt nema zabrane; ako je nedostupan iz drugog razloga, ne zna se.
       if (r.ok) h.pravila = parseRobots(new TextDecoder().decode(await tijelo(r)), AGENT);
       else if (r.status === 404 || r.status === 410) h.pravila = parseRobots("");
@@ -66,6 +66,18 @@ export class PristojnaMreza {
     if ([401, 403, 418, 429, 503].includes(r.status)) { h.odbio = true; h.status = r.status; throw new HostOdbio(`${u.host}: ${r.status}`, r.status); }
     if (!r.ok) throw new OdgovorGreska(r.status);
     return tijelo(r);
+  }
+
+  /** Preusmjeren robots.txt vrijedi za polazni host (RFC 9309, 2.3.1.2); tako ga objavljuje doi.org. */
+  async #robots(host: string, h: { pravila: RobotsPravila | null; slobodan: number }): Promise<Response> {
+    let url = `https://${host}/robots.txt`;
+    for (let skokova = 5; ; skokova--) {
+      const r = await this.#zahtjev(url, h, host), cilj = r.headers.get("location");
+      if (r.status < 300 || r.status >= 400 || !cilj || skokova === 0) return r;
+      const novi = new URL(cilj, url);
+      if (novi.protocol !== "https:") return r;
+      url = novi.href;
+    }
   }
 
   async #zahtjev(url: string, h: { pravila: RobotsPravila | null; slobodan: number }, host: string): Promise<Response> {

@@ -108,7 +108,7 @@ Novi skup po preinaci: doslovno 18/24, kratko 14/24, izmijenjeno 7/24. Lažnih n
     node bench/web-hrcak-zapisi.ts <mapa s krugovima>
     node bench/web-drugi-krug.ts <mapa s adresama>
     node bench/web-agent.ts <mapa s adresama>
-    NOVI_SKUP=1 node bench/mjerenje-web-tocnost.ts izvori
-    node bench/web-agent-izravno.ts [novi]
+    SKUP=novi node bench/mjerenje-web-tocnost.ts izvori
+    node bench/web-agent-izravno.ts [novi|treci]
 
 Za Brave: naredbe `proba 1` i `mjeri`, najviše 1000 zahtjeva. Iza proxyja treba `NODE_USE_ENV_PROXY=1`.
