@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { RedKataloga, skupiKatalog } from "../src/agent/katalozi.ts";
 import { izvjestajHtml, podaciIzvjestaja } from "../src/agent/izvjestaj.ts";
-import { LektinPopis, LokalniPopis, mogucNaslov, pronadji, provjeriLiteraturu, type RadPopisa } from "../src/popis-radova.ts";
+import { stavkeLiterature, LektinPopis, LokalniPopis, mogucNaslov, pronadji, provjeriLiteraturu, type RadPopisa } from "../src/popis-radova.ts";
 
 const RADOVI: RadPopisa[] = [
   { naslov: "Određivanje visine vodostaja na izmišljenoj rijeci", autori: "Horvat, Iva; Đurić-Kos, Ana", godina: 2011, url: "https://hrcak.srce.hr/1" },
@@ -80,4 +80,10 @@ test("katalog puni popis i za zapise ciji su sazetci vec spremljeni", async () =
 test("izvjestaj nosi literaturu", async () => {
   const l = await provjeriLiteraturu(RAD, popis()), html = izvjestajHtml(podaciIzvjestaja(RAD, [], "27. 12. 2026.", undefined, l));
   assert.match(html, /"literatura":\{"stavki":3/);
+});
+
+test("u stilu IEEE inicijal ispred prezimena pocinje novu stavku", () => {
+  const stavke = ["H. Ivanković, „Izmišljeni naslov o prometu”, Časopis, vol. 4, str. 10-20, 2014.", "A.-M. Horvat Kos, I. Barišić, „Drugi izmišljeni naslov”, Časopis, 2015.", "T. Lukić, „Treći izmišljeni naslov”, Zagreb, 2016."];
+  const tekst = `Zaključak rada.\n\nLiteratura\n\n${stavke.join("\n\n")}`;
+  assert.deepEqual(stavkeLiterature(tekst).map(([a, b]) => tekst.slice(a, b)), stavke);
 });

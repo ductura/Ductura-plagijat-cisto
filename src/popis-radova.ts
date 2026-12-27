@@ -19,7 +19,7 @@ const kljuc = (s: string): string => bezZnakova(s).replace(/[^a-z0-9]/g, "");
 const kljucLekte = (s: string): string => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
 const rijeci = (s: string): string[] => bezZnakova(s).match(/[a-z0-9]+/g) ?? [];
 
-const POCETAK_STAVKE = /^(?:\p{Lu}[\p{L}’'-]+(?:[ -]\p{Lu}[\p{L}-]+)?,?\s+\p{Lu}\p{Ll}*[.,:]|\p{Lu}.{2,150}\((?:1[89]|20)\d{2})/u, REDNI_BROJ = /^\[?\d{1,3}(?:[.)]|\])\s+\S/;
+const POCETAK_STAVKE = /^(?:(?:\p{Lu}\.[ -]?){1,3}\p{Lu}[\p{L}’'-]+(?:[ -]\p{Lu}[\p{L}-]+)?,|\p{Lu}[\p{L}’'-]+(?:[ -]\p{Lu}[\p{L}-]+)?,?\s+\p{Lu}\p{Ll}*[.,:]|\p{Lu}.{2,150}\((?:1[89]|20)\d{2})/u, REDNI_BROJ = /^\[?\d{1,3}(?:[.)]|\])\s+\S/;
 /** Popis literature kao stavke. `popisLiterature` sluzi izuzimanju, pa u PDF-u zna spojiti nekoliko stavki u jednu. */
 export function stavkeLiterature(tekst: string): [number, number][] {
   const rasponi = popisLiterature(tekst);

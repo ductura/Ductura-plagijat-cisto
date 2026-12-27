@@ -137,4 +137,6 @@ Svih 15 uzbuna došlo je od jedne rečenice, „stupa na snagu osmoga dana od da
 
     PODUDARNOST_TAJNA=<najmanje 32 znaka> npm run ugradnja -- --primjeri
 
-Bez `--web` ništa ne izlazi na internet. U Ducturi je provjera zadano isključena (odluka D-260: pravno mišljenje, procjena učinka i ugovor o obradi prije stvarnih radova).
+Uz izvještaj ide i `literatura`: koje su stavke popisa literature pronađene u popisu radova s Hrčka i iz Dabra (`--popis` ili Lektina baza preko `LEKTA_URL` i `LEKTA_KLJUC`). Kad popisa nema ili ne odgovara, vrijednost je `null`, a izvještaj ostaje isti.
+
+Bez `--web` i Lektine baze ništa ne izlazi na internet; Lekti se šalju samo naslovi iz literature. U Ducturi je provjera zadano isključena (odluka D-260: pravno mišljenje, procjena učinka i ugovor o obradi prije stvarnih radova).

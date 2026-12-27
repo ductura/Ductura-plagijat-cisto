@@ -5,6 +5,7 @@ import type pg from "pg";
 import { DemoDomacin, napuni } from "../demo/domacin.ts";
 import type { WebPretraga } from "../src/agent/pretraga-rada.ts";
 import { Kljucevi } from "../src/baza/kljuc.ts";
+import { LokalniPopis } from "../src/popis-radova.ts";
 import { obradiJedan } from "../src/servis/radnik.ts";
 import { napraviUgradnju, UgradjeniDomacin } from "../src/servis/ugradnja.ts";
 import { lokalniPostgres } from "./lokalni-postgres.ts";
@@ -74,4 +75,24 @@ test("rad i kopije istjecu iz memorije", async () => {
   sat += 2 * 3_600_000 + 1;
   assert.equal(await domacin.rad(USTANOVA, "rad-1"), null);
   assert.equal(await domacin.webKopije.citaj({ ustanovaId: USTANOVA, radId: "rad-1", prijePredaje: false }), null);
+});
+
+test("uz izvjestaj idu navedeni radovi iz popisa, a kvar popisa ga ne rusi", async () => {
+  const stavka = "Barišić, T. (2019). Gradska mobilnost i svakodnevica na obali. Izmišljeni časopis, 4(1), 10-20.";
+  const rad = `${RAD}\n\nLiteratura\n\n${stavka}\n\nNitko, N. (2020). Naslov koji u popisu radova ne postoji. Zagreb.`, p = poziv("rad-lit", { datoteka: Buffer.from(rad).toString("base64") });
+  const popis = new LokalniPopis();
+  popis.dodaj([{ url: "https://hrcak.example/1", naslov: "Gradska mobilnost i svakodnevica na obali", autori: "Barišić, Tena", godina: 2019 }]);
+  let upita = 0;
+  const pita = (u: (z: Request) => Promise<Response>) => u(new Request("http://x/ugradnja/v1/stanje", { method: "POST", headers: { authorization: `Bearer ${TAJNA}` }, body: JSON.stringify(p) })).then((o) => o.json());
+  const s = napraviUgradnju(pool, kljucevi, domacin, TAJNA, { trazi: (x) => { upita++; return popis.trazi(x); } });
+  assert.equal((await pita(s)).literatura, undefined);
+  await zovi("provjera", p); await obradi();
+  const x = await pita(s), [n] = x.literatura.nadeno;
+  assert.deepEqual([x.literatura.stavki, x.literatura.nadeno.length, n.url, x.tekst.slice(n.pocetak, n.kraj)], [2, 1, "https://hrcak.example/1", stavka]);
+  await pita(s);
+  assert.equal(upita, 1);
+  assert.equal((await pita(ulaz)).literatura, null);
+  const kvar = await pita(napraviUgradnju(pool, kljucevi, domacin, TAJNA, { trazi: async () => { throw new Error("503"); } }));
+  assert.equal(kvar.literatura, null);
+  assert.equal(kvar.izvjestaj.postotak, x.izvjestaj.postotak);
 });

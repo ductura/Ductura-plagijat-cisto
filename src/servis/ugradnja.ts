@@ -5,6 +5,7 @@ import type { Pool } from "pg";
 import type { Kljucevi } from "../baza/kljuc.ts";
 import { uTransakciji } from "../baza/pg-zbirka.ts";
 import { GRANICE } from "../citanje/rad.ts";
+import { type PopisRadova, type ProvjeraLiterature, provjeriLiteraturu } from "../popis-radova.ts";
 import { napraviApi } from "./api.ts";
 import type { Akter, Domacin, KljucKopija, Odnos, RadZaProvjeru, WebKopije } from "./domacin.ts";
 
@@ -64,11 +65,22 @@ const greska = (status: number, kod: string) => Response.json({ greska: kod }, {
 
 /**
  * POST /ugradnja/v1/{stanje|provjera|izvor}. "stanje" vraca izvjestaj ili `{ stanje: "nema" }` i nista ne pokrece,
+ * uz izvjestaj ide i "literatura": navedeni radovi pronadjeni u popisu, ili null kad popisa nema ili ne odgovara,
  * "provjera" pokrece novu, a "izvor" vraca procitanu stranicu ili PDF s crvenom oznakom.
  */
-export function napraviUgradnju(pool: Pool, kljucevi: Kljucevi, domacin: UgradjeniDomacin, tajna: string): (z: Request) => Promise<Response> {
+export function napraviUgradnju(pool: Pool, kljucevi: Kljucevi, domacin: UgradjeniDomacin, tajna: string, popis: PopisRadova | null = null): (z: Request) => Promise<Response> {
   if (tajna.length < 32) throw new Error("Tajna ugradnje mora imati barem 32 znaka.");
   const api = napraviApi(pool, kljucevi, domacin), sazetak = (x: string) => createHash("sha256").update(x).digest(), ocekivano = sazetak(`Bearer ${tajna}`);
+  const literature = new Memorija<ProvjeraLiterature>(Date.now);
+  // Klijent pita iznova dok pretraga interneta traje, a tekst je isti, pa se popis pita jednom.
+  const literatura = async (tekst: string): Promise<ProvjeraLiterature | null> => {
+    if (!popis) return null;
+    const k = sazetak(tekst).toString("hex"), prije = literature.uzmi(k);
+    if (prije) return prije;
+    try { const l = await provjeriLiteraturu(tekst, popis); literature.stavi(k, l); return l; }
+    // Bez popisa izvjestaj i dalje vrijedi.
+    catch { return null; }
+  };
   return async (z) => {
     if (!timingSafeEqual(sazetak(z.headers.get("authorization") ?? ""), ocekivano)) return greska(401, "potrebna-tajna");
     const radnja = /^\/ugradnja\/v1\/(stanje|provjera|izvor)$/.exec(new URL(z.url).pathname)?.[1];
@@ -89,7 +101,11 @@ export function napraviUgradnju(pool: Pool, kljucevi: Kljucevi, domacin: Ugradje
     const [t] = await uTransakciji(pool, "podudarnost_api", p.ustanovaId, async (c) =>
       (await c.query("select id from podudarnost.provjere where rad_id = $1 and prije_predaje = $2", [p.radId, !p.predan])).rows as { id: string }[]);
     if (!t) return radnja === "stanje" ? Response.json({ stanje: "nema" }, { headers: { "cache-control": "no-store" } }) : greska(404, "nije-pronadeno");
-    return radnja === "stanje" ? zovi("GET", `/${t.id}`) : zovi("GET", `/${t.id}/original/${p.izvor}?dio=${p.dio ?? "stranica"}`);
+    if (radnja === "stanje") {
+      const o = await zovi("GET", `/${t.id}`), x = o.ok ? await o.clone().json() as { tekst?: unknown; izvjestaj?: unknown } : {};
+      return x.izvjestaj && typeof x.tekst === "string" ? Response.json({ ...x, literatura: await literatura(x.tekst) }, { headers: { "cache-control": "no-store" } }) : o;
+    }
+    return zovi("GET", `/${t.id}/original/${p.izvor}?dio=${p.dio ?? "stranica"}`);
   };
 }
 
