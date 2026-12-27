@@ -4,7 +4,7 @@ export const KATEGORIJE = {
   "uncited": { naziv: "Bez navoda izvora", opis: "Riječi se podudaraju, a uz odlomak nema navoda.", broji: true },
   "cited-without-quotes": { naziv: "Navod bez navodnika", opis: "Izvor je naveden, ali doslovan tekst nije u navodnicima.", broji: true },
   "own-earlier": { naziv: "Vlastiti raniji rad", opis: "Podudara se s ranijim radom iste osobe.", broji: true },
-  "correctly-cited": { naziv: "Citat s navodom", opis: "U navodnicima je i ima izvor. Ne ulazi u postotak.", broji: false },
+  "correctly-cited": { naziv: "Citat s navodom", opis: "U navodnicima je i ima izvor. Ne ulazi u postotak.", opisBroji: "U navodnicima je i ima izvor. Uz ove postavke ulazi u postotak.", broji: false },
 };
 /** Sto student moze uciniti; ne savjetuje kako promijeniti tekst da se podudaranje ne vidi. */
 export const POPRAVAK = {
@@ -16,6 +16,35 @@ export const POPRAVAK = {
 export const ZNACENJE = { naziv: "Moguća sličnost po značenju", opis: "Rečenica govori slično kao izvor, drugim riječima ili na drugom jeziku. Ne ulazi u postotak." };
 /** Dijelovi rada koji se ne usporedjuju; mjesta se uvijek mogu otvoriti. */
 export const IZUZETO = { literatura: "Popis literature", biljeska: "Bilješke samo s podacima o izvoru", predlozak: "Predložak zadatka i stalne fraze", propis: "Tekst propisa", ustaljeno: "Ustaljene formulacije koje stoje na mnogo mjesta", adresa: "Web-adrese i stavke literature u tekstu" };
+/** Podudaranje unutar popisa literature; vidi se tek kad se popis ukljuci u postavkama. */
+export const U_LITERATURI = { naziv: "U popisu literature", opis: "Isti zapis izvora stoji i u drugom radu." };
+export const POSTAVKE = {
+  naslov: "Postavke",
+  uvod: "Promjena se računa odmah i ne mijenja rad ni spremljenu provjeru. Zadani postotak ostaje zapisan.",
+  predlosci: { zadano: ["Zadano", "Bez literature, propisa i urednih citata"], dulji: ["Samo dulje", "Od 15 riječi, izvori od 1 %"], sve: ["Sve", "Ulazi i literatura i citati"] },
+  ulazi: "Što ulazi u postotak",
+  dijelovi: { literatura: "Popis literature", biljeska: "Bilješke s podacima o izvoru", adresa: "Web-adrese i stavke literature u tekstu", propis: "Tekst propisa", ustaljeno: "Ustaljene formulacije", predlozak: "Predložak zadatka" },
+  najmanje: "Najkraće podudaranje",
+  odRijeci: (n) => `${n} riječi`,
+  najmanjiIzvor: "Izvori s malim udjelom",
+  odPostotka: (n) => (n === 0 ? "prikaži sve" : `izostavi ispod ${n} %`),
+  vrste: "Koji se izvori gledaju",
+  vrsta: { rad: "Znanstveni i završni radovi", stranica: "Internetske stranice" },
+  bez: (p) => `bez toga ${p}`,
+  sTim: (p) => `s tim ${p}`,
+  zadani: (p) => `Uz zadane postavke: ${p}.`,
+  vrati: "Vrati zadane postavke",
+  oznaceno: "Što je označeno u tekstu",
+};
+/** Sto je drugacije od zadanog, recenicom koja stoji uz postotak i u ispisu. */
+export function opisPostavki(s, zadano) {
+  const naziv = (k) => KATEGORIJE[k].naziv.toLowerCase(), popis = [
+    [...s.kategorije.filter((k) => !zadano.kategorije.includes(k)).map(naziv), ...s.dijelovi.map((d) => POSTAVKE.dijelovi[d].toLowerCase())],
+    [...zadano.kategorije.filter((k) => !s.kategorije.includes(k)).map(naziv), ...s.bezVrsta.map((v) => POSTAVKE.vrsta[v].toLowerCase())],
+  ];
+  return [popis[0].length > 0 && `Ulazi i: ${popis[0].join(", ")}.`, popis[1].length > 0 && `Ne ulazi: ${popis[1].join(", ")}.`,
+    s.najmanje !== zadano.najmanje && `Najmanje ${POSTAVKE.odRijeci(s.najmanje)} u nizu.`, s.najmanjiIzvor > 0 && `Bez izvora ispod ${s.najmanjiIzvor} %.`].filter(Boolean).join(" ");
+}
 export const RAZLOZI = {
   "bez-teksta": "Datoteka nema čitljiv tekst. Skenirane stranice treba pretvoriti u tekst i učitati ponovno.",
   "nepoznat-format": "Format datoteke nije podržan. Učitajte DOCX, PDF ili običan tekst.",

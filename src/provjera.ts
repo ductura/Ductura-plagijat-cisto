@@ -196,6 +196,8 @@ export interface OpcijeProvjere {
    * Postotak ostaje isti, krace je samo popis izvora. Tko naknadno izuzima izvore, mora racunati bez ovoga.
    */
   bezPokrivenih?: boolean;
+  /** Prima kategoriju svake podudarne rijeci, po njezinu pocetku; treba prikazu koji postotak racuna uz druge postavke. */
+  rijeciPoKategoriji?: Map<number, Kategorija>;
 }
 /** Najvise rijeci kratkog podudaranja i koliko dulji nalaz mora biti dulji. */
 const KRATKO = 12, DULJE = 3;
@@ -394,7 +396,7 @@ export function provjeriPodudarnost(tekst: string, zbirka: Zbirka, opcije: Opcij
     for (const i of rijeciNalaza.get(p)!) s.add(i);
   }
   for (const [izvorId, s] of poIzvoru) if (s.size > 0) izvjestaj.izvori.push({ izvorId, rijeci: s.size, postotak: postotak(s.size, izvjestaj.brojeneRijeci) });
-  for (const k of kategorijaRijeci.values()) izvjestaj.poKategoriji[k]++;
+  for (const [i, k] of kategorijaRijeci) { izvjestaj.poKategoriji[k]++; opcije.rijeciPoKategoriji?.set(rijeci[i].pocetak, k); }
   izvjestaj.podudarneRijeci = kategorijaRijeci.size - izvjestaj.poKategoriji["correctly-cited"];
   izvjestaj.postotak = postotak(izvjestaj.podudarneRijeci, izvjestaj.brojeneRijeci);
   izvjestaj.podudaranja.sort((a, b) => a.pocetak - b.pocetak || b.kraj - a.kraj || (a.izvorId < b.izvorId ? -1 : 1));

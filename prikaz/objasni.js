@@ -36,13 +36,13 @@ const NAVOD = {
   "correctly-cited": "Tekst je u navodnicima i ima navod, pa ne ulazi u postotak.",
 };
 /** Zasto je ovo mjesto oznaceno. */
-export function zasto(tekst, p) {
+export function zasto(tekst, p, citatBroji = false) {
   const r = oznacene(tekst.slice(p.pocetak, p.kraj), p.jednako.map(([a, b]) => [a - p.pocetak, b - p.pocetak]));
   const iste = r.filter((x) => x.jednaka).length, uparene = promjene(tekst, p), red = uparene ? " i istim redom" : "";
   const ukupno = uparene ? iste + uparene.reduce((z, y) => z + (y.rad ? y.rad.split(" ").length : 0), 0) : r.length;
   const prvo = iste === ukupno ? `Sve riječi u odlomku (${ukupno}) jednake su kao u izvoru${red}.` : `Od ${ukupno} riječi u odlomku, ${iste} ih je jednako kao u izvoru${red}.`;
   const z = uparene?.filter((x) => x.rad && x.izvor).length ?? 0;
-  return [prvo, z > 0 && `Mjesta sa zamijenjenim riječima: ${z}.`, p.srodniJezik && "Izvor je na srpskom ili bosanskom, pa su oblici poput „vreme” i „vrijeme” uspoređeni kao ista riječ.", NAVOD[p.kategorija]].filter(Boolean).join(" ");
+  return [prvo, z > 0 && `Mjesta sa zamijenjenim riječima: ${z}.`, p.srodniJezik && "Izvor je na srpskom ili bosanskom, pa su oblici poput „vreme” i „vrijeme” uspoređeni kao ista riječ.", p.kategorija === "correctly-cited" && citatBroji ? "Tekst je u navodnicima i ima navod. Uz ove postavke ulazi u postotak." : NAVOD[p.kategorija]].filter(Boolean).join(" ");
 }
 const VAZNOST = { "uncited": 1, "cited-without-quotes": 0.5, "own-earlier": 0.5 };
 /** Mjesta za pocetak pregleda: najdulja podudaranja, s prednoscu onih bez navoda. Isti dio rada iz dva izvora ulazi jednom. */

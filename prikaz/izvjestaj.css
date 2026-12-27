@@ -90,6 +90,14 @@ legend { padding: 0; font-size: 17px; font-weight: 500; margin-block-end: 6px; }
 .filtar input { width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--accent); }
 .filtar small { display: block; }
 .filtar b { font-weight: 400; white-space: nowrap; }
+.postavka:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.postavka b { color: var(--ink-3); font-size: 14px; }
+.predlosci { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-block-start: 12px; }
+.predlosci button { display: flex; flex-direction: column; gap: 4px; padding: 10px; border: 1px solid var(--rule-2); border-radius: 6px; background: none; color: var(--ink-2); font: inherit; text-align: start; cursor: pointer; }
+.predlosci button[aria-pressed="true"] { border-color: var(--accent); color: var(--ink); }
+.predlosci b { font-size: 20px; font-weight: 400; }
+.izbornik { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; border-block-end: 1px solid var(--rule-2); }
+.izbornik select { min-height: 40px; padding: 0 10px; border: 1px solid var(--field-rule); border-radius: 6px; background: var(--card); color: var(--ink); font: inherit; }
 .oznaka { text-decoration: var(--linija, underline) var(--crta, solid) 2px var(--oznaka, var(--red)); text-underline-offset: 4px; }
 
 .izvor { display: grid; grid-template-columns: 28px 1fr; padding-block: 16px; border-block-start: 1px solid var(--rule-2); }

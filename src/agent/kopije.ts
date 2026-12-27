@@ -43,8 +43,11 @@ export async function spremiKopije(izvjestaj: string, izvori: readonly ProcitanI
   const mapa = `${basename(izvjestaj).replace(/\.html?$/i, "")}-izvori`, put = join(dirname(izvjestaj), mapa);
   await rm(put, { recursive: true, force: true });
   if (x.izvori.length) await mkdir(put, { recursive: true });
+  // Izvori slicnosti po znacenju (z0, z1 ...) nemaju podudaranja, pa ni kopiju.
   await Promise.all(x.izvori.map(async ({ id }) => {
-    const i = izvori[Number(id)], moji = x.izvjestaj.podudaranja.flatMap((p, n) => p.izvorId === id ? [{ p, n, rasponi: p.jednakoIzvora.map(([a, b]): Raspon => [a + p.pocetakIzvora, b + p.pocetakIzvora]) }] : []);
+    const i = izvori[Number(id)];
+    if (!i) return;
+    const moji = x.izvjestaj.podudaranja.flatMap((p, n) => p.izvorId === id ? [{ p, n, rasponi: p.jednakoIzvora.map(([a, b]): Raspon => [a + p.pocetakIzvora, b + p.pocetakIzvora]) }] : []);
     const { pdf } = i, uPdfu = pdf ? moji.filter(({ p }) => p.stranicaIzvora) : [];
     if (pdf && !pdf.rad.skripta && uPdfu.length) {
       const b = await oznaciUProcesu(pdf.datoteka, uPdfu.flatMap((m) => m.rasponi.flatMap(([a, c]) => mjestaRaspona(pdf.rad, [a - pdf.pomak, c - pdf.pomak]))));
@@ -59,4 +62,7 @@ export async function spremiKopije(izvjestaj: string, izvori: readonly ProcitanI
     await writeFile(join(put, `${id}.html`), kopijaIzvora(i, ostali, datum));
     for (const { p, n } of ostali) p.kopija = `${mapa}/${id}.html#ductura-n${n}`;
   }));
+  // Isti nalaz uz druge postavke vodi na istu kopiju.
+  const kopije = new Map(x.izvjestaj.podudaranja.map((p) => [`${p.izvorId}|${p.pocetak}|${p.kraj}`, p.kopija]));
+  for (const p of x.zaPostavke?.podudaranja ?? []) p.kopija = kopije.get(`${p.izvorId}|${p.pocetak}|${p.kraj}`);
 }
