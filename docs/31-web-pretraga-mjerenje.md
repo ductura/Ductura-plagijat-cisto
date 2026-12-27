@@ -65,6 +65,25 @@ Umjesto jedne stranice motor otvara svaku adresu koju pretraga da (`bench/web-sv
 
 Doslovno 11/24, kratko 11/24, izmijenjeno 4/24. Otvaranje svih kandidata udvostručuje prvi krug (13/72). Kad motor dobije pravi izvor, nalazi 71/72, pa granica nije usporedba nego pretraga: pravi izvor većinom ne dođe među kandidate ili se ne da otvoriti.
 
+## Šesti krug: cijeli agent bez modela
+
+Agent radi sam, bez modela i s praznim pamćenjem (`bench/web-agent-izravno.ts`). Novi skup ima druge izvore, koji nisu korišteni za ugađanje, i nema Wikipedije.
+
+| Izvor | Prvi skup (za ugađanje) | Novi skup |
+|---|---|---|
+| Hrčak, sažeci | 13/18 | 8/24 |
+| Hrčak, PDF | 11/18 | 20/24 |
+| Narodne novine | 7/18 | 11/24 |
+| Hrvatska Wikipedija | 0/18 | nije u skupu |
+| **Ukupno** | **31/72** | **39/72** |
+| **Bez Wikipedije** | **31/54 (57 %)** | **39/72 (54 %)** |
+
+Novi skup po preinaci: doslovno 18/24, kratko 14/24, izmijenjeno 7/24. Lažnih nalaza izvan umetnutih odlomaka nema ni u jednom skupu. Na novom skupu bilo je 1585 upita i 144 otvorene stranice za 30 radova.
+
+- Prvi je skup mjeren prije nego što su dodani upiti po najduljim rečenicama, a novi poslije. Zato razlika među stupcima nije čista usporedba. Na probi sa sažecima prvog skupa ti su upiti našli pravi izvor u 18/18, ali se to na novim sažecima nije ponovilo (8/24). Uzrok još nije utvrđen.
+- Nađeno znači da je barem pola odlomka dokazano na nekoj stranici. U 8 od 39 slučajeva to nije adresa iz skupa, nego druga adresa s istim tekstom.
+- Radovi su kratki i izmišljeni. Obične web-stranice, parafraza i prijevod nisu mjereni.
+
 ## Granice
 
 - Prva ocjena drugog kruga bila je 6/16. Hrčak isti članak nudi na više adresa s nepovezanim brojevima; `bench/web-hrcak-zapisi.ts` ih sada razrješava. Prvi krug se time nije promijenio.
@@ -89,5 +108,7 @@ Doslovno 11/24, kratko 11/24, izmijenjeno 4/24. Otvaranje svih kandidata udvostr
     node bench/web-hrcak-zapisi.ts <mapa s krugovima>
     node bench/web-drugi-krug.ts <mapa s adresama>
     node bench/web-agent.ts <mapa s adresama>
+    NOVI_SKUP=1 node bench/mjerenje-web-tocnost.ts izvori
+    node bench/web-agent-izravno.ts [novi]
 
 Za Brave: naredbe `proba 1` i `mjeri`, najviše 1000 zahtjeva. Iza proxyja treba `NODE_USE_ENV_PROXY=1`.
