@@ -17,6 +17,9 @@ const N = 5;
 // Manje izmjene: tri korijena zaredom za kandidate, najvise tri promijenjena
 // korijena izmedju jednakih dijelova. Vrijednosti su mjerene u docs/22.
 const LANAC: PostavkeLanca = { n: 3, razmak: 3, najmanjeJednakih: 6, najmanjiUdio: 0.6 };
+// Kad je promijenjena svaka peta rijec, tri ista korijena zaredom su rijetka. Lanac parova hvata i takav odlomak,
+// ali trazi vise jednakih korijena, jer se par lakse ponovi slucajno.
+const LANAC_PAROVA: PostavkeLanca = { n: 2, razmak: 3, najmanjeJednakih: 10, najmanjiUdio: 0.5 };
 /** Vise ponavljanja istog otiska u jednom izvoru ne donosi nista, a usporava. */
 const NAJVISE_PONAVLJANJA = 32;
 
@@ -31,6 +34,8 @@ export interface Pogodak { izvorId: string; polozaj: number; od: number; do: num
 export interface Zbirka {
   trazi(otisci: readonly string[]): Map<string, readonly Pogodak[]>;
   vrsta(izvorId: string): IzvorZbirke["vrsta"];
+  /** Zbirka zna i parove korijena. Baza ih nema: ondje bi udvostrucili broj zapisa. */
+  readonly parovi?: boolean;
 }
 
 const DIJAKRITIK: Record<string, string> = { č: "c", ć: "c", ž: "z", š: "s", đ: "d" };
@@ -40,7 +45,11 @@ const hash = (x: string) => createHash("sha256").update(x).digest("hex").slice(0
 
 interface Korijen { korijen: string; rijec: number }
 export interface Otisak { hash: string; polozaj: number; od: number; do: number }
-interface Otisci { rijeci: Otisak[]; korijeni: Otisak[] }
+interface Otisci { rijeci: Otisak[]; korijeni: Otisak[]; parovi: Otisak[] }
+const nizKorijena = (k: readonly Korijen[], n: number, oznaka: string): Otisak[] =>
+  Array.from({ length: Math.max(0, k.length - n + 1) }, (_, i) => ({
+    hash: oznaka + k.slice(i, i + n).map((x) => x.korijen).join(" "), polozaj: i, od: k[i].rijec, do: k[i + n - 1].rijec + 1,
+  }));
 
 const poznati = new Map<string, string>();
 function korijen(rijec: string): string {
@@ -62,19 +71,17 @@ function otisci(rijeci: RijecTeksta[], k = korijeni(rijeci)): Otisci {
   return {
     rijeci: Array.from({ length: Math.max(0, o.length - N + 1) }, (_, i) =>
       ({ hash: hash(o.slice(i, i + N).join(" ")), polozaj: i, od: i, do: i + N })),
-    korijeni: Array.from({ length: Math.max(0, k.length - LANAC.n + 1) }, (_, i) => ({
-      hash: hash("k:" + k.slice(i, i + LANAC.n).map((x) => x.korijen).join(" ")),
-      polozaj: i, od: k[i].rijec, do: k[i + LANAC.n - 1].rijec + 1,
-    })),
+    korijeni: nizKorijena(k, LANAC.n, "k:").map((x) => ({ ...x, hash: hash(x.hash) })),
+    parovi: nizKorijena(k, LANAC_PAROVA.n, "p:"), // samo u memoriji, zato bez sazetka
   };
 }
 
 /** Otisci izvora za upis u zbirku, bez popisa literature. */
-export function otisciIzvora(tekst: string): { rijeci: number; otisci: Otisak[] } {
+export function otisciIzvora(tekst: string, parovi = false): { rijeci: number; otisci: Otisak[] } {
   const rijeci = bezRaspona(pripremiTekst(tekst).rijeci, popisLiterature(tekst));
   const o = otisci(rijeci);
   const ponavljanja = new Map<string, number>();
-  return { rijeci: rijeci.length, otisci: [...o.rijeci, ...o.korijeni].filter(({ hash: h }) => {
+  return { rijeci: rijeci.length, otisci: [...o.rijeci, ...o.korijeni, ...(parovi ? o.parovi : [])].filter(({ hash: h }) => {
     const n = ponavljanja.get(h) ?? 0;
     ponavljanja.set(h, n + 1);
     return n < NAJVISE_PONAVLJANJA;
@@ -104,6 +111,7 @@ function rijeciZaUsporedbu(tekst: string, sve: RijecTeksta[], opcije: Pick<Opcij
 }
 
 export class ZbirkaUMemoriji implements Zbirka {
+  readonly parovi = true;
   private poOtisku = new Map<string, Pogodak[]>();
   private vrste = new Map<string, IzvorZbirke["vrsta"]>();
 
@@ -112,7 +120,7 @@ export class ZbirkaUMemoriji implements Zbirka {
   dodaj(i: IzvorZbirke): void {
     if (this.vrste.has(i.id)) throw new Error(`izvor ${i.id} je vec u zbirci`);
     this.vrste.set(i.id, i.vrsta);
-    for (const { hash: h, ...mjesto } of otisciIzvora(i.tekst).otisci) {
+    for (const { hash: h, ...mjesto } of otisciIzvora(i.tekst, true).otisci) {
       const p = this.poOtisku.get(h);
       const pogodak = { izvorId: i.id, ...mjesto };
       if (p) p.push(pogodak); else this.poOtisku.set(h, [pogodak]);
@@ -194,16 +202,19 @@ const bezRaspona = (r: RijecTeksta[], x: readonly Raspon[]) => {
 };
 
 /** Po izvoru: pogoci nad rijecima i pogoci nad korijenima. */
-interface Pogoci { rijeci: Par[]; korijeni: Par[]; mjesta: Map<number, readonly [number, number]> }
+interface Pogoci { rijeci: Par[]; korijeni: Par[]; parovi: Par[]; mjesta: Map<number, readonly [number, number]>; krajevi: Map<number, readonly [number, number]> }
 function pogociPoIzvoru(otisci: Otisci, zbirka: Zbirka): Map<string, Pogoci> {
   const out = new Map<string, Pogoci>();
-  const nadeno = zbirka.trazi([...new Set([...otisci.rijeci, ...otisci.korijeni].map((o) => o.hash))]);
-  for (const vrsta of ["rijeci", "korijeni"] as const) {
+  const vrste = zbirka.parovi ? ["rijeci", "korijeni", "parovi"] as const : ["rijeci", "korijeni"] as const;
+  const nadeno = zbirka.trazi([...new Set(vrste.flatMap((v) => otisci[v].map((o) => o.hash)))]);
+  for (const vrsta of vrste) {
     for (const o of otisci[vrsta]) for (const p of nadeno.get(o.hash) ?? []) {
       let l = out.get(p.izvorId);
-      if (!l) out.set(p.izvorId, l = { rijeci: [], korijeni: [], mjesta: new Map() });
+      if (!l) out.set(p.izvorId, l = { rijeci: [], korijeni: [], parovi: [], mjesta: new Map(), krajevi: new Map() });
       l[vrsta].push([o.polozaj, p.polozaj]);
+      // Prvi i zadnji par ili trojka lanca kazu gdje on u izvoru pocinje i zavrsava.
       if (vrsta === "korijeni") l.mjesta.set(p.polozaj, [p.od, p.do]);
+      if (vrsta === "parovi") l.krajevi.set(p.polozaj, [p.od, p.do]);
     }
   }
   return out;
@@ -214,11 +225,12 @@ interface Odlomak { od: number; do: number; izvorOd: number; izvorDo: number; di
 
 /** Jednaki nizovi i odlomci s manjim izmjenama; preklopljeni se spajaju u jedan. */
 function odlomci(p: Pogoci, k: readonly Korijen[], najmanje: number): Odlomak[] {
-  const svi: Odlomak[] = lanci(p.korijeni, LANAC).map((l) => ({
+  const izLanaca = (pogoci: [number, number][], mjesta: Pogoci["mjesta"], postavke: PostavkeLanca): Odlomak[] => lanci(pogoci, postavke).map((l) => ({
     od: k[l.od].rijec, do: k[l.do - 1].rijec + 1,
-    izvorOd: p.mjesta.get(l.izvorOd)![0], izvorDo: p.mjesta.get(l.izvorDo - LANAC.n)![1],
+    izvorOd: mjesta.get(l.izvorOd)![0], izvorDo: mjesta.get(l.izvorDo - postavke.n)![1],
     dijelovi: l.dijelovi.map(([a, b]) => [k[a].rijec, k[b - 1].rijec + 1] as [number, number]),
   }));
+  const svi: Odlomak[] = [...izLanaca(p.korijeni, p.mjesta, LANAC), ...izLanaca(p.parovi, p.krajevi, LANAC_PAROVA)];
   for (const n of jednakiNizovi(p.rijeci, N, najmanje)) {
     svi.push({ od: n.od, do: n.do, izvorOd: n.izvorOd, izvorDo: n.izvorOd + n.do - n.od, dijelovi: [[n.od, n.do]] });
   }

@@ -98,3 +98,16 @@ Kod je bio zaključan prije mjerenja. Test dio pokrenut je jednom i nakon njega 
 Doslovno i više izvora zajedno: 121 od 125 izvora (96,8 %). Granularnost je svugdje 1,000.
 
 Skup je umjetan i malen. Rezultat ne govori kako bi provjera radila na stvarnim radovima jedne ustanove.
+
+## Lanac parova (27. 12. 2026.)
+
+Motor je uz niz od tri ista korijena dobio i lanac parova: najmanje 10 istih korijena, najmanje polovica raspona. Mjereno na 60 odlomaka od 80 riječi iz uvezenih zbirki. Broji se odlomak kojem je označena barem polovica.
+
+| Promijenjena riječ | Prije | Sada |
+|---|---|---|
+| svaka šesta | 56 od 60 | 60 od 60 |
+| svaka peta | 40 od 60 | 60 od 60 |
+| svaka četvrta | 7 od 60 | oko 54 od 60 |
+| svaka treća | 0 od 60 | oko 19 od 60 |
+
+Na 360 parova različitih dokumenata bilo je 68 nalaza prije i 67 sada; uglavnom su to ustaljeni obrasci repozitorija. Zadnja dva retka procjena su između mjerenja s pragom 9 i 12. Zbirka u bazi (`pg-zbirka`) parove zasad nema.

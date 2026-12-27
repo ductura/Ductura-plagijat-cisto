@@ -176,3 +176,15 @@ test("suzeni izvor daje iste nalaze kao cijeli", () => {
   assert.equal(nalazi(uzi).length, 2);
   assert.deepEqual(nalazi(uzi), nalazi(izvor.join(" ")));
 });
+
+test("odlomak s promijenjenom svakom trecom rijeci oznacen je cijeli, a nekoliko istih parova nije nalaz", () => {
+  const izvor = slucajan(5, 2000), zbirka = new ZbirkaUMemoriji([{ id: "x", vrsta: "izvor", tekst: izvor.join(" ") }]);
+  // Sitne rijeci ne nose otisak, pa izmedju promjena ostaju po dva ista korijena.
+  const odlomak = izvor.slice(500, 560).map((w, i) => (i % 3 === 2 ? `zamjena${"abcdefghij"[i % 10]}` : w));
+  const rad = [...slucajan(9001, 100), ...odlomak, ...slucajan(9002, 100)].join(" ");
+  const p = provjeriPodudarnost(rad, zbirka).podudaranja;
+  assert.equal(p.length, 1);
+  assert.ok(p[0].kraj - p[0].pocetak > 0.9 * odlomak.join(" ").length);
+  const rasuto = Array.from({ length: 12 }, (_, i) => [...izvor.slice(i * 100, i * 100 + 2), ...slucajan(7000 + i, 4)]).flat().join(" ");
+  assert.equal(provjeriPodudarnost(rasuto, zbirka).podudaranja.length, 0);
+});
