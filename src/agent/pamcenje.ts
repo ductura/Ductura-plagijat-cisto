@@ -7,11 +7,27 @@ import { createHash } from "node:crypto";
 import { DatabaseSync, type StatementSync } from "node:sqlite";
 import { brotliCompressSync, brotliDecompressSync, constants } from "node:zlib";
 import { brziNgramHashovi, brziOtisci } from "../brzi-indeks.ts";
+import { korijenRijeci, STOP_RIJECI } from "../parafraza.ts";
 import { normalizeWords } from "../plagijat.ts";
 
 /** Zajednicki niz od N + W - 1 = 10 rijeci uvijek dijeli barem jedan otisak. */
 const N = 5, W = 6, CEST = 200;
 const DAN = 86_400_000, STRANICA = 2 ** 21;
+/** Drugi indeks: tri korijena zaredom, bez sitnih rijeci. Motor istim nizom prepoznaje izmijenjeni tekst; upisuje se svaki UZORAK-ti. */
+const UZORAK = 3, PROZOR = 100, NAJMANJE_TROJKI = 2, INDEKS = 1;
+const poznati = new Map<string, string>();
+function trojke(tekst: string): { h: number; mjesto: number }[] {
+  const k: string[] = [], mjesta: number[] = [];
+  normalizeWords(tekst, true).forEach((r, i) => {
+    if (STOP_RIJECI.has(r)) return;
+    let x = poznati.get(r);
+    if (x === undefined) { if (poznati.size > 200_000) poznati.clear(); poznati.set(r, x = korijenRijeci(r)); }
+    if (x) { k.push(x); mjesta.push(i); }
+  });
+  const izlaz: { h: number; mjesto: number }[] = [];
+  brziNgramHashovi(k, 3).forEach((h, i) => { if (h % UZORAK === 0) izlaz.push({ h, mjesto: mjesta[i] }); });
+  return izlaz;
+}
 const zbroj = (s: string): Buffer => createHash("sha256").update(s).digest().subarray(0, 16);
 
 export interface Pogodak { url: string; pogodaka: number }
@@ -20,11 +36,11 @@ export interface Spremljena { tekst: string; procitano: number; naslov?: string 
 
 export class Pamcenje {
   #b: DatabaseSync;
-  #u: Record<"stranica" | "novaStranica" | "brisi" | "vidi" | "otisak" | "traziOtisak" | "adresa" | "verzija" | "povuci" | "tekst" | "dopuni" | "upit" | "noviUpit", StatementSync>;
+  #u: Record<"stranica" | "novaStranica" | "brisi" | "vidi" | "otisak" | "traziOtisak" | "trojka" | "traziTrojku" | "brisiTrojke" | "adresa" | "verzija" | "povuci" | "tekst" | "dopuni" | "upit" | "noviUpit", StatementSync>;
   #smijeTekst: (url: string) => boolean;
   #sada: () => number;
   /** Otisci (h, s) skupnog upisa, kao jedan broj da se brzo sortiraju. */
-  #skupa: number[] | null = null;
+  #skupa: { otisak: number[]; trojka: number[] } | null = null;
 
   constructor(put = ":memory:", o: { smijeTekst?: (url: string) => boolean; sada?: () => number } = {}) {
     this.#smijeTekst = o.smijeTekst ?? (() => true);
@@ -33,18 +49,24 @@ export class Pamcenje {
     b.exec(`PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 5000; PRAGMA cache_size = -65536;
       CREATE TABLE IF NOT EXISTS stranica (id INTEGER PRIMARY KEY, url TEXT NOT NULL UNIQUE, zbroj BLOB NOT NULL, rijeci INTEGER NOT NULL, vidjeno INTEGER NOT NULL, tekst BLOB) STRICT;
       CREATE TABLE IF NOT EXISTS otisak (h INTEGER NOT NULL, s INTEGER NOT NULL, PRIMARY KEY (h, s)) STRICT, WITHOUT ROWID;
+      CREATE TABLE IF NOT EXISTS trojka (h INTEGER NOT NULL, s INTEGER NOT NULL, PRIMARY KEY (h, s)) STRICT, WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS upit (k BLOB PRIMARY KEY, kad INTEGER NOT NULL, adrese TEXT NOT NULL) STRICT, WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS verzija (s INTEGER NOT NULL, od INTEGER NOT NULL, do INTEGER NOT NULL, zbroj BLOB NOT NULL, rijeci INTEGER NOT NULL) STRICT;
       CREATE INDEX IF NOT EXISTS verzija_s ON verzija (s);`);
     // Datoteke iz ranijih inacica nemaju ova tri stupca.
     const stupci = new Set((b.prepare("SELECT name FROM pragma_table_info('stranica')").all() as { name: string }[]).map((x) => x.name));
     for (const [s, t] of [["od", "INTEGER"], ["povuceno", "INTEGER"], ["naslov", "TEXT"]]) if (!stupci.has(s)) b.exec(`ALTER TABLE stranica ADD COLUMN ${s} ${t}`);
+    // Prazna baza odmah ima oba indeksa; starijoj drugi izgradi `dopuniIndeks`.
+    if (!b.prepare("SELECT 1 FROM stranica LIMIT 1").get()) b.exec(`PRAGMA user_version = ${INDEKS}`);
     this.#u = {
       stranica: b.prepare("SELECT id, zbroj, povuceno, tekst IS NOT NULL AS imaTekst FROM stranica WHERE url = ?"),
       novaStranica: b.prepare("INSERT INTO stranica (url, zbroj, rijeci, vidjeno, od, tekst, naslov) VALUES (?, ?, ?, ?4, ?4, ?5, ?6) ON CONFLICT (url) DO UPDATE SET zbroj = excluded.zbroj, rijeci = excluded.rijeci, vidjeno = excluded.vidjeno, od = CASE WHEN zbroj = excluded.zbroj THEN od ELSE excluded.od END, povuceno = NULL, tekst = excluded.tekst, naslov = coalesce(excluded.naslov, naslov) RETURNING id"),
       brisi: b.prepare("DELETE FROM otisak WHERE s = ?"),
       otisak: b.prepare("INSERT OR IGNORE INTO otisak (h, s) VALUES (?, ?)"),
       traziOtisak: b.prepare(`SELECT s FROM otisak WHERE h = ? LIMIT ${CEST + 1}`),
+      trojka: b.prepare("INSERT OR IGNORE INTO trojka (h, s) VALUES (?, ?)"),
+      traziTrojku: b.prepare(`SELECT s FROM trojka WHERE h = ? LIMIT ${CEST + 1}`),
+      brisiTrojke: b.prepare("DELETE FROM trojka WHERE s = ?"),
       adresa: b.prepare("SELECT url FROM stranica WHERE id = ?"),
       vidi: b.prepare("UPDATE stranica SET vidjeno = ?, naslov = coalesce(?, naslov) WHERE id = ?"),
       verzija: b.prepare("INSERT INTO verzija (s, od, do, zbroj, rijeci) SELECT id, coalesce(od, vidjeno), vidjeno, zbroj, rijeci FROM stranica WHERE id = ?"),
@@ -68,11 +90,30 @@ export class Pamcenje {
    */
   skupa(radi: () => void): void {
     this.#transakcija(() => {
-      const o: number[] = this.#skupa = [];
+      const o = this.#skupa = { otisak: [] as number[], trojka: [] as number[] };
       try { radi(); } finally { this.#skupa = null; }
       // Otisak ima 32 bita, a redni broj stranice stane u preostalih 21.
-      for (const x of Float64Array.from(o).sort()) this.#u.otisak.run(Math.floor(x / STRANICA), x % STRANICA);
+      for (const t of ["otisak", "trojka"] as const) for (const x of Float64Array.from(o[t]).sort()) this.#u[t].run(Math.floor(x / STRANICA), x % STRANICA);
     });
+  }
+  #upisi(tablica: "otisak" | "trojka", hashovi: Uint32Array, id: number): void {
+    // Redom po otisku: susjedni upisi padaju na iste listove stabla.
+    hashovi.sort();
+    if (this.#skupa && id < STRANICA) for (const x of hashovi) this.#skupa[tablica].push(x * STRANICA + id);
+    else for (const x of hashovi) this.#u[tablica].run(x, id);
+  }
+  #brisiOtiske(id: number): void { this.#u.brisi.run(id); this.#u.brisiTrojke.run(id); }
+  /** Bazi iz ranije inacice iz spremljenih tekstova izgradi indeks za izmijenjeni tekst. Vraca broj obradjenih stranica. */
+  dopuniIndeks(): number {
+    if ((this.#b.prepare("PRAGMA user_version").get() as { user_version: number }).user_version >= INDEKS) return 0;
+    const dio = this.#b.prepare("SELECT id, tekst FROM stranica WHERE id > ? AND tekst IS NOT NULL ORDER BY id LIMIT 2000");
+    let zadnja = 0, n = 0;
+    for (let r; (r = dio.all(zadnja) as { id: number; tekst: Uint8Array }[]).length;) {
+      this.skupa(() => { for (const x of r) this.#upisi("trojka", Uint32Array.from(trojke(brotliDecompressSync(x.tekst).toString("utf8")), (t) => t.h), x.id); });
+      zadnja = r.at(-1)!.id; n += r.length;
+    }
+    this.#b.exec(`PRAGMA user_version = ${INDEKS}`);
+    return n;
   }
 
   /** Nepromijenjena stranica ne pise se ponovno, a od promijenjene ostaje zapis prijasnje verzije (zbroj i razdoblje, bez teksta). */
@@ -87,12 +128,10 @@ export class Pamcenje {
     }
     const stisnut = stisni();
     this.#transakcija(() => {
-      if (stara) { if (!ista) this.#u.verzija.run(stara.id); this.#u.brisi.run(stara.id); }
+      if (stara) { if (!ista) this.#u.verzija.run(stara.id); this.#brisiOtiske(stara.id); }
       const { id } = this.#u.novaStranica.get(url, z, normalizeWords(tekst).length, this.#sada(), stisnut, naslov ?? null) as { id: number };
-      // Redom po otisku: susjedni upisi padaju na iste listove stabla.
-      const h = Uint32Array.from(brziOtisci(tekst, N, W), (o) => o.hash).sort();
-      if (this.#skupa && id < STRANICA) for (const x of h) this.#skupa.push(x * STRANICA + id);
-      else for (const x of h) this.#u.otisak.run(x, id);
+      this.#upisi("otisak", Uint32Array.from(brziOtisci(tekst, N, W), (o) => o.hash), id);
+      this.#upisi("trojka", Uint32Array.from(trojke(tekst), (t) => t.h), id);
     });
   }
 
@@ -100,7 +139,7 @@ export class Pamcenje {
   povuci(url: string): void {
     const s = this.#u.stranica.get(url) as { id: number } | undefined;
     if (!s) return;
-    this.#transakcija(() => { this.#u.povuci.run(this.#sada(), s.id); this.#u.brisi.run(s.id); });
+    this.#transakcija(() => { this.#u.povuci.run(this.#sada(), s.id); this.#brisiOtiske(s.id); });
   }
   /** Prijasnje verzije redom i vrijeme uklanjanja, ako je stranica uklonjena. */
   povijest(url: string): { verzije: { od: number; do: number; rijeci: number }[]; povuceno: number | null } | undefined {
@@ -108,15 +147,33 @@ export class Pamcenje {
     return s && { verzije: (this.#b.prepare("SELECT od, do, rijeci FROM verzija WHERE s = ? ORDER BY rowid").all(s.id) as { od: number; do: number; rijeci: number }[]).map((v) => ({ ...v })), povuceno: s.povuceno };
   }
 
-  /** Poznate stranice koje dijele nizove s radom, najvise pogodaka prvo. Opce fraze (vise od 200 stranica) ne broje se. */
-  kandidati(rad: string, najvise = 30): Pogodak[] {
+  /**
+   * Poznate stranice koje dijele nizove s radom, najvise pogodaka prvo, a za njima do `izmijenjenih` stranica s malo
+   * promijenjenim tekstom. Nizovi koje dijeli vise od 200 stranica ne broje se.
+   */
+  kandidati(rad: string, najvise = 30, izmijenjenih = 20): Pogodak[] {
     const broj = new Map<number, number>();
     for (const h of new Set(brziNgramHashovi(normalizeWords(rad), N))) {
       const s = this.#u.traziOtisak.all(h) as { s: number }[];
       if (s.length <= CEST) for (const x of s) broj.set(x.s, (broj.get(x.s) ?? 0) + 1);
     }
-    return [...broj].sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, najvise)
-      .map(([id, pogodaka]) => ({ url: (this.#u.adresa.get(id) as { url: string }).url, pogodaka }));
+    const red = (m: Map<number, number>, koliko: number) => [...m].sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, koliko);
+    const doslovni = red(broj, najvise), vec = new Set(doslovni.map((x) => x[0]));
+    // Preuzet odlomak drzi pogotke blizu u radu, a slucajni su rasuti, pa se broji najgusci prozor.
+    const mjesta = new Map<number, Map<number, number>>();
+    for (const { h, mjesto } of trojke(rad)) {
+      const s = this.#u.traziTrojku.all(h) as { s: number }[];
+      if (s.length <= CEST) for (const x of s) if (!vec.has(x.s)) { const m = mjesta.get(x.s) ?? new Map<number, number>(); if (!m.has(h)) m.set(h, mjesto); mjesta.set(x.s, m); }
+    }
+    const gusto = new Map<number, number>();
+    for (const [id, m] of mjesta) {
+      if (m.size < NAJMANJE_TROJKI) continue;
+      const p = [...m.values()];
+      let n = 0;
+      for (let a = 0, b = 0; b < p.length; b++) { while (p[b] - p[a] > PROZOR) a++; n = Math.max(n, b - a + 1); }
+      if (n >= NAJMANJE_TROJKI) gusto.set(id, n);
+    }
+    return [...doslovni, ...red(gusto, izmijenjenih)].map(([id, pogodaka]) => ({ url: (this.#u.adresa.get(id) as { url: string }).url, pogodaka }));
   }
 
   spremljena(url: string): Spremljena | undefined {

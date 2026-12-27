@@ -391,7 +391,7 @@ function znackeZaglavlja(zaglavlja: string[]): Set<string> {
   for (const z of zaglavlja) {
     for (const rijec of fold(z).split(/\s+/)) {
       if (rijec.length < 3 || /^\d+$/.test(rijec)) continue;
-      znacke.add(PRIJEVOD_ZAGLAVLJA[rijec] ?? rijec);
+      znacke.add(Object.hasOwn(PRIJEVOD_ZAGLAVLJA, rijec) ? PRIJEVOD_ZAGLAVLJA[rijec] : rijec);
     }
   }
   return znacke;

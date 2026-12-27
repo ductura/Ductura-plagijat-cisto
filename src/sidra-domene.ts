@@ -1871,7 +1871,7 @@ function korijeniInterno(tekst: string): string[] {
   const spremljeno = PREDMEMORIJA_KORIJENA.get(tekst);
   if (spremljeno) return spremljeno;
   const korijeni = korijeniTeksta(rijeciInterno(tekst).join(" "))
-    .map((k) => DOMENSKI_SINONIMI[k] ?? k);
+    .map((k) => (Object.hasOwn(DOMENSKI_SINONIMI, k) ? DOMENSKI_SINONIMI[k] : k));
   if (PREDMEMORIJA_KORIJENA.size >= GRANICA_PREDMEMORIJE) PREDMEMORIJA_KORIJENA.clear();
   PREDMEMORIJA_KORIJENA.set(tekst, korijeni);
   return korijeni;

@@ -2,10 +2,12 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
 import { Citac, javnaAdresa, tekstIzHtmla } from "../src/agent/citac.ts";
 import { HaikuPretraga } from "../src/agent/haiku.ts";
 import { istrazi, podijeli, pravniTekst } from "../src/agent/istraga.ts";
+import { korijenRijeci } from "../src/parafraza.ts";
 import { Pamcenje } from "../src/agent/pamcenje.ts";
 import { OdgovorGreska } from "../src/uvoz/mreza.ts";
 
@@ -178,4 +180,35 @@ test("nakon roka ne pocinje nova pretraga, a odlomci su nepretrazeni", async () 
   const r = await istrazi(`${SVOJE}\n${SVOJE.replaceAll("a", "e")}`, { pamcenje: new Pamcenje(), otvori: mreza().otvori, opca, agenata: 1, rokMs: 30 });
   assert.equal(upita, 1);
   assert.deepEqual([r.nepretrazeno, r.greske["isteklo vrijeme"]], [r.odlomaka, 1]);
+});
+
+test("odlomak s promijenjenom svakom petom rijeci nadje se u bazi, i u bazi iz ranije inacice", () => {
+  const izvor = "Stari kameni most sagradili su klesari nakon velike poplave koja je odnijela drvenu skelu, a kasniji zapisi općinskih vijećnika spominju troškove obnove, nabavu hrastovih greda, plaće nadničara i svađe oko mostarine koju su trgovci odbijali plaćati tijekom zimskih sajmova.";
+  const izmijenjen = izvor.split(" ").map((r, i) => (i % 5 === 4 ? "navodno" : r)).join(" ");
+  const mapa = mkdtempSync(join(tmpdir(), "trojke-"));
+  try {
+    const put = join(mapa, "p.sqlite");
+    let p = new Pamcenje(put);
+    p.zapamti("https://a.example/most", izvor); p.zapamti("https://b.example/", B);
+    assert.deepEqual(p.kandidati(izmijenjen).map((k) => k.url), ["https://a.example/most"]);
+    assert.equal(p.dopuniIndeks(), 0);
+    p.zatvori();
+    const b = new DatabaseSync(put);
+    b.exec("DELETE FROM trojka; PRAGMA user_version = 0");
+    b.close();
+    p = new Pamcenje(put);
+    assert.deepEqual(p.kandidati(izmijenjen), []);
+    assert.deepEqual([p.dopuniIndeks(), p.dopuniIndeks()], [2, 0]);
+    assert.equal(p.kandidati(izmijenjen).length, 1);
+    p.povuci("https://a.example/most");
+    assert.deepEqual(p.kandidati(izmijenjen), [], "uklonjena stranica nestaje iz oba indeksa");
+    p.zatvori();
+  } finally { rmSync(mapa, { recursive: true }); }
+});
+
+test("rijec constructor u tekstu ne rusi upis ni pretragu", () => {
+  const p = new Pamcenje(), t = `${A} The class constructor and prototype pattern repeats in this article.`;
+  assert.equal(korijenRijeci("constructor"), "constructor");
+  p.zapamti("https://a.example/", t);
+  assert.equal(p.kandidati(t).length, 1);
 });

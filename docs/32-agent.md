@@ -32,7 +32,8 @@ Pravila skupljača:
 2. Host koji odbije više se ne dira. Host koji strojno pridrži rudarenje teksta (`tdmrep.json` ili oznaka `tdm-reservation`) preskače se, kao i stranica s `noindex` ili `noarchive`.
 3. Obilazak weba preskače Hrčak, Dabar i repozitorije (oni idu kroz katalog), forume, oglasnike i poštu.
 4. Sprema se samo hrvatski tekst od barem 60 riječi, bez izbornika i podnožja. Host koji traži pauzu dulju od 90 sekundi se preskače.
-5. Prvo ide širina: svaki host dobije prvi obilazak prije nego što ijedan dobije drugi.
+5. Prvo ide širina, ali ne jednako za sve. Ustanove, fakulteti, propisi i enciklopedije dobiju pet obilazaka prije nego što običan host dobije prvi. Nakon obilaska host s dugim tekstovima (prosječno 350 riječi po otvorenoj stranici) dolazi češće, a host s kratkima (ispod 120) posljednji.
+6. Košarice, proizvodi i računi web-trgovina ne otvaraju se, kao ni adrese koje same sebe produljuju (`/cjenik/cjenik/cjenik`). Vrijedi i za adrese koje su već u redu.
 
 Stalni rad na poslužitelju: [docs/33](33-posluzitelj.md). Windows računalo i Google Drive: [docs/34](34-windows-skupljac.md).
 
@@ -82,6 +83,7 @@ Jedna SQLite datoteka, bez poslužitelja:
 | --- | --- |
 | adresa, kontrolni zbroj, broj riječi | prepoznaje nepromijenjenu stranicu |
 | rijetki otisci, 32 bita svaki | nalaze svaki zajednički niz od 10 ili više riječi |
+| nizovi od tri korijena bez sitnih riječi, svaki treći | nalaze izmijenjen tekst (niže) |
 | kontrolni zbroj upita i nađene adrese, 30 dana | isti upit ne plaća se dvaput |
 | naslov i cijeli tekst, stisnut | poznati se izvor nađe i dokaže bez ponovnog otvaranja |
 | prijašnje verzije: zbroj, broj riječi i razdoblje | vidi se da se stranica promijenila; stari se tekst ne čuva |
@@ -121,6 +123,18 @@ Uzorak je malen: pokazuje da pamćenje štedi vrijeme i upite, ne kolika je opć
 | pronađen pravi izvor | 143/144 | 143/144 |
 
 Svih 15 uzbuna došlo je od jedne rečenice, „stupa na snagu osmoga dana od dana objave u Narodnim novinama”. Ona je sada među ustaljenim izrazima. Popravak je provjeren na istom skupu na kojem je mana nađena, pa 0/180 ne znači da ih na stvarnim radovima neće biti. Pregledani dodatni izvori koji su ostali doista sadrže isti tekst, npr. usporedne odluke Vlade. Manja inačica skupa vrti se u svakom `npm test`.
+
+### Izmijenjen tekst u bazi
+
+`node bench/baza-izmjene.ts <baza>` uzima 100 odlomaka od 80 riječi sa stvarnih stranica iz baze, mijenja svaku k-tu riječ i traži izvor samo u bazi. „Motor” je gornja granica: koliko se prepoznaje kad se izvor preda izravno.
+
+| Izmjena | Motor | Prije | Poslije |
+|---|---|---|---|
+| bez izmjene i do svake 6. riječi | 60/60 | 60/60 | 100/100 |
+| svaka 5. riječ | 59/60, zatim 100/100 | 18/60 | 98/100 |
+| svaka 4. riječ | 57/60, zatim 87/100 | 5/60 | 77/100 |
+
+„Prije” je mjereno na paketu s 7.873 stranice, na kojem su birane i postavke. „Poslije” je mjereno na drugom paketu, s 8.013 stranica, koji pri izboru nije korišten. Baza je zbog drugog indeksa veća za oko 45 %, a pretraga traje oko 1 ms. Izmjene su strojne, a stvarno prepričavanje je teže. Na mnogo većoj bazi i u dugom radu nije mjereno.
 
 ## Granice
 

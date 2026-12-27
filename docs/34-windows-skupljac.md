@@ -80,3 +80,5 @@ Obriši mapu `%LOCALAPPDATA%\Ductura` i, ako želiš, `Ductura-baza` na Driveu.
 ## Što je provjereno
 
 Na Linuxu, u PowerShellu 7: preuzimanje, provjera zbroja, skupljanje i nastavak nakon nasilnog prekida. Na 4.997 stvarnih stranica put paket → odredište → baza dao je isti tekst i isti broj otisaka. Nije isprobano na pravom Windowsu: dvoklik, Windows PowerShell 5.1, pronalaženje Google Drivea i sprječavanje spavanja.
+
+Skupljač pri pokretanju preuzima najnoviji kod ako je postojeći stariji od 12 sati. Novu datoteku treba preuzeti samo kad se promijeni sama datoteka za pokretanje.

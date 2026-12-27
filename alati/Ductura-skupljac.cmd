@@ -16,7 +16,7 @@ $Mapa = Join-Path $env:LOCALAPPDATA 'Ductura'
 $Node = Join-Path $Mapa 'node'
 $Kod = Join-Path $Mapa 'kod'
 $Podaci = Join-Path $Mapa 'podaci'
-$Inacica = '6'
+$Inacica = '7'
 
 function Preuzmi($adresa, $datoteka) { Invoke-WebRequest -Uri $adresa -OutFile $datoteka -UseBasicParsing }
 function Raspakiraj($zip, $cilj) {
@@ -44,7 +44,7 @@ function Pripremi-Node {
 
 function Pripremi-Kod {
   $znak = Join-Path $Kod 'preuzeto.txt'
-  if ((Test-Path $znak) -and ((Get-Content $znak -TotalCount 1) -eq $Inacica) -and ((Get-Item $znak).LastWriteTime -gt (Get-Date).AddDays(-7))) { return }
+  if ((Test-Path $znak) -and ((Get-Content $znak -TotalCount 1) -eq $Inacica) -and ((Get-Item $znak).LastWriteTime -gt (Get-Date).AddHours(-12))) { return }
   Write-Host 'Preuzimam skupljač...'
   $novi = Join-Path $Mapa 'kod-novi'
   try {

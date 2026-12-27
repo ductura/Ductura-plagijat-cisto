@@ -307,7 +307,7 @@ export const SINONIMI: Record<string, string> = {
 };
 function sinonim(korijen: string): string {
   let k = korijen;
-  for (let i = 0; i < 3 && SINONIMI[k] && SINONIMI[k] !== k; i++) {
+  for (let i = 0; i < 3 && Object.hasOwn(SINONIMI, k) && SINONIMI[k] !== k; i++) {
     k = SINONIMI[k];
   }
   return k;
@@ -324,7 +324,8 @@ const IZNIMKE: Record<string, string> = {
 
 export function korijenRijeci(rijec: string): string {
   let w = normalizeWords(rijec, true)[0] ?? "";
-  if (IZNIMKE[w]) return IZNIMKE[w];
+  // Tekst smije sadrzavati i rijec "constructor", koju obican objekt nasljedjuje.
+  if (Object.hasOwn(IZNIMKE, w)) return IZNIMKE[w];
   if (w.length <= 3) return sinonim(w);
 
   // Drugi prolaz smije skinuti samo zadnji samoglasnik, inače se reže

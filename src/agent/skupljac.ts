@@ -13,10 +13,19 @@ const NAJDULJE_MS = 90_000;
 /** Hrcak i Dabar (repozitoriji) uvoze se zasebno. Forumi, oglasnici i drustvene mreze nose osobne podatke, a nisu izvor za rad. */
 const BEZ = /^(?:.+\.)?(?:hrcak\.srce|dabar\.srce|(?:repozitorij|repository|zir|dr|urn)\.[\w.-]+|forum[\w-]*|[\w.-]*forum|njuskalo|oglasnik|posao|moj-posao|burza[\w-]*|webmail\.[\w.-]+|mail\.[\w.-]+)\.hr$/;
 const DATOTEKE = /\.(?:jpe?g|png|gif|webp|svg|ico|css|js|json|xml|rss|zip|rar|gz|mp[34]|avi|mov|docx?|xlsx?|pptx?|exe|apk|woff2?)$/i;
+/** Kosarice, proizvodi i racuni: puno stranica, a nitko odatle ne preuzima tekst za rad. */
+const TRGOVINA = /\/(?:product|products|proizvod|proizvodi|shop|webshop|trgovina|cart|kosarica|checkout|naplata|moj-racun|my-account|wishlist|usporedba|product-category|kategorija-proizvoda|product-tag)(?:\/|$)/i;
+/** Ustanove, znanost, propisi i enciklopedije. */
+const VAZNI = /(?:^|\.)(?:gov|unizg|unist|uniri|unios|unizd|unidu|unipu|unin|unisb|carnet|srce|skole|lzmk|enciklopedija|hazu|matica|irb|ijf|hnb|dzs|sabor|zakon|nn|iusinfo|usud|hzjz|halmed|azoo|asoo|ncvvo)\.hr$/;
+/** Koliko host ceka izmedju dva obilaska u odnosu na obican. */
+const CIJENA = { vazan: 0.2, sadrzajan: 0.5, obican: 1, slab: 4 };
+export const pocetnaCijena = (host: string): number => VAZNI.test(host) ? CIJENA.vazan : CIJENA.obican;
 const RIJECI = new Set("i u je se na su za od koji koja koje da ne ili kao što iz će bi te uz nije ali sve kako ima bio bila samo prema između također".split(" ")), ENGLESKE = new Set("the and of to is in for with that are".split(" "));
 
 export const smijeHost = (host: string): boolean => /^[\w-]+(?:\.[\w-]+)*\.hr$/.test(host) && !BEZ.test(host);
 
+/** Kriva relativna poveznica sama sebe produljuje: /cjenik/cjenik/cjenik/... */
+const petlja = (put: string): boolean => { const d = put.split("/").filter(Boolean), broj = new Map<string, number>(); return d.length > 12 || d.some((x) => { const n = (broj.get(x) ?? 0) + 1; broj.set(x, n); return n > 2; }); };
 /** Adresa bez sidra i oznaka kampanje; prazno kad nije stranica s hrvatskog hosta. */
 export function cistaAdresa(url: string, od?: string): string | undefined {
   if (!URL.canParse(url, od)) return undefined;
@@ -25,7 +34,7 @@ export function cistaAdresa(url: string, od?: string): string | undefined {
   u.hash = "";
   for (const k of [...u.searchParams.keys()]) if (/^(?:utm_|fbclid|gclid|ref$|share|replytocom|print)/i.test(k)) u.searchParams.delete(k);
   // Kalendari, filtri i pretrage imaju beskrajno mnogo adresa.
-  if (u.searchParams.size > 2 || u.href.length > 300 || DATOTEKE.test(u.pathname) || !javnaAdresa(u.href) || !smijeHost(u.hostname)) return undefined;
+  if (u.searchParams.size > 2 || u.href.length > 300 || DATOTEKE.test(u.pathname) || TRGOVINA.test(u.pathname) || petlja(u.pathname) || !javnaAdresa(u.href) || !smijeHost(u.hostname)) return undefined;
   return u.href;
 }
 /** Popisi i izbornici razrijede sitne rijeci, pa prag je nizak, a presudjuje usporedba s engleskim. */
@@ -51,7 +60,7 @@ export interface Napredak { hostova: number; spremljeno: number; preskoceno: num
 
 export class Red {
   #b: DatabaseSync;
-  #u: Record<"host" | "adresa" | "uzmi" | "iduca" | "gotova" | "stanje" | "uRedu" | "plus", StatementSync>;
+  #u: Record<"host" | "adresa" | "uzmi" | "iduca" | "gotova" | "stanje" | "uRedu" | "plus" | "cijena", StatementSync>;
   constructor(put = ":memory:") {
     const b = this.#b = new DatabaseSync(put);
     b.exec(`PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 5000;
@@ -59,19 +68,33 @@ export class Red {
       CREATE TABLE IF NOT EXISTS adresa (id INTEGER PRIMARY KEY, url TEXT NOT NULL UNIQUE, host TEXT NOT NULL, ishod TEXT) STRICT;
       CREATE INDEX IF NOT EXISTS adresa_ceka ON adresa (host, id) WHERE ishod IS NULL;
       UPDATE host SET stanje = 'ceka' WHERE stanje = 'radi';`);
+    if (!b.prepare("SELECT 1 FROM pragma_table_info('host') WHERE name = 'cijena'").get()) {
+      b.exec(`ALTER TABLE host ADD COLUMN cijena REAL NOT NULL DEFAULT ${CIJENA.obican}`);
+      const u = b.prepare("UPDATE host SET cijena = ? WHERE host = ?");
+      b.exec("BEGIN");
+      for (const { host } of b.prepare("SELECT host FROM host").all() as { host: string }[]) if (pocetnaCijena(host) !== CIJENA.obican) u.run(pocetnaCijena(host), host);
+      b.exec("COMMIT");
+    }
     this.#u = {
-      host: b.prepare("INSERT OR IGNORE INTO host (host) VALUES (?)"),
+      host: b.prepare("INSERT OR IGNORE INTO host (host, cijena) VALUES (?, ?)"),
       adresa: b.prepare("INSERT OR IGNORE INTO adresa (url, host) VALUES (?, ?)"),
-      // Prvo sirina: svaki host dobije svoj prvi obilazak prije nego sto ijedan dobije drugi.
-      uzmi: b.prepare("UPDATE host SET stanje = 'radi', obilazaka = obilazaka + 1 WHERE host = (SELECT host FROM host WHERE stanje = 'ceka' ORDER BY obilazaka, spremljeno DESC, host LIMIT 1) RETURNING host"),
+      // Prvo sirina, ali vazni hostovi dobiju vise obilazaka prije nego sto obican dobije prvi, a slabi cekaju najdulje.
+      uzmi: b.prepare("UPDATE host SET stanje = 'radi', obilazaka = obilazaka + 1 WHERE host = (SELECT host FROM host WHERE stanje = 'ceka' ORDER BY (obilazaka + 1) * cijena, cijena, spremljeno DESC, host LIMIT 1) RETURNING host"),
       iduca: b.prepare("SELECT id, url FROM adresa WHERE host = ? AND ishod IS NULL ORDER BY id LIMIT 1"),
       gotova: b.prepare("UPDATE adresa SET ishod = ? WHERE id = ?"),
       stanje: b.prepare("UPDATE host SET stanje = ?, razlog = ? WHERE host = ?"),
       uRedu: b.prepare("SELECT count(*) AS n FROM adresa WHERE host = ? AND ishod IS NULL"),
+      cijena: b.prepare("UPDATE host SET cijena = ? WHERE host = ?"),
       plus: b.prepare("UPDATE host SET spremljeno = spremljeno + 1 WHERE host = ?"),
     };
   }
-  dodajHost(host: string): void { if (smijeHost(host)) this.#u.host.run(host); }
+  dodajHost(host: string): void { if (smijeHost(host)) this.#u.host.run(host, pocetnaCijena(host)); }
+  /** Nakon obilaska: koliko je novog teksta host dao po otvorenoj stranici. Vazni hostovi ostaju vazni. */
+  ocijeni(host: string, stranica: number, rijeci: number): void {
+    if (stranica < 20 || pocetnaCijena(host) === CIJENA.vazan) return;
+    const n = rijeci / stranica;
+    this.#u.cijena.run(n >= 350 ? CIJENA.sadrzajan : n < 120 ? CIJENA.slab : CIJENA.obican, host);
+  }
   dodaj(adrese: Iterable<string>, host: string): void {
     let mjesta = NAJVISE_U_REDU - (this.#u.uRedu.get(host) as { n: number }).n;
     this.#b.exec("BEGIN");
@@ -130,18 +153,21 @@ export async function skupi({ red, pamcenje, mreza, hostova = 100, poHostu = 200
 
   async function obidi(host: string): Promise<void> {
     const citac = new Citac(mreza);
-    let kvarova = 0;
+    let kvarova = 0, stranica = 0, rijeci = 0;
     // Bez adresa na cekanju: prvi dolazak, ili je prosli prekinut dok se mapa jos citala.
     if (!red.iduca(host)) await otvoriHost(host);
     for (let i = 0; i < poHostu && !isteklo(); i++) {
       const a = red.iduca(host);
       if (!a) { red.vrati(host, "gotov"); return; }
+      // Adrese upisane prije nego sto je pravilo postrozeno ne trose zahtjev.
+      if (!cistaAdresa(a.url)) { red.gotova(a.id, host, "preskoceno"); n.preskoceno++; i--; continue; }
       try {
         const sve = await uVremenu(citac.tekst(a.url)), html = citac.html.get(a.url), pdf = citac.pdf.has(a.url), naslov = citac.naslovi.get(a.url);
         kvarova = 0;
         if (html) red.dodaj(poveznice(html, a.url), host);
+        stranica++;
         const tekst = html && !pdf ? glavniTekst(html) : sve, dobro = !(html && zabranjuje(html)) && tekst.split(" ").length >= NAJMANJE_RIJECI && hrvatski(tekst);
-        if (dobro) pamcenje.zapamti(a.url, tekst, naslov);
+        if (dobro) { pamcenje.zapamti(a.url, tekst, naslov); rijeci += tekst.split(" ").length; }
         red.gotova(a.id, host, dobro ? "spremljeno" : "preskoceno");
         if (dobro) n.spremljeno++; else n.preskoceno++;
       } catch (g) {
@@ -152,6 +178,7 @@ export async function skupi({ red, pamcenje, mreza, hostova = 100, poHostu = 200
         if (++kvarova >= KVAROVA) { red.vrati(host, "kvar", (g as Error).message); return; }
       } finally { citac.pusti(a.url); citac.naslovi.delete(a.url); }
     }
+    red.ocijeni(host, stranica, rijeci);
     red.vrati(host, "ceka");
   }
 

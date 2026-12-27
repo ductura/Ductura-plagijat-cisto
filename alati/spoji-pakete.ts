@@ -14,6 +14,8 @@ await mkdir(dirname(v.pamcenje), { recursive: true });
 const popis = `${v.pamcenje}.spojeno.json`, spojeni = new Set<string>(existsSync(popis) && existsSync(v.pamcenje) ? JSON.parse(readFileSync(popis, "utf8")) as string[] : []);
 let sada = Date.now(), n = 0;
 const pamcenje = new Pamcenje(v.pamcenje, { sada: () => sada });
+const dopunjeno = pamcenje.dopuniIndeks();
+if (dopunjeno) console.log(`Indeks za izmijenjeni tekst izgrađen za ${dopunjeno} stranica.`);
 for (const p of popisPaketa(mapa)) {
   if (spojeni.has(basename(p))) continue;
   const zapisi = new Map<string, Zapis>();

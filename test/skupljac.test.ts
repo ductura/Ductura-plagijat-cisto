@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
 import { Pamcenje } from "../src/agent/pamcenje.ts";
-import { cistaAdresa, glavniTekst, hrvatski, Red, skupi, smijeHost, zabranjuje } from "../src/agent/skupljac.ts";
+import { cistaAdresa, glavniTekst, hrvatski, pocetnaCijena, Red, skupi, smijeHost, zabranjuje } from "../src/agent/skupljac.ts";
 import { HostOdbio, OdgovorGreska, RobotsZabranjuje } from "../src/uvoz/mreza.ts";
 
 const recenica = (t: string) => `Izmišljena priča o temi ${t} kaže da je stari mlin na rijeci radio sve do rata, ali se nakon toga više nije obnovio jer su mještani otišli za poslom. `;
@@ -88,4 +92,30 @@ test("pomocna pravila", () => {
   assert.ok(hrvatski(`${"Izbornik Poslovanje Statistika Kontakt Arhiva ".repeat(20)} ${recenica("x")}`), "velik izbornik ne skriva hrvatski tekst");
   assert.equal(glavniTekst('<ul><li><a href="/">Kontakt</a></li><li class="x"><a href="/2"><span>Arhiva</span></a></li></ul><li><a href="/3">Mlin</a> radi od jutra.</li>'), "Mlin radi od jutra.");
   assert.equal(glavniTekst("<header>a</header><p>b</p><footer>c</footer>"), "b");
+});
+
+test("petlje i trgovine ne dobiju zahtjev, ni kad su vec u redu", () => {
+  assert.deepEqual(["https://a.hr/cjenik/cjenik/cjenik/privatnost", `https://a.hr/${"a/b/c/d/e/f/g/h/i/j/k/l/m".replace(/\w/g, (x) => x + x)}`, "https://a.hr/product/kabel", "https://a.hr/kosarica"].map((u) => cistaAdresa(u)), [undefined, undefined, undefined, undefined]);
+  assert.equal(cistaAdresa("https://a.hr/vijesti/2026/vijesti/x"), "https://a.hr/vijesti/2026/vijesti/x");
+});
+
+test("vazni hostovi dolaze prvi i cesce, a host s malo teksta posljednji", async () => {
+  assert.deepEqual(["www.ffzg.unizg.hr", "vlada.gov.hr", "www.enciklopedija.hr", "autoklub.hr", "mojazakon.hr"].map(pocetnaCijena), [0.2, 0.2, 0.2, 1, 1]);
+  const red = new Red(), redom = (n: number) => Array.from({ length: n }, () => { const h = red.uzmiHost()!.host; red.vrati(h, "ceka"); return h; });
+  for (const h of ["aa.hr", "bb.hr", "www.unizg.hr"]) red.dodajHost(h);
+  assert.deepEqual(redom(5), Array(5).fill("www.unizg.hr"), "vazan host dobije pet obilazaka prije prvog obicnog");
+  red.ocijeni("aa.hr", 200, 200 * 40); red.ocijeni("bb.hr", 200, 200 * 500); red.ocijeni("www.unizg.hr", 200, 0);
+  const jos = redom(8);
+  assert.ok(jos.filter((h) => h === "bb.hr").length > 1 && !jos.includes("aa.hr") && jos.includes("www.unizg.hr"));
+});
+
+test("red iz ranije inacice zadrzi napredak i dobije cijene", () => {
+  const mapa = mkdtempSync(join(tmpdir(), "red-"));
+  try {
+    const put = join(mapa, "r.sqlite"), b = new DatabaseSync(put);
+    b.exec(`CREATE TABLE host (host TEXT PRIMARY KEY, stanje TEXT NOT NULL DEFAULT 'ceka', razlog TEXT, spremljeno INTEGER NOT NULL DEFAULT 0, obilazaka INTEGER NOT NULL DEFAULT 0) STRICT, WITHOUT ROWID;
+      INSERT INTO host (host, spremljeno, obilazaka) VALUES ('a.hr', 7, 1), ('www.hazu.hr', 9, 2);`);
+    b.close();
+    for (let i = 0; i < 2; i++) { const red = new Red(put); assert.equal(red.stanje()["host ceka"], 2); assert.equal(red.uzmiHost()!.host, "www.hazu.hr"); red.zatvori(); }
+  } finally { rmSync(mapa, { recursive: true }); }
 });
