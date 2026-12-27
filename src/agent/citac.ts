@@ -31,15 +31,15 @@ export class Citac {
   readonly html = new Map<string, string>();
   pusti = (url: string): void => { this.pdf.delete(url); this.html.delete(url); };
   otvoreno = 0;
-  #nova: () => Pick<PristojnaMreza, "dohvati">;
+  #nova: (host: string) => Pick<PristojnaMreza, "dohvati">;
   #arhiva?: Pick<Arhiva, "dohvati">;
   /** S arhivom se nestala stranica cita iz javne snimke, a naslov to kaze. */
-  constructor(nova: () => Pick<PristojnaMreza, "dohvati"> = () => new PristojnaMreza(), arhiva?: Pick<Arhiva, "dohvati">) { this.#nova = nova; this.#arhiva = arhiva; }
+  constructor(nova: (host: string) => Pick<PristojnaMreza, "dohvati"> = () => new PristojnaMreza(), arhiva?: Pick<Arhiva, "dohvati">) { this.#nova = nova; this.#arhiva = arhiva; }
 
   bajtovi = (url: string): Promise<Uint8Array> => {
     if (!javnaAdresa(url)) return Promise.reject(new Error("adresa nije javna"));
     const h = new URL(url).host;
-    if (!this.#mreze.has(h)) this.#mreze.set(h, this.#nova() as PristojnaMreza);
+    if (!this.#mreze.has(h)) this.#mreze.set(h, this.#nova(h) as PristojnaMreza);
     return this.#mreze.get(h)!.dohvati(url);
   };
   tekst = (url: string): Promise<string> => {

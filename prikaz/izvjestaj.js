@@ -45,8 +45,10 @@ function raniji(r) {
  * @param {((izvor: string, sidro: string) => string) | undefined} original adresa izvornika s oznacenim odlomcima
  */
 export function prikaziIzvjestaj(korijen, x, radnje, original) {
+  // Dok pretraga traje, iskljucenje bi je prekinulo.
+  if (x.web?.traje) radnje = null;
   korijen.setAttribute("aria-busy", String(x.stanje === "u-redu" || x.stanje === "u-obradi"));
-  const stanje = x.promijenjen ? T.promijenjen : x.stanje === "nije-uspjelo" ? T.nijeUspjelo : x.stanje !== "gotovo" && T.uTijeku;
+  const stanje = x.promijenjen ? T.promijenjen : x.stanje === "nije-uspjelo" ? T.nijeUspjelo : x.stanje !== "gotovo" && !x.web?.traje && T.uTijeku;
   if (stanje) return korijen.replaceChildren(poruka(stanje), ...(x.raniji ? [raniji(x.raniji)] : []));
   if (!x.izvjestaj) return korijen.replaceChildren(poruka(T.nijeProvjeren, RAZLOZI[x.razlogNecitanja]));
 
@@ -211,7 +213,7 @@ export function prikaziIzvjestaj(korijen, x, radnje, original) {
 
   const popis = (znacenje) => el("ol", { class: "izvori" }, x.izvori.filter((i) => !i.iskljucen).map((i) => izvor(i, znacenje)));
   function znacenje() {
-    if (!x.znacenje) return el("section", {}, el("h2", {}, ZNACENJE.naziv), el("p", {}, T.znacenjeNijeProvedeno));
+    if (!x.znacenje) return el("section", {}, el("h2", {}, ZNACENJE.naziv), el("p", {}, x.web?.traje ? T.znacenjeKasnije : T.znacenjeNijeProvedeno));
     return el("section", {}, el("h2", {}, ZNACENJE.naziv),
       el("p", {}, `${poZnacenju.length > 0 ? T.znacenjeNapomena : T.bezZnacenja} Broj izvora i radova u usporedbi: ${x.znacenje.izvora}.`),
       poZnacenju.length > 0 && popis(true));
@@ -229,7 +231,7 @@ export function prikaziIzvjestaj(korijen, x, radnje, original) {
   const djelomicno = r.neprocitaneStranice.length > 0;
   const ima = r.postotak !== null, plohe = ima ? [["izvori", "Izvori"], ["vrste", "Vrste"], ["nije", "Nije uspoređeno"]] : [["nije", "Nije uspoređeno"]];
   const sadrzaji = {
-    izvori: () => [el("section", {}, el("h2", {}, "Izvori"), r.podudaranja.length === 0 ? el("p", {}, T.bezPodudaranja) : popis(false), r.pokrivenih > 0 && el("p", { class: "napomena" }, `Nije prikazano kratkih podudaranja koja u cijelosti pokriva dulji nalaz iz drugog izvora: ${r.pokrivenih}. Postotak je isti.`), x.web !== undefined && el("p", { class: "napomena" }, webOpis(x.web))), znacenje(), iskljuceni()],
+    izvori: () => [el("section", {}, el("h2", {}, "Izvori"), r.podudaranja.length === 0 ? el("p", {}, x.web?.traje ? T.bezPodudaranjaZasad : T.bezPodudaranja) : popis(false), r.pokrivenih > 0 && el("p", { class: "napomena" }, `Nije prikazano kratkih podudaranja koja u cijelosti pokriva dulji nalaz iz drugog izvora: ${r.pokrivenih}. Postotak je isti.`), x.web !== undefined && el("p", { class: "napomena" }, webOpis(x.web))), znacenje(), iskljuceni()],
     vrste: () => [el("fieldset", { class: "filtri" }, el("legend", {}, "Kategorije"), Object.entries(KATEGORIJE).map(([k, o]) => filtar(k, o, rijeci(r.poKategoriji[k]))),
       x.znacenje && filtar("znacenje", ZNACENJE, recenice(poZnacenju.length)), el("small", { class: "samo-zaslon" }, T.filtriNapomena))],
     nije: () => [el("section", {}, el("h2", {}, "Što ne ulazi u postotak"),
@@ -243,6 +245,7 @@ export function prikaziIzvjestaj(korijen, x, radnje, original) {
   const izbor = birac("plohe", "Dijelovi izvještaja", plohe, (k) => { for (const [n, e] of Object.entries(ploha)) e.classList.toggle("otvorena", n === k); });
   const panel = el("aside", { class: "panel", "aria-label": "Izvori i sažetak" },
     el("div", { class: "pregled" },
+      x.web?.traje && el("p", { class: "obavijest", role: "status" }, T.prviRezultat),
       x.prijePredaje && el("p", { class: "obavijest" }, T.prijePredaje),
       djelomicno && el("p", { class: "obavijest" }, `Djelomično provjeren. Stranice bez čitljivog teksta: ${r.neprocitaneStranice.join(", ")}. Postotak ih ne obuhvaća.`),
       ima ? el("div", { class: "zbroj" }, el("p", { class: "postotak" }, postotak(r.postotak)),

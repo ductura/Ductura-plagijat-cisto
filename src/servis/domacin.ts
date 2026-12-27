@@ -12,7 +12,7 @@ export interface Odnos { odnos: "autor" | "nastavnik"; predan: boolean }
 /** Provjera prije predaje je samo studentova, pa ima i svoje kopije. */
 export interface KljucKopija { ustanovaId: string; radId: string; prijePredaje: boolean }
 /** Otisak veze kopije uz tekst rada za koji su trazene. */
-export interface WebKopije extends WebIshod { otisakTeksta: string }
+export interface WebKopije extends WebIshod { otisakTeksta: string; /** Samo stranice prvog koraka; pretraga jos nije gotova. */ traje?: true }
 
 export interface RadZaProvjeru {
   datoteka: Uint8Array;

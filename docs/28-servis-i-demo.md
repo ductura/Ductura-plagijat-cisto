@@ -37,7 +37,17 @@ Nepostojeća provjera i provjera bez prava pristupa daju isti odgovor 404.
 - Pronađene stranice i izvori iz zbirke računaju se zajedno, pa se ista riječ ne broji dvaput. Isključenje web-izvora ne pokreće novu pretragu.
 - **Otvori izvor s crvenom oznakom** otvara pročitanu stranicu ili PDF. Tuđi HTML nema skripte, a zaglavlje `sandbox` odvaja ga od prijave i podataka aplikacije. Vidi ga samo tko vidi izvještaj.
 - Kopije stranica čuva aplikacija uz rad i mora ih brisati s njim i istekom roka. U bazi podudarnosti ostaju samo adresa, vrijeme čitanja i kontrolni zbroj, bez promjene sheme.
-- Pretraga traje najviše 8 minuta u demou. Ono do čega se ne stigne piše kao nepretraženo. Izvještaj se prikazuje tek kad je i ona gotova.
+- Pretraga traje najviše 8 minuta u demou. Ono do čega se ne stigne piše kao nepretraženo. Izvještaj zato dolazi u dva koraka.
+
+### Izvještaj u dva koraka
+
+1. **Prvi rezultat:** usporedba sa zbirkom, pa odmah zatim sa stranicama iz pamćenja agenta. Tuđe poslužitelje čeka najviše 30 sekundi. Uz postotak piše „Pretraga interneta još traje”, da se nepotpun rezultat ne čita kao konačan.
+2. **Konačni izvještaj:** nakon pretrage interneta zamjenjuje prvi, a stranica se dopunjava sama. Usporedba po značenju računa se tek ovdje.
+
+- Radnik prvi rezultat sprema funkcijom `podudarnost.produlji_posao` (`db/004-prvi-rezultat.sql`), a svake minute javlja da još radi. Posao zastalog radnika drugi zato preuzima nakon 5 minuta, a ne nakon 20.
+- Jedan proces istodobno vodi do osam provjera, pa rad koji čeka internet ne zadržava prvi rezultat drugih. Sama pretraga i dalje ide jedan po jedan rad, a pauza po poslužitelju vrijedi za sve zajedno.
+- Dok pretraga traje, izvor se ne može isključiti (409), jer bi to pretragu prekinulo.
+- Ako pretraga stane, ostaje ono što je već nađeno, uz „Internet nije pretražen”. Sljedeći izračun predanog rada traži ponovno.
 
 ## Otvoreno
 

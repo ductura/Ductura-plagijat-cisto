@@ -19,6 +19,8 @@ Agent se umnožava brojem (`--agenata 8`). Svi primjerci rade isto i uzimaju odl
 
 ## Izvještaj
 
+Naredba u istu datoteku najprije zapiše prvi rezultat (samo pamćenje, najviše 30 sekundi čekanja), a na kraju konačni izvještaj. Otvorena stranica s prvim rezultatom osvježava se sama i piše da pretraga interneta još traje.
+
 Naredba sprema `podaci/izvjestaj.html`: isti prikaz kao u aplikaciji (`docs/29-izvjestaj.md`), u jednoj datoteci koja se otvara bez mreže. Za svaki nalaz stoje odlomak rada (crveno), odlomak izvora s okolnim tekstom (također crveno) te adresa i datum čitanja.
 
 - **Otvori izvor s crvenom oznakom** otvara stranicu ili PDF kako ih je agent pročitao, s crvenim riječima koje su jednake u radu. Web-stranica zadržava svoj izgled: stilovi i slike učitavaju se s izvorne adrese, a skripte, oglasi i okviri su uklonjeni. Na vrhu stoje adresa i datum čitanja. Kad se stranica promijeni ili nestane, tekst i oznake ostaju, ali slika i stilova tada možda nema. Ako HTML nije dostupan (propis iz pamćenja), kopija je samo tekst.

@@ -118,3 +118,50 @@ test("provjera prije predaje ima svoje kopije, a obrisana ili zamijenjena kopija
   assert.equal(nalaz((await zovi("student", "GET", id)).x, VIJEST_URL).p.odlomakIzvora, null);
   assert.equal((await otvori("student", id, i.id, "stranica")).status, 404);
 });
+
+test("prvi rezultat vidi se dok pretraga interneta traje i to pise, a zatim ga zamjenjuje konacni", async () => {
+  const radId = d.dodaj("student", Buffer.from(RAD));
+  d.radovi.get(radId)!.predano = new Date();
+  const id = `/${(await zovi("student", "POST", "", { radId })).x.id}`;
+  const vijest = web.izvori.filter((i) => i.url === VIJEST_URL);
+  await obradi(async (_, prvi) => {
+    // Prvo samo zbirka, bez ijedne stranice; ni tada ne izgleda kao gotov rad.
+    const prazno = (await zovi("student", "GET", id)).x;
+    assert.deepEqual([prazno.stanje, prazno.web.traje, prazno.web.stranica, prazno.izvjestaj.postotak], ["u-obradi", true, 0, 0]);
+    await prvi!({ ...web, cijeliWeb: false, izvori: vijest });
+    const { x } = await zovi("nastavnik", "GET", id), v = nalaz(x, VIJEST_URL);
+    assert.deepEqual([x.stanje, x.web.traje, x.web.stranica], ["u-obradi", true, 1]);
+    assert.equal(x.web.nepretrazeno, x.web.odlomaka);
+    assert.equal((await otvori("nastavnik", id, v.i.id, "stranica")).status, 200);
+    // Iskljucenje bi prekinulo pretragu.
+    const odbijeno = await zovi("nastavnik", "POST", `${id}/iskljucenja`, { izvor: v.i.id, razlog: "Vlastita objava" });
+    assert.deepEqual([odbijeno.status, odbijeno.x.greska], [409, "provjera-traje"]);
+    assert.equal((await zovi("drugi", "GET", id)).status, 404);
+    return web;
+  });
+  const { x } = await zovi("student", "GET", id);
+  assert.deepEqual([x.stanje, "traje" in x.web, x.web.stranica], ["gotovo", false, 2]);
+  await ocisti(radId);
+});
+
+test("kad pretraga interneta stane, nadjeno ostaje, a pise da internet nije pretrazen i trazi se ponovno", async () => {
+  const stane: WebPretraga = async (_, prvi) => { await prvi!({ ...web, izvori: web.izvori.slice(0, 1) }); throw new Error("nema mreze"); };
+  const { id, radId } = await provjeren(true, stane, () => {}), { x } = await zovi("nastavnik", "GET", id);
+  assert.deepEqual([x.stanje, x.web.stranica, x.web.nepretrazeno === x.web.odlomaka, "traje" in x.web], ["gotovo", 1, true, false]);
+  const bilo = pretraga;
+  await zovi("nastavnik", "POST", `${id}/iskljucenja`, { izvor: x.izvori.find((i: any) => i.web).id, razlog: "Vlastita objava" });
+  await obradi();
+  assert.equal(pretraga, bilo + 1);
+  await ocisti(radId);
+});
+
+test("radnik koji je izgubio posao ne moze ga produljiti ni ostaviti prvi rezultat", async () => {
+  const radId = d.dodaj("student", Buffer.from(RAD)), { x } = await zovi("student", "POST", "", { radId });
+  const p = (await pool.query("select * from podudarnost.uzmi_posao()")).rows[0];
+  const produlji = async (izdanje: number, r: unknown) => (await pool.query("select podudarnost.produlji_posao($1,$2,$3) as x", [x.id, izdanje, r])).rows[0].x;
+  assert.deepEqual([p.id, await produlji(p.izdanje, null), await produlji(p.izdanje - 1, { web: { traje: true } })], [x.id, true, false]);
+  assert.equal((await pool.query("select izvjestaj from podudarnost.provjere where id = $1", [x.id])).rows[0].izvjestaj, null);
+  await pool.query("select podudarnost.zavrsi_posao($1,$2,null)", [x.id, p.izdanje]);
+  assert.equal(await produlji(p.izdanje, null), false);
+  await obradi();
+});

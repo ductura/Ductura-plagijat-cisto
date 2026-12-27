@@ -17,23 +17,46 @@ export interface WebIzvor {
 }
 /** `cijeliWeb`: false kad su pretrazene samo izravne trazilice i pamcenje. */
 export interface WebIshod { izvori: WebIzvor[]; odlomaka: number; nepretrazeno: number; cijeliWeb: boolean }
-/** Dijelovi teksta idu vanjskim trazilicama, pa o ukljucivanju odlucuje onaj tko ugradjuje servis. */
-export type WebPretraga = (tekst: string) => Promise<WebIshod>;
+/** Dijelovi teksta idu vanjskim trazilicama, pa o ukljucivanju odlucuje onaj tko ugradjuje servis. `prvi` dobiva stranice iz pamcenja cim su procitane, prije pretrage. */
+export type WebPretraga = (tekst: string, prvi?: (w: WebIshod) => Promise<void>) => Promise<WebIshod>;
 
 export interface PostavkePretrage { pamcenje: Pamcenje; opca?: OpcaPretraga; agenata?: number; najviseOpcih?: number; rokMs?: number; citac?: () => Citac }
 
-/** Jedan po jedan rad u procesu, s pauzom izmedju, da se isti host ne pita prebrzo. */
-export function napraviPretragu({ citac: novi = () => new Citac(undefined, new Arhiva()), ...o }: PostavkePretrage): (tekst: string) => Promise<{ web: WebIshod; istraga: Istraga }> {
+/** Prvi rezultat ceka tudje posluzitelje samo ovoliko; ostalo stigne u drugom koraku. */
+export const PRVI_KORAK = { rokMs: 30_000, najviseStranica: 30 };
+const OSVJEZI_MREZU_MS = 3_600_000;
+
+/** Stranica procitana u prvom koraku ne otvara se ponovno u drugom. */
+export function jednom(otvori: (url: string) => Promise<string>): (url: string) => Promise<string> {
+  const m = new Map<string, Promise<string>>();
+  return (url) => { let p = m.get(url); if (!p) m.set(url, p = otvori(url)); return p; };
+}
+
+/** Pauza po posluzitelju vrijedi za sve radove zajedno. Host koji je odbio ponovno se pita tek nakon sat vremena. */
+export function zajednickeMreze(nova: () => PristojnaMreza = () => new PristojnaMreza(), sada: () => number = Date.now): (host: string) => PristojnaMreza {
+  const m = new Map<string, { mreza: PristojnaMreza; od: number }>();
+  return (host) => {
+    let x = m.get(host);
+    if (!x || sada() - x.od > OSVJEZI_MREZU_MS) m.set(host, x = { mreza: nova(), od: sada() });
+    return x.mreza;
+  };
+}
+
+/** Stranice iz pamcenja gledaju se odmah, a pretraga interneta ide jedan po jedan rad u procesu, s pauzom izmedju. */
+export function napraviPretragu({ citac, ...o }: PostavkePretrage): (tekst: string, prvi?: (w: WebIshod) => Promise<void>) => Promise<{ web: WebIshod; istraga: Istraga }> {
   let red: Promise<unknown> = Promise.resolve();
-  return (tekst) => {
-    const moj = red.then(async () => {
-      const citac = novi(), procitano = new Date().toISOString();
-      const istraga = await istrazi(tekst, { ...o, otvori: citac.tekst, pusti: citac.pusti, trazilice: izravne(citac.bajtovi) });
-      const izvori = istraga.izvori.map((i): WebIzvor => {
-        const p = citac.pdf.get(i.url), izvornik = p && izvornikPdf(p.rad, p.datoteka);
-        return { ...i, procitano, naslov: citac.naslovi.get(i.url), html: citac.html.get(i.url), pdf: p && izvornik && { adresa: p.adresa, pomak: p.pomak, ...izvornik } };
-      });
-      return { istraga, web: { izvori, odlomaka: istraga.odlomaka, nepretrazeno: istraga.nepretrazeno, cijeliWeb: Boolean(o.opca) } };
+  const mreze = zajednickeMreze(), novi = citac ?? (() => new Citac(mreze, new Arhiva()));
+  return (tekst, prvi) => {
+    const citac = novi(), procitano = new Date().toISOString(), otvori = jednom(citac.tekst);
+    const ishod = (i: Istraga): WebIshod => ({ odlomaka: i.odlomaka, nepretrazeno: i.nepretrazeno, cijeliWeb: Boolean(o.opca), izvori: i.izvori.map((x): WebIzvor => {
+      const p = citac.pdf.get(x.url), izvornik = p && izvornikPdf(p.rad, p.datoteka);
+      return { ...x, procitano, naslov: citac.naslovi.get(x.url), html: citac.html.get(x.url), pdf: p && izvornik && { adresa: p.adresa, pomak: p.pomak, ...izvornik } };
+    }) });
+    const brzo = prvi && istrazi(tekst, { pamcenje: o.pamcenje, agenata: o.agenata, otvori, pusti: citac.pusti, ...PRVI_KORAK })
+      .then((i) => i.izvori.length ? prvi({ ...ishod(i), cijeliWeb: false, nepretrazeno: i.odlomaka }) : undefined);
+    const moj = Promise.all([red, brzo]).then(async () => {
+      const istraga = await istrazi(tekst, { ...o, otvori, pusti: citac.pusti, trazilice: izravne(citac.bajtovi) });
+      return { istraga, web: ishod(istraga) };
     });
     red = moj.catch(() => {}).then(() => new Promise((r) => setTimeout(r, NAJMANJA_PAUZA_S * 1000).unref()));
     return moj;

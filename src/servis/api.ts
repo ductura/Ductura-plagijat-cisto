@@ -67,15 +67,15 @@ export function napraviApi(pool: Pool, kljucevi: Kljucevi, domacin: Domacin): (z
     return { p, o };
   }
 
-  /** Zadnji gotov izracun bez polozaja, jer oni vrijede samo uz tekst koji je tada provjeren. */
+  /** Zadnji gotov izracun (prvi rezultat to nije) bez polozaja, jer oni vrijede samo uz tekst koji je tada provjeren. */
   function raniji({ izvjestaj: s, zavrseno }: { izvjestaj: SpremljenIzvjestaj | null; zavrseno: Date | null }) {
-    return s?.izvjestaj ? { inacica: s.otisakTeksta, postotak: s.izvjestaj.postotak, zavrseno, izvori: s.izvori.map(({ dokument: _, ...i }) => i) } : null;
+    return s?.izvjestaj && !s.web?.traje ? { inacica: s.otisakTeksta, postotak: s.izvjestaj.postotak, zavrseno, izvori: s.izvori.map(({ dokument: _, ...i }) => i) } : null;
   }
 
   async function prikazi(a: Akter, id: string): Promise<Response> {
     const { p } = await dostupna(a, id);
     const osnovno = { id: p.id, stanje: p.stanje, prijePredaje: p.prije_predaje, zavrseno: p.zavrseno };
-    if (p.stanje !== "gotovo" || !p.izvjestaj) return json({ ...osnovno, raniji: raniji(p) });
+    if (!prikaziv(p)) return json({ ...osnovno, raniji: raniji(p) });
     const { otisakTeksta: otisak, izvjestaj, izvori: spremljeni, znacenje, web, ...bez } = p.izvjestaj;
     const ostalo = { ...bez, web: web ?? null, izvori: spremljeni.map(({ dokument: _, ...i }) => i) };
     const iskljucenja = await kao(a, `select izvor, razlog, vrijeme, ukinuto from podudarnost.iskljucenja where provjera_id = $1 order by id`, [id]);
@@ -138,7 +138,7 @@ export function napraviApi(pool: Pool, kljucevi: Kljucevi, domacin: Domacin): (z
   /** PDF javnog izvora u kojem su crveno oznacene rijeci koje se podudaraju s radom, a kod slicnosti po znacenju cijeli odlomak. */
   async function original(a: Akter, id: string, izvor: string, dio: string | null): Promise<Response> {
     const { p } = await dostupna(a, id), s = p.izvjestaj;
-    const i = p.stanje === "gotovo" && s?.izvjestaj ? s.izvori.find((x) => x.id === izvor && !x.iskljucen && x.vrsta === "javni-izvor") : undefined;
+    const i = prikaziv(p) && s?.izvjestaj ? s.izvori.find((x) => x.id === izvor && !x.iskljucen && x.vrsta === "javni-izvor") : undefined;
     if (i?.web) {
       const w = (await webIzvori(a, p, [i])).get(izvor), rad = w && await domacin.rad(a.ustanovaId, p.rad_id), c = rad && await procitajRad(rad.datoteka);
       if (!w || !c?.ok || otisakTeksta(c.rad.tekst) !== s!.otisakTeksta) throw new Odbijeno(404, "nije-pronadeno");
@@ -190,8 +190,10 @@ export function napraviApi(pool: Pool, kljucevi: Kljucevi, domacin: Domacin): (z
   }
 
   async function iskljuci(a: Akter, id: string, z: Request): Promise<Response> {
-    const { o } = await dostupna(a, id);
+    const { p, o } = await dostupna(a, id);
     if (o.odnos !== "nastavnik") throw new Odbijeno(403, "samo-nastavnik");
+    // Iskljucenje bi prekinulo pretragu interneta i pokrenulo je iz pocetka.
+    if (p.stanje === "u-obradi" && prikaziv(p)) throw new Odbijeno(409, "provjera-traje");
     const { izvor, razlog } = await tijelo(z);
     if (typeof izvor !== "string" || typeof razlog !== "string" || razlog.trim().length < 5 || razlog.length > 500) throw new Odbijeno(400, "potreban-razlog");
     const [{ x }] = await kao<{ x: boolean }>(a, "select podudarnost.iskljuci_izvor($1,$2,$3,$4) as x", [id, izvor, razlog, a.osobaId]);
@@ -200,8 +202,9 @@ export function napraviApi(pool: Pool, kljucevi: Kljucevi, domacin: Domacin): (z
   }
 
   async function vrati(a: Akter, id: string, izvor: string): Promise<Response> {
-    const { o } = await dostupna(a, id);
+    const { p, o } = await dostupna(a, id);
     if (o.odnos !== "nastavnik") throw new Odbijeno(403, "samo-nastavnik");
+    if (p.stanje === "u-obradi" && prikaziv(p)) throw new Odbijeno(409, "provjera-traje");
     const [{ x }] = await kao<{ x: boolean }>(a, "select podudarnost.vrati_izvor($1,$2,$3) as x", [id, izvor, a.osobaId]);
     if (!x) throw new Odbijeno(404, "nije-pronadeno");
     return json({ id }, 202);
@@ -230,6 +233,10 @@ export function napraviApi(pool: Pool, kljucevi: Kljucevi, domacin: Domacin): (z
     }
   };
 }
+
+/** Gotov izvjestaj ili prvi rezultat dok pretraga interneta traje; stari izracun ponovljene provjere nije ni jedno. */
+const prikaziv = <P extends { stanje: string; izvjestaj: SpremljenIzvjestaj | null }>(p: P): p is P & { izvjestaj: SpremljenIzvjestaj } =>
+  p.izvjestaj !== null && (p.stanje === "gotovo" || (p.stanje === "u-obradi" && Boolean(p.izvjestaj.web?.traje)));
 
 const pdfOdgovor = (b: Uint8Array) => new Response(Buffer.from(b), { headers: { "content-type": "application/pdf", "content-disposition": 'inline; filename="izvor.pdf"', "cache-control": "no-store", "x-content-type-options": "nosniff" } });
 

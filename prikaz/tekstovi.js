@@ -21,11 +21,14 @@ export const RAZLOZI = {
 };
 export const GRESKE = {
   401: "Prijavite se pa otvorite izvještaj ponovno.",
+  409: "Pretraga interneta još traje. Pokušajte kad izvještaj bude potpun.",
   404: "Izvještaj nije pronađen ili nemate pristup.",
 };
 export const T = {
   naslov: "Provjera podudarnosti",
   nijeProvjeren: "Rad nije provjeren",
+  prviRezultat: "Ovo je prvi rezultat. Pretraga interneta još traje, pa se izvještaj može promijeniti. Dopunit će se sam.",
+  bezPodudaranjaZasad: "Zasad nema podudaranja. Pretraga interneta još traje.",
   uTijeku: "Provjera je u tijeku. Izvještaj će se prikazati sam.",
   nijeUspjelo: "Provjera nije uspjela. Pokrenite je ponovno.",
   promijenjen: "Rad se promijenio nakon provjere. Pokrenite novu provjeru.",
@@ -37,6 +40,7 @@ export const T = {
   izuzetoNapomena: "Ovi dijelovi nisu uspoređeni s izvorima. U tekstu su sivi.",
   bezPodudaranja: "U dostupnim izvorima nema podudaranja.",
   znacenjeNapomena: "Dvoje ljudi može neovisno napisati istu misao. Usporedite oba teksta.",
+  znacenjeKasnije: "Ova usporedba dolazi s konačnim izvještajem.",
   znacenjeNijeProvedeno: "Usporedba po značenju nije provedena.",
   bezZnacenja: "Nema rečenica sa sličnim značenjem.",
   uzNavod: "uz rečenicu je navod",
@@ -68,8 +72,10 @@ export const vrijeme = (x) => new Intl.DateTimeFormat("hr-HR", { dateStyle: "lon
 export const dan = (x) => new Intl.DateTimeFormat("hr-HR", { dateStyle: "short" }).format(new Date(x));
 /** Sto je od interneta pretrazeno; nepretrazeno se nikad ne prikazuje kao cisto. */
 export const webOpis = (w) => !w ? "Internet nije pretražen."
+  : w.traje ? "Pretraga interneta još traje."
+  : w.nepretrazeno === w.odlomaka && !w.cijeliWeb ? "Internet nije pretražen. Uspoređene su samo stranice koje je sustav već čitao."
   : w.cijeliWeb ? `Na internetu je pretraženo ${w.odlomaka - w.nepretrazeno} od ${w.odlomaka} odlomaka rada.`
-  : "Od interneta su pretražene samo Narodne novine i stranice koje je sustav već čitao.";
+  : "Od interneta su pretražene samo znanstveni radovi, Narodne novine i stranice koje je sustav već čitao.";
 export const postotak = (x) => `${broj.format(x)} %`;
 /** 1 riječ, 2 riječi, 21 riječ. */
 export const rijeci = (n) => `${broj.format(n)} ${n % 10 === 1 && n % 100 !== 11 ? "riječ" : "riječi"}`;

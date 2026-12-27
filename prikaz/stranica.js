@@ -17,13 +17,18 @@ async function zovi(adresa, metoda = "GET", tijelo) {
   if (!r?.ok) throw new Error(GRESKE[r?.status] ?? T.greska);
   return r.json();
 }
+let zadnji = "";
 async function ucitaj() {
   try {
     const x = await zovi(put);
-    prikaziIzvjestaj(korijen, x, osoba === "nastavnik" ? radnje : null, original);
+    const potpis = JSON.stringify(x);
+    // Isti prvi rezultat ne crta se ponovno, da citatelj ne izgubi mjesto.
+    if (potpis !== zadnji) prikaziIzvjestaj(korijen, x, osoba === "nastavnik" ? radnje : null, original);
+    zadnji = potpis;
     izvoz.disabled = x.stanje !== "gotovo" || Boolean(x.promijenjen);
-    if (x.stanje === "u-redu" || x.stanje === "u-obradi") setTimeout(ucitaj, 700);
+    if (x.stanje === "u-redu" || x.stanje === "u-obradi") setTimeout(ucitaj, x.web?.traje ? 5000 : 700);
   } catch (g) {
+    zadnji = "";
     const e = Object.assign(document.createElement("p"), { className: "poruka", textContent: g.message });
     e.setAttribute("role", "alert");
     korijen.setAttribute("aria-busy", "false");

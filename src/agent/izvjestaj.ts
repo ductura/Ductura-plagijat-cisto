@@ -27,11 +27,14 @@ export const oko = (t: string, [a, b]: Raspon) => ({
 });
 
 /** Odgovor istog oblika kakav prikazu daje API. */
-export function podaciIzvjestaja(tekst: string, izvori: readonly ProcitanIzvor[], datum: string) {
+/** `traje` je prvi rezultat: pretraga interneta jos nije gotova. */
+export interface StanjePretrage { odlomaka: number; nepretrazeno: number; cijeliWeb: boolean; traje?: true }
+
+export function podaciIzvjestaja(tekst: string, izvori: readonly ProcitanIzvor[], datum: string, web?: StanjePretrage) {
   const { izvori: udjeli, ...r } = provjeriPodudarnost(tekst, new ZbirkaUMemoriji(izvori.map((i, n) => ({ id: String(n), vrsta: "izvor", tekst: i.tekst }))), { bezPokrivenih: true });
   const s = new Set(r.podudaranja.map((p) => p.izvorId)), rijeci = new Map(udjeli.map((u) => [u.izvorId, u.rijeci]));
   return {
-    stanje: "gotovo", tekst, iskljucenja: [], znacenje: null,
+    stanje: "gotovo", tekst, iskljucenja: [], znacenje: null, web,
     izvori: [...s].sort((a, b) => (rijeci.get(b) ?? 0) - (rijeci.get(a) ?? 0)).map((id) => {
       const { url, naslov } = izvori[Number(id)];
       return { id, vrsta: "javni-izvor", naslov: naslov || url.replace(/^https?:\/\//, ""), autori: new URL(url).host, licenca: `pročitano ${datum}`, poveznica: url, rijeci: rijeci.get(id) ?? 0, iskljucen: false };
@@ -53,7 +56,7 @@ export function izvjestajHtml(podaci: ReturnType<typeof podaciIzvjestaja>): stri
   return `<!doctype html>
 <html lang="hr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src data:">
-<title>Provjera podudarnosti</title><style>${css}</style></head>
+${podaci.web?.traje ? '<meta http-equiv="refresh" content="30">\n' : ""}<title>Provjera podudarnosti</title><style>${css}</style></head>
 <body><header class="traka"><span class="ime">Ductura</span><h1>Provjera podudarnosti</h1>
 <button type="button" class="gumb tihi" id="tema" aria-pressed="false">Svijetli prikaz</button><button type="button" class="gumb" id="izvoz">Izvezi PDF</button></header>
 <main id="izvjestaj"></main>
