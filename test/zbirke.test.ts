@@ -234,3 +234,14 @@ test("spojeni indeks daje iste izvore kao odvojeni dijelovi, i kad su zapisi sam
     await assert.rejects(trazi(new Ormar(m, { adresa: "https://arhiva.primjer.hr", dohvati })), /krnji odgovor/);
   } finally { rmSync(arhiva, { recursive: true, force: true }); }
 }));
+
+test("isti tekst iz druge zbirke ulazi u spojeni indeks jednom, a izmijenjen ostaje", mapa(async (m) => {
+  const t = slucajan(5, 900), pisi = (dio: string, d: [string, string[]][]) => { const p = new Pisac(join(m, dio)); for (const [url, w] of d) p.dodaj({ url, tekst: w.join(" ") }); for (let i = 0; i < (dio === "b/000" ? 80 : 5); i++) p.dodaj({ url: `${dio}/${i}`, tekst: slucajan(dio.charCodeAt(0) * 1000 + i, 500).join(" ") }); p.zavrsi(); };
+  pisi("a/000", [["izvor", t]]);
+  pisi("b/000", [["jedna-rijec", t.map((w, i) => (i === 450 ? "drukcije" : w))], ["pola", [...t.slice(0, 450), ...slucajan(77, 450)]], ["nastavak", [...t, ...slucajan(78, 200)]]]);
+  const o = spojiIndekse(m, ["a/000", "b/000"], join(m, "veliki"));
+  assert.deepEqual([o.ponovljenih, o.dokumenata], [1, 88]);
+  const ormar = new Ormar(m), k = await ormar.kandidati(t.slice(100, 400).join(" "));
+  assert.deepEqual((await Promise.all(k.filter((x) => x.pogodaka > 5).map(async (x) => (await ormar.dokument(x.dio, x.dokument)).url))).sort(), ["izvor", "nastavak", "pola"]);
+  ormar.zatvori();
+}));
