@@ -118,7 +118,7 @@ const NAJDULJA_STAVKA = 700;
 const brojRijeci = (t: string) => t.match(/[\p{L}\p{N}]+/gu)?.length ?? 0;
 
 /** Izgleda li odlomak kao jedan podatak o izvoru, a ne kao tekst u kojem se spominje godina. */
-function jeStavka(t: string): boolean {
+export function jeStavka(t: string): boolean {
   if (t.length > NAJDULJA_STAVKA) return false;
   const godina = new RegExp(String.raw`\b${GOD}\b`).test(t), inicijal = INICIJAL.test(t);
   if (!inicijal && imaProzu(t)) return false;
@@ -136,10 +136,12 @@ export const jeBiljeskaSIzvorom = (t: string): boolean =>
  * Stavke popisa literature ispod svakog takvog naslova, do iduceg poznatog naslova
  * ili kraja. Izuzimaju se samo stavke: obican tekst u tom poglavlju ostaje u usporedbi.
  */
-export function popisLiterature(tekst: string): Raspon[] {
-  const out: Raspon[] = [];
+export const popisLiterature = (tekst: string): Raspon[] => popisiLiterature(tekst).flat();
+/** Svaki popis zasebno ("Literatura", "Internetski izvori"); prvi raspon je naslov, ostali su stavke. Izmedju dva popisa zna biti pola rada. */
+export function popisiLiterature(tekst: string): Raspon[][] {
+  const out: Raspon[][] = [];
   let polozaj = 0, od = -1;
-  const zatvori = (do_: number) => { if (od >= 0) out.push(...stavkePopisa(tekst.slice(0, do_), od)); od = -1; };
+  const zatvori = (do_: number) => { const s = od >= 0 ? stavkePopisa(tekst.slice(0, do_), od) : []; if (s.length) out.push(s); od = -1; };
   for (const redak of tekst.split("\n")) {
     const r = redak.length > 200 ? "" : redak.trim();
     if (NASLOV_LITERATURE.test(r)) { zatvori(polozaj); od = polozaj; }

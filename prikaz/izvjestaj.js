@@ -4,7 +4,7 @@
 import { dijeloviTeksta, komadiOdlomka, nalazNa, redoslijed } from "./dijelovi.js";
 import { najvaznije, promjene, zapisIzvora, zasto } from "./objasni.js";
 import { DIJELOVI, izracunaj, jednakePostavke, prebaci, PREDLOSCI, primijeniPostavke, U_POPISU, ZADANO } from "./postavke.js";
-import { drugaGodina, literaturaOpis, povlacenje, IZUZETO, KATEGORIJE, mjesto, opisPostavki, POPRAVAK, POSTAVKE, postotak, RAZLOZI, recenice, rijeci, T, U_LITERATURI, vrijeme, dan, webOpis, ZNACENJE } from "./tekstovi.js";
+import { DOHVAT, drugaGodina, literaturaOpis, povlacenje, IZUZETO, KATEGORIJE, mjesto, opisPostavki, POPRAVAK, POSTAVKE, postotak, RAZLOZI, recenice, rijeci, T, U_LITERATURI, vrijeme, dan, webOpis, ZNACENJE } from "./tekstovi.js";
 
 /** Element; tekst uvijek ide kao tekst, nikad kao HTML. */
 function el(oznaka, svojstva = {}, ...djeca) {
@@ -29,7 +29,7 @@ function opisIzvora(i) {
   if (i.vrsta === "predani-rad") return [el("h3", {}, i.vlastiti ? T.vlastitiRad : T.drugiRad), el("p", {}, `${i.kolegij}, ${i.akademskaGodina}`)];
   const naslov = i.poveznica && /^https?:\/\//.test(i.poveznica)
     ? el("a", { href: i.poveznica, target: "_blank", rel: "noopener noreferrer" }, i.naslov) : i.naslov;
-  return [el("h3", {}, naslov), el("p", {}, [i.autori, i.godina, i.licenca, i.web && `pročitano ${dan(i.web.procitano)}`].filter(Boolean).join(", "))];
+  return [el("h3", {}, naslov), el("p", {}, [i.autori, i.godina, i.licenca, i.web && `pročitano ${dan(i.web.procitano)}`].filter(Boolean).join(", ")), i.uLiteraturi && el("p", { class: "napomena", title: i.uLiteraturi }, T.uLiteraturi)];
 }
 const udio = (i) => el("p", { class: "udio" }, i.rijeci > 0 ? `${rijeci(i.rijeci)} u postotku` : "Ne ulazi u postotak");
 
@@ -118,7 +118,8 @@ export function prikaziIzvjestaj(korijen, x, radnje, original, postavke = ZADANO
       el("button", { type: "button", class: "odlomak", onclick: () => odaberi(n, true) },
         el("span", { class: "oznaka" }, naziv(p.kategorija)),
         el("span", { class: "gdje" }, gdje(p))),
-      el("blockquote", {}, p.odlomakIzvora ?? T.bezOdlomka));
+      el("blockquote", {}, p.odlomakIzvora ?? T.bezOdlomka),
+      p.kategorija === "uncited" && x.izvori.find((i) => i.id === p.izvorId)?.uLiteraturi && el("p", { class: "napomena" }, T.uLiteraturiBezNavoda));
   }
 
   const brojac = el("p", { role: "status" }), sadrzaj = el("div", { class: "par" });
@@ -284,6 +285,17 @@ export function prikaziIzvjestaj(korijen, x, radnje, original, postavke = ZADANO
       l.strani === "traje" && el("p", {}, T.straniTraje), l.strani === "nepotpuno" && el("p", {}, T.straniNepotpuno), el("p", { class: "napomena" }, l.strani ? T.straniNapomena : T.literaturaNapomena));
   }
 
+  /** Svaka stavka popisa sa stanjem: nedostupan izvor ne smije izgledati kao provjeren. */
+  function dohvacena() {
+    const s = x.literatura?.dohvat;
+    return s?.length > 0 && el("section", {}, el("h2", {}, T.dohvat),
+      Object.entries(DOHVAT).map(([stanje, naziv]) => {
+        const moje = s.filter((y) => y.stanje === stanje);
+        return moje.length > 0 && el("details", {}, el("summary", {}, `${naziv}: ${moje.length}`),
+          el("ul", { class: "iskljuceni" }, moje.map((y) => { const t = x.tekst.slice(y.pocetak, y.kraj).replace(/\s+/g, " "); return el("li", {}, y.url && /^https?:/.test(y.url) ? el("a", { href: y.url, target: "_blank", rel: "noopener noreferrer" }, t) : t); })));
+      }), el("p", { class: "napomena" }, T.dohvatNapomena));
+  }
+
   function iskljuceni() {
     const vazeca = x.iskljucenja.filter((i) => !i.ukinuto);
     return vazeca.length > 0 && el("section", {}, el("h2", {}, "Isključeni izvori"), el("ul", { class: "iskljuceni" }, vazeca.map((i) => {
@@ -309,7 +321,7 @@ export function prikaziIzvjestaj(korijen, x, radnje, original, postavke = ZADANO
   const djelomicno = r.neprocitaneStranice.length > 0, sPostavkama = Boolean(polazni.zaPostavke);
   const ima = r.postotak !== null || sPostavkama, plohe = ima ? [["izvori", "Izvori"], ["vrste", sPostavkama ? POSTAVKE.naslov : "Vrste"], ["nije", "Nije uspoređeno"]] : [["nije", "Nije uspoređeno"]];
   const sadrzaji = {
-    izvori: () => [prvoPogledajte(), el("section", {}, el("h2", {}, "Izvori"), r.podudaranja.length === 0 ? el("p", {}, x.web?.traje ? T.bezPodudaranjaZasad : T.bezPodudaranja) : popis(false), r.pokrivenih > 0 && el("p", { class: "napomena" }, `Nije prikazano kratkih podudaranja koja u cijelosti pokriva dulji nalaz iz drugog izvora: ${r.pokrivenih}. Postotak je isti.`), x.web !== undefined && el("p", { class: "napomena" }, webOpis(x.web))), znacenje(), literatura(), iskljuceni()],
+    izvori: () => [prvoPogledajte(), el("section", {}, el("h2", {}, "Izvori"), r.podudaranja.length === 0 ? el("p", {}, x.web?.traje ? T.bezPodudaranjaZasad : T.bezPodudaranja) : popis(false), r.pokrivenih > 0 && el("p", { class: "napomena" }, `Nije prikazano kratkih podudaranja koja u cijelosti pokriva dulji nalaz iz drugog izvora: ${r.pokrivenih}. Postotak je isti.`), x.web !== undefined && el("p", { class: "napomena" }, webOpis(x.web))), znacenje(), dohvacena(), literatura(), iskljuceni()],
     vrste: () => [sPostavkama && plohaPostavki(), el("fieldset", { class: "filtri" }, el("legend", {}, sPostavkama ? POSTAVKE.oznaceno : "Kategorije"), Object.entries(KATEGORIJE).map(([k, o]) => filtar(k, citatBroji && o.opisBroji ? { ...o, opis: o.opisBroji } : o, rijeci(r.poKategoriji[k]))),
       x.znacenje && filtar("znacenje", ZNACENJE, recenice(poZnacenju.length)), el("small", { class: "samo-zaslon" }, T.filtriNapomena))],
     nije: () => [opseg(), el("section", {}, el("h2", {}, "Što ne ulazi u postotak"),

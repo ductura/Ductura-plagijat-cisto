@@ -120,6 +120,10 @@ export const T = {
   straniTraje: "Provjera stranih radova još traje.",
   straniNepotpuno: "Crossref nije odgovorio za sve stavke, pa popis nije potpun.",
   obavijest: "Obavijest izdavača",
+  uLiteraturi: "Izvor je naveden u literaturi ovog rada.",
+  uLiteraturiBezNavoda: "Izvor je u literaturi, ali uz ovaj odlomak nije naveden.",
+  dohvat: "Usporedba s navedenom literaturom",
+  dohvatNapomena: "Traženi su samo besplatno dostupni tekstovi. Izvor koji nije pronađen može postojati. Nedostupnom izvoru može se priložiti vlastita datoteka.",
   literaturaNapomena: "Popis nema knjiga, stranih izvora ni svih novijih radova. Izvor kojeg ovdje nema može postojati.",
 };
 
@@ -141,6 +145,8 @@ export const recenice = (n) => `${n} rečenic${n % 10 >= 2 && n % 10 <= 4 && (n 
 
 /** Navedeni radovi pronadjeni u popisu; nista se ne zakljucuje o ostalima. */
 export const literaturaOpis = (l) => `Pronađeno: ${l.nadeno.length} od ${l.stavki} stavki popisa literature.`;
+/** Stanje svake stavke popisa literature, redom od uspoređenih prema nedostupnima. */
+export const DOHVAT = { tekst: "Uspoređeno s cijelim tekstom ili navedenom stranicom", sazetak: "Uspoređeno samo sa sažetkom", "bez-teksta": "Bez dostupnog teksta, nije uspoređeno", "nije-nadeno": "Nije pronađeno", "nije-stiglo": "Nije provjereno do kraja" };
 export const povlacenje = (p) => `${{ povucen: "Rad je povučen", djelomicno: "Rad je djelomično povučen", upozorenje: "Izdavač je objavio upozorenje o radu" }[p.vrsta]}${p.datum ? `, ${dan(p.datum)}` : "."}`;
 export const drugaGodina = (g) => `U popisu je godina ${g}, a u radu druga.`;
 

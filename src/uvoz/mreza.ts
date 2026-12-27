@@ -8,7 +8,7 @@ const SUCELJA: Record<string, number> = { "api.openalex.org": 0.2, "api.openaire
 /** Host koji trazi duzu pauzu se ne koristi; pauza se nikad ne skracuje. */
 export const NAJVECA_PAUZA_S = 3600;
 /** Posluzitelj koji s 429 ili 503 kaze kad se vratiti dobije jos jedan zahtjev, ali samo jednom i tek nakon te pauze. */
-const NAJDULJI_POVRATAK_S = 60;
+const NAJDULJI_POVRATAK_S = 60, POVRATAK_SUCELJA_S = 10, POKUSAJA_SUCELJA = 3;
 const NAJVISE_BAJTOVA = 60_000_000;
 const AGENT = "podudarnost-uvoz";
 
@@ -30,7 +30,7 @@ const stvarna: OkolinaMreze = { fetch: (u, o) => fetch(u, o), sada: Date.now, ce
 
 export class PristojnaMreza {
   #o: OkolinaMreze;
-  #hostovi = new Map<string, { pravila: RobotsPravila | null; slobodan: number; odbio: boolean; status?: number; ceka?: boolean }>();
+  #hostovi = new Map<string, { pravila: RobotsPravila | null; slobodan: number; odbio: boolean; status?: number; cekanja?: number }>();
   #red: Promise<unknown> = Promise.resolve();
   constructor(o: OkolinaMreze = stvarna) { this.#o = o; }
 
@@ -60,9 +60,12 @@ export class PristojnaMreza {
     if (h.odbio || !h.pravila) throw new HostOdbio(u.host, h.status);
     if (!h.pravila.dopusteno(u.pathname + u.search)) throw new RobotsZabranjuje(url);
     let r = await this.#zahtjev(url, h, u.host);
-    const povratak = Number(r.headers.get("retry-after") ?? NaN);
-    if ((r.status === 429 || r.status === 503) && !h.ceka && povratak > 0 && povratak <= NAJDULJI_POVRATAK_S) {
-      h.ceka = true; h.slobodan = Math.max(h.slobodan, this.#o.sada() + povratak * 1000);
+    // Sucelje za programe cesto ne kaze koliko cekati, a 429 mu je prolazan: ceka se svaki put dulje, najvise tri puta.
+    const sucelje = u.host in SUCELJA;
+    while (r.status === 429 || r.status === 503) {
+      const n = h.cekanja ?? 0, povratak = Number(r.headers.get("retry-after") ?? (r.status === 429 && sucelje ? POVRATAK_SUCELJA_S * 2 ** n : NaN));
+      if (n >= (sucelje ? POKUSAJA_SUCELJA : 1) || !(povratak > 0 && povratak <= NAJDULJI_POVRATAK_S)) break;
+      h.cekanja = n + 1; h.slobodan = Math.max(h.slobodan, this.#o.sada() + povratak * 1000);
       await r.body?.cancel();
       r = await this.#zahtjev(url, h, u.host);
     }

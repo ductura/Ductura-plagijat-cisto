@@ -31,6 +31,8 @@ export interface OpcijeIstrage {
   naslov?: (url: string) => string | undefined;
   /** Zapamcena stranica s podudaranjem otvori se ponovno: dokaz je tada danasnji i ima izgled izvornika. Ako se ne da otvoriti, vrijedi spremljeni tekst. */
   osvjezi?: (url: string) => boolean;
+  /** Dohvat navedene literature; ide usporedno s pretragom, a stranice koje preda ne trose njezinu granicu. */
+  literatura?: (pogledaj: (url: string) => Promise<void>) => Promise<void>;
   trazilice?: IzvorPretrage[]; opca?: OpcaPretraga;
   agenata?: number; najviseUpita?: number; najviseOpcih?: number; najviseStranica?: number; naOdlomku?: number;
 }
@@ -98,15 +100,15 @@ export async function istrazi(rad: string, o: OpcijeIstrage): Promise<Istraga> {
     for (const [x, y] of dijelovi) { zbroj += Math.max(0, y - Math.max(x, dokle)); dokle = Math.max(dokle, y); }
     return zbroj * 2 >= b - a;
   }
-  function pogledaj(url: string, izPamcenja = false): Promise<void> {
+  function pogledaj(url: string, izPamcenja = false, navedena = false): Promise<void> {
     let p = videno.get(url);
     if (p) return p;
     videno.set(url, p = (async () => {
       try {
         const otvori = async (): Promise<string> => {
-          if (trosak.otvoreno >= najviseStranica) throw new Error("dosegnuta granica stranica");
+          if (!navedena && trosak.otvoreno >= najviseStranica) throw new Error("dosegnuta granica stranica");
           if (isteklo()) throw new Error("isteklo vrijeme");
-          trosak.otvoreno++;
+          if (!navedena) trosak.otvoreno++;
           const t = await uRoku(o.otvori(url));
           pamcenje.zapamti(url, t, o.naslov?.(url));
           return t;
@@ -152,6 +154,7 @@ export async function istrazi(rad: string, o: OpcijeIstrage): Promise<Istraga> {
     for (const f of nadeno) f?.(); // redom kandidata, da je izvjestaj svaki put isti
   }
 
+  const literatura = o.literatura?.((url) => pogledaj(url, false, true)).catch(greska);
   await uRedu(odlomci, async (r) => {
     const t = rad.slice(...r);
     for (const s of trazilice.filter((x) => x.prikladna?.(t) ?? true)) for (const niz of s.upiti?.(t) ?? [...new Set([...nizovi(t, 2), ...nizovi(t, 2, 4)])]) {
@@ -199,6 +202,7 @@ export async function istrazi(rad: string, o: OpcijeIstrage): Promise<Istraga> {
     if (isteklo()) nestiglo.add(r);
   });
 
+  await literatura;
   trosak.ms = Math.round(performance.now() - pocetak);
   nalazi.sort((a, b) => a.pocetak - b.pocetak || b.rijeci - a.rijeci);
   const izdvojeno = [...adreseIStavke(rad), ...propisi(rad, nalazi), ...ustaljeno(nalazi), ...izLiterature(rad, nalazi), ...nazivi(rad, nalazi)];

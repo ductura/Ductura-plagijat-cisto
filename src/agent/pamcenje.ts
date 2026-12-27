@@ -9,6 +9,7 @@ import { brotliCompressSync, brotliDecompressSync, constants } from "node:zlib";
 import { brziNgramHashovi, brziOtisci } from "../brzi-indeks.ts";
 import { korijenRijeci, STOP_RIJECI } from "../parafraza.ts";
 import { normalizeWords } from "../plagijat.ts";
+import type { Navod } from "./literatura.ts";
 
 /** Zajednicki niz od N + W - 1 = 10 rijeci uvijek dijeli barem jedan otisak. */
 const N = 5, W = 6, CEST = 200;
@@ -36,7 +37,7 @@ export interface Spremljena { tekst: string; procitano: number; naslov?: string 
 
 export class Pamcenje {
   #b: DatabaseSync;
-  #u: Record<"stranica" | "novaStranica" | "brisi" | "vidi" | "otisak" | "traziOtisak" | "trojka" | "traziTrojku" | "brisiTrojke" | "adresa" | "verzija" | "povuci" | "tekst" | "dopuni" | "upit" | "noviUpit", StatementSync>;
+  #u: Record<"stranica" | "novaStranica" | "brisi" | "vidi" | "otisak" | "traziOtisak" | "trojka" | "traziTrojku" | "brisiTrojke" | "adresa" | "verzija" | "povuci" | "tekst" | "dopuni" | "upit" | "noviUpit" | "navod" | "noviNavod", StatementSync>;
   #smijeTekst: (url: string) => boolean;
   #sada: () => number;
   /** Otisci (h, s) skupnog upisa, kao jedan broj da se brzo sortiraju. */
@@ -52,6 +53,7 @@ export class Pamcenje {
       CREATE TABLE IF NOT EXISTS trojka (h INTEGER NOT NULL, s INTEGER NOT NULL, PRIMARY KEY (h, s)) STRICT, WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS upit (k BLOB PRIMARY KEY, kad INTEGER NOT NULL, adrese TEXT NOT NULL) STRICT, WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS verzija (s INTEGER NOT NULL, od INTEGER NOT NULL, do INTEGER NOT NULL, zbroj BLOB NOT NULL, rijeci INTEGER NOT NULL) STRICT;
+      CREATE TABLE IF NOT EXISTS navod (k BLOB PRIMARY KEY, kad INTEGER NOT NULL, zapis TEXT NOT NULL) STRICT, WITHOUT ROWID;
       CREATE INDEX IF NOT EXISTS verzija_s ON verzija (s);`);
     // Datoteke iz ranijih inacica nemaju ova tri stupca.
     const stupci = new Set((b.prepare("SELECT name FROM pragma_table_info('stranica')").all() as { name: string }[]).map((x) => x.name));
@@ -74,6 +76,8 @@ export class Pamcenje {
       tekst: b.prepare("SELECT tekst, vidjeno, naslov FROM stranica WHERE url = ?"),
       dopuni: b.prepare("UPDATE stranica SET tekst = ? WHERE id = ?"),
       upit: b.prepare("SELECT adrese FROM upit WHERE k = ? AND kad > ?"),
+      navod: b.prepare("SELECT kad, zapis FROM navod WHERE k = ?"),
+      noviNavod: b.prepare("INSERT OR REPLACE INTO navod (k, kad, zapis) VALUES (?, ?, ?)"),
       noviUpit: b.prepare("INSERT OR REPLACE INTO upit (k, kad, adrese) VALUES (?, ?, ?)"),
     };
   }
@@ -196,6 +200,13 @@ export class Pamcenje {
   zapamtiUpit(trazilica: string, upit: string, adrese: readonly string[]): void {
     this.#u.noviUpit.run(zbroj(`${trazilica}\n${upit}`), this.#sada(), JSON.stringify(adrese));
   }
+
+  /** Navedeni rad iz ranijih provjera. Preuzet tekst vrijedi trajno, a neuspjeh se nakon 30 dana pokusa ponovno. */
+  navod(kljuc: string, dana = 30): Navod | undefined {
+    const r = this.#u.navod.get(zbroj(kljuc)) as { kad: number; zapis: string } | undefined, n = r && JSON.parse(r.zapis) as Navod;
+    return n && (n.stanje === "tekst" || r.kad > this.#sada() - dana * DAN) ? n : undefined;
+  }
+  zapamtiNavod(kljuc: string, n: Navod): void { this.#u.noviNavod.run(zbroj(kljuc), this.#sada(), JSON.stringify(n)); }
 
   stanje(): { stranica: number; sTekstom: number; promjena: number; povuceno: number; rijeci: number; otisaka: number; upita: number; bajtova: number } {
     const jedan = (q: string) => Object.values(this.#b.prepare(q).get()!)[0] as number;

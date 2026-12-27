@@ -3,7 +3,7 @@
 // Nepronadjen izvor NIJE dokaz da izvor ne postoji: knjige, strani i dio novijih radova nisu u popisu.
 import { DatabaseSync, type StatementSync } from "node:sqlite";
 import type { Povlacenje } from "./crossref.ts";
-import { popisLiterature } from "./navodi.ts";
+import { jeStavka, popisiLiterature, type Raspon } from "./navodi.ts";
 
 export interface RadPopisa { naslov: string; autori: string; godina?: number; url: string }
 /** Vraca kandidate; odluku donosi `pronadji`. */
@@ -23,19 +23,30 @@ const rijeci = (s: string): string[] => bezZnakova(s).match(/[a-z0-9]+/g) ?? [];
 
 const POCETAK_STAVKE = /^(?:(?:\p{Lu}\.[ -]?){1,3}\p{Lu}[\p{L}’'-]+(?:[ -]\p{Lu}[\p{L}-]+)?(?:,|\s+(?:and|i|et|&)\s)|\p{Lu}[\p{L}’'-]+(?:[ -]\p{Lu}[\p{L}-]+)?,?\s+\p{Lu}\p{Ll}*[.,:]|\p{Lu}.{2,150}\((?:1[89]|20)\d{2})/u, REDNI_BROJ = /^\[?\d{1,3}(?:[.)]|\])\s+\S/;
 /** Popis literature kao stavke. `popisLiterature` sluzi izuzimanju, pa u PDF-u zna spojiti nekoliko stavki u jednu. */
-export function stavkeLiterature(tekst: string): [number, number][] {
-  const rasponi = popisLiterature(tekst);
+export const stavkeLiterature = (tekst: string): [number, number][] => popisiLiterature(tekst).flatMap((p) => stavkePopisa(tekst, p));
+/** Formula, natuknica ili obicna recenica izmedju stavki nije navedeni rad. */
+const jeRad = (s: string): boolean => {
+  const t = s.replace(/[*_]/g, "").replace(/\s+/g, " ").trim();
+  return !/\\[a-zA-Z(\[]|\$\\/.test(s) && (jeStavka(t) || /https?:\/\/|www\.|\bN\.? ?N\.?(?![\p{L}])|\b(?:1[5-9]|20)\d{2}\b/u.test(t) && (OZNAKA.test(t) || POCETAK_STAVKE.test(t)));
+};
+const CRTICA = /^[-•–]\s+\S/;
+/** Redni broj ili crtica na pocetku stavke. */
+const OZNAKA = /^(?:\[?\d{1,3}[\].)]|[-•–])\s*\S/;
+function stavkePopisa(tekst: string, rasponi: readonly Raspon[]): [number, number][] {
   if (rasponi.length < 2) return [];
   const od = rasponi[0][1], kraj = rasponi.at(-1)![1], redci = [...tekst.slice(od, kraj).matchAll(/[^\n]*\S[^\n]*/g)].map((m) => ({ od: od + m.index, t: m[0].trim() }));
+  const crtice = redci.filter((x) => CRTICA.test(x.t)).length >= Math.max(3, redci.length / 3);
   const numeriran = redci.filter((x) => REDNI_BROJ.test(x.t)).length >= Math.max(3, redci.length / 8), stavke: [number, number][] = [];
   redci.forEach((x, i) => {
     const prije = redci[i - 1]?.t ?? "";
     // Dug redak je cijeli odlomak (DOCX), pa iza njega uvijek pocinje nova stavka.
-    const nova = i === 0 || (numeriran ? REDNI_BROJ.test(x.t) : prije.length > 130 || (/[.\d/)\]]$/.test(prije) && !/(?:^|[\s.])\p{Lu}\.$/u.test(prije) && POCETAK_STAVKE.test(x.t)));
+    // Web-stranica bez autora: iza praznog retka pocinje velikim slovom ili adresom, a ima poveznicu.
+    const odlomak = i > 0 && /\n[ \t\r]*\n/.test(tekst.slice(redci[i - 1].od, x.od)) && /[.\d/)\]]$/.test(prije) && /^(?:\p{Lu}|https?:|www\.)/u.test(x.t) && /https?:\/\/|www\./.test(x.t);
+    const nova = i === 0 || (!numeriran && odlomak) || (crtice && CRTICA.test(x.t)) || (numeriran ? REDNI_BROJ.test(x.t) : prije.length > 130 || (/[.\d/)\]]$/.test(prije) && !/(?:^|[\s.])\p{Lu}\.$/u.test(prije) && POCETAK_STAVKE.test(x.t)));
     if (nova) stavke.push([x.od, kraj]);
     if (nova && stavke.length > 1) stavke.at(-2)![1] = x.od;
   });
-  return stavke.map(([a, b]): [number, number] => [a, a + tekst.slice(a, b).trimEnd().length]).filter(([a, b]) => kljuc(tekst.slice(a, b)).length >= 20);
+  return stavke.map(([a, b]): [number, number] => [a, a + tekst.slice(a, b).trimEnd().length]).filter(([a, b]) => kljuc(tekst.slice(a, b)).length >= 20 && jeRad(tekst.slice(a, b)));
 }
 
 /** Moguci naslovi u stavci: tekst u navodnicima, iza godine i iza autora. */
@@ -43,10 +54,26 @@ export function mogucNaslov(stavka: string): string[] {
   const s = stavka.replace(/https?:\/\/\S+|\bdoi:?\s*\S+/gi, " ").replace(/\s+/g, " ").trim(), izlaz: string[] = [];
   const dodaj = (t: string | undefined) => { const x = t?.replace(/^[\s.,:;)\]]+/, "").split(/[.?!]\s+(?=[\p{Lu}\d„“"»])|\.\s*$|[”“"»],/u)[0].replace(/[„“”"»«*_]/g, "").trim(); if (x && kljuc(x).length >= NAJKRACI_NASLOV) izlaz.push(x.slice(0, 300)); };
   dodaj(/[„“"»]([^„“”"»«]{12,300})[”“"«]/u.exec(s)?.[1]);
+  // "Horvat, Ivo, Naslov, Zagreb, 2010." i "HORVAT Ivo, Naslov, Zagreb": naslov je prvi dio koji ne izgleda kao ime.
+  const redom = iza(s);
+  if (redom && /^[^.:(]*$/.test(redom.prije)) dodaj(redom.naslov);
   dodaj(/^.{3,200}?\(?\b(?:1[89]|20)\d{2}[a-z]?\b\)?(.+)$/u.exec(s)?.[1]);
   // "Horvat, I. Naslov. Casopis 2010." i "Horvat, Ivo: Naslov, Zagreb 2010."
   dodaj(/^.{3,200}?(?:\p{Lu}\.|:|\p{Ll}{3,}\.)\s+(\p{Lu}.{11,})$/u.exec(s)?.[1]);
+  if (redom) dodaj(redom.naslov);
   return [...new Set(izlaz)];
+}
+const IME = /^(?:(?:\p{Lu}[\p{L}’'-]*\.?|i|and|und|et|&|dr|sur|ur|von|van|de|der)[\s-]*){1,4}\.?$/u;
+function iza(stavka: string): { prije: string; naslov: string } | undefined {
+  const s = stavka.replace(OZNAKA, (x) => x.slice(-1)).replace(/[*_]/g, "");
+  let od = 0;
+  for (const d of s.split(/(?<=,|;|\.(?=\s+\p{Lu}\p{L}{3})|:)\s+/u)) {
+    const t = d.replace(/[,;:.\s]+$/, "");
+    if (od > 0 && !IME.test(t) && !/^\(?\d/.test(t)) return t.length >= 12 && /\s/.test(t) ? { prije: s.slice(0, od), naslov: t } : undefined;
+    if (od === 0 && !IME.test(t)) return undefined;
+    od += d.length + 1;
+  }
+  return undefined;
 }
 
 function slicnost(a: string, b: string): number {

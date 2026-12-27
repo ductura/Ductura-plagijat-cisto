@@ -7,6 +7,7 @@ import { provjeriPodudarnost, rasponiIzvora, ZbirkaUMemoriji, type Kategorija, t
 import type { Izdvojeno } from "../izdvajanje.ts";
 import { mjestaIzvornika, prilagoditelj } from "../srodni.ts";
 import type { ProvjeraLiterature } from "../popis-radova.ts";
+import { navedeniIzvori, type StavkaLiterature } from "./literatura.ts";
 import { opisZapazanja, pripremiTekst } from "../tekst.ts";
 import type { IzvorZnacenja, NalazZnacenja } from "./prijevodi.ts";
 import { jednakoUIzvoru } from "../usporedba.ts";
@@ -63,17 +64,18 @@ function zaPostavke(tekst: string, zbirka: ZbirkaUMemoriji, mjesta: { vrsta: str
   };
 }
 
-export function podaciIzvjestaja(tekst: string, izvori: readonly ProcitanIzvor[], datum: string, web?: StanjePretrage, literatura?: ProvjeraLiterature, /** Zbirke s kojima je rad usporedjen, svaka u jednom retku. */ opseg?: readonly string[], znacenje?: ZnacenjeRada, izdvojeno?: readonly Izdvojeno[]) {
+export function podaciIzvjestaja(tekst: string, izvori: readonly ProcitanIzvor[], datum: string, web?: StanjePretrage, literatura?: ProvjeraLiterature & { dohvat?: readonly StavkaLiterature[] }, /** Zbirke s kojima je rad usporedjen, svaka u jednom retku. */ opseg?: readonly string[], znacenje?: ZnacenjeRada, izdvojeno?: readonly Izdvojeno[]) {
   const prilagodi = prilagoditelj(tekst), prilagodeni = izvori.map((i) => prilagodi(i.tekst));
   const zbirka = new ZbirkaUMemoriji(izvori.map((i, n) => ({ id: String(n), vrsta: "izvor", tekst: prilagodeni[n] })));
   const { izvori: udjeli, ...r } = provjeriPodudarnost(tekst, zbirka, { bezPokrivenih: true, izdvojeno });
   const s = new Set(r.podudaranja.map((p) => p.izvorId)), rijeci = new Map(udjeli.map((u) => [u.izvorId, u.rijeci]));
+  const navedeni = navedeniIzvori(tekst, izvori.filter((_, n) => s.has(String(n))), literatura?.dohvat);
   const rasponi = new Map<string, ReturnType<typeof rasponiIzvora>>();
   const raspon = (id: string) => { let r = rasponi.get(id); if (!r) rasponi.set(id, r = rasponiIzvora(prilagodeni[Number(id)])); return r; };
   const izvornici = izvori.map((i, n) => mjestaIzvornika(i.tekst, prilagodeni[n]));
   const opis = (id: string) => {
     const { url, naslov, procitano } = izvori[Number(id)];
-    return { id, vrsta: "javni-izvor", vrstaIzvora: vrstaIzvora(url), naslov: naslov || url.replace(/^https?:\/\//, ""), autori: new URL(url).host, licenca: `pročitano ${procitano ?? datum}`, poveznica: url, rijeci: rijeci.get(id) ?? 0, iskljucen: false };
+    return { id, vrsta: "javni-izvor", vrstaIzvora: vrstaIzvora(url), naslov: naslov || url.replace(/^https?:\/\//, ""), autori: url.startsWith("file:") ? "Priložena datoteka" : new URL(url).host, licenca: `pročitano ${procitano ?? datum}`, poveznica: url, rijeci: rijeci.get(id) ?? 0, iskljucen: false, ...(navedeni.has(url) && { uLiteraturi: tekst.slice(...navedeni.get(url)!) }) };
   };
   const nalaz = ({ uIzvoru, ...p }: Podudaranje) => {
     const i = izvori[Number(p.izvorId)], q = raspon(p.izvorId)(uIzvoru), r = izvornici[Number(p.izvorId)](q), odlomak = i.tekst.slice(...r);

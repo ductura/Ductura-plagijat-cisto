@@ -34,7 +34,7 @@ function kandidat(z: Zapis): Kandidat[] {
 }
 
 /** Kratak naslov usred duljeg drugi je rad: "The rise of competitive authoritarianism" nije "Competitive Authoritarianism". */
-function mogucRad(stavka: string, k: Kandidat): boolean {
+export function mogucRad(stavka: string, k: RadPopisa): boolean {
   const naslov = kljuc(k.naslov);
   return naslov.length >= 60 || !kljuc(stavka).includes(naslov) || mogucNaslov(stavka).some((n) => kljuc(n).startsWith(naslov));
 }

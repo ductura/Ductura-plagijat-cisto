@@ -1,10 +1,13 @@
 // Istraga jednog rada na internetu.
-//   npm run agent -- rad.docx [--agenata 8] [--pamcenje podaci/pamcenje.sqlite] [--opcih 30] [--zbirke podaci/zbirke] [--izvjestaj podaci/izvjestaj.html] [--popis podaci/popis-radova.sqlite]
+//   npm run agent -- rad.docx [--agenata 8] [--pamcenje podaci/pamcenje.sqlite] [--opcih 30] [--zbirke podaci/zbirke] [--izvjestaj podaci/izvjestaj.html] [--popis podaci/popis-radova.sqlite] [--prilozi mapa] [--bez-dohvata]
+// Navedenu literaturu agent trazi na internetu, preuzima otvorene tekstove i pamti ih za kasnije radove. U mapu --prilozi idu
+// vlastiti PDF, DOCX ili TXT izvora kojih na internetu nema.
 // Literatura se usporedjuje s popisom Hrcka i Dabra: s LEKTA_URL i LEKTA_KLJUC iz Lektine baze, inace iz datoteke --popis.
 // Bez kljuca radi pamcenje i izravna pretraga. S ANTHROPIC_API_KEY ukljucuje se i Haiku, koji se placa.
 import { existsSync } from "node:fs";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { dirname } from "node:path";
+import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+import { dirname, join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { Arhiva } from "../src/agent/arhiva.ts";
 import { Citac } from "../src/agent/citac.ts";
@@ -12,6 +15,7 @@ import { HaikuPretraga } from "../src/agent/haiku.ts";
 import { izvjestajHtml, podaciIzvjestaja, type StanjePretrage, type ZnacenjeRada } from "../src/agent/izvjestaj.ts";
 import { spremiKopije } from "../src/agent/kopije.ts";
 import { istrazi, type Istraga } from "../src/agent/istraga.ts";
+import { dohvatiLiteraturu, type StavkaLiterature } from "../src/agent/literatura.ts";
 import { izvoriZaZnacenje, poZnacenju } from "../src/agent/prijevodi.ts";
 import { imaModel, ucitajLabse } from "../src/model-labse.ts";
 import { Pamcenje } from "../src/agent/pamcenje.ts";
@@ -21,7 +25,7 @@ import { Crossref, dopuniCrossrefom } from "../src/crossref.ts";
 import { LektinPopis, LokalniPopis, provjeriLiteraturu, type ProvjeraLiterature } from "../src/popis-radova.ts";
 import { izravne, jednom, osvjezi, PRVI_KORAK } from "../src/agent/pretraga-rada.ts";
 
-const { values: v, positionals: [put] } = parseArgs({ allowPositionals: true, options: { zbirke: { type: "string" }, agenata: { type: "string", default: "8" }, pamcenje: { type: "string", default: "podaci/pamcenje.sqlite" }, opcih: { type: "string", default: "30" }, izvjestaj: { type: "string", default: "podaci/izvjestaj.html" }, popis: { type: "string", default: "podaci/popis-radova.sqlite" } } });
+const { values: v, positionals: [put] } = parseArgs({ allowPositionals: true, options: { zbirke: { type: "string" }, agenata: { type: "string", default: "8" }, pamcenje: { type: "string", default: "podaci/pamcenje.sqlite" }, opcih: { type: "string", default: "30" }, izvjestaj: { type: "string", default: "podaci/izvjestaj.html" }, popis: { type: "string", default: "podaci/popis-radova.sqlite" }, prilozi: { type: "string" }, "bez-dohvata": { type: "boolean", default: false } } });
 if (!put) throw new Error("navedi datoteku rada (PDF, DOCX ili TXT)");
 const agenata = Number(v.agenata), najviseOpcih = Number(v.opcih);
 if (!(agenata >= 1) || !(najviseOpcih >= 0)) throw new Error("--agenata i --opcih su brojevi");
@@ -30,13 +34,21 @@ if (!procitan.ok) throw new Error(procitan.razlog);
 const rad = procitan;
 await mkdir(dirname(v.pamcenje), { recursive: true });
 const pamcenje = new Pamcenje(v.pamcenje), citac = new Citac(undefined, new Arhiva()), haiku = process.env.ANTHROPIC_API_KEY ? new HaikuPretraga() : undefined;
-const dan = (d: Date) => d.toLocaleDateString("hr-HR", { timeZone: "Europe/Zagreb" }), datum = dan(new Date()), otvori = jednom(citac.tekst), pocetak = Date.now();
+const dan = (d: Date) => d.toLocaleDateString("hr-HR", { timeZone: "Europe/Zagreb" }), datum = dan(new Date()), pocetak = Date.now();
 await mkdir(dirname(v.izvjestaj), { recursive: true });
+const prilozeno: { url: string; tekst: string }[] = [];
+for (const d of v.prilozi ? (await readdir(v.prilozi)).filter((x) => /\.(?:pdf|docx|txt)$/i.test(x)).sort() : []) {
+  const b = await readFile(join(v.prilozi!, d)), c = /\.txt$/i.test(d) ? { ok: true as const, rad: { tekst: b.toString("utf8") } } : await procitajRad(b), url = pathToFileURL(resolve(v.prilozi!, d)).href;
+  if (!c.ok) { console.error(`Prilog nije pročitan: ${d}: ${c.razlog}`); continue; }
+  prilozeno.push({ url, tekst: c.rad.tekst }); citac.naslovi.set(url, d.replace(/\.\w+$/, ""));
+}
+const otvori = jednom((url) => { const p = prilozeno.find((x) => x.url === url); return p ? Promise.resolve(p.tekst) : citac.tekst(url); });
+let dohvat: StavkaLiterature[] | undefined;
 /** Prvi rezultat i konacni izvjestaj idu u istu datoteku; prva se otvorena sama osvjezava. */
 async function zapisi(i: Istraga, web: StanjePretrage, znacenje?: ZnacenjeRada) {
   const izvori = i.izvori.map(({ url, tekst, spremljeno: s }) => s ? { url, tekst, naslov: s.naslov, procitano: dan(new Date(s.procitano)) }
     : { url, tekst, naslov: citac.naslovi.get(url), pdf: citac.pdf.get(url), html: citac.html.get(url) });
-  const podaci = podaciIzvjestaja(rad.rad.tekst, izvori, datum, web, await (web.traje ? literatura : saStranima), [...(zbirke ? opisOpsega(zbirke.opseg()) : []), `Stranice koje je sustav već čitao: ${pamcenje.stanje().stranica}`], znacenje, i.izdvojeno);
+  const podaci = podaciIzvjestaja(rad.rad.tekst, izvori, datum, web, await (web.traje ? literatura : saStranima).then((l) => dohvat && !web.traje ? { ...(l ?? { stavki: dohvat.length, nadeno: [] }), dohvat } : l), [...(zbirke ? opisOpsega(zbirke.opseg()) : []), `Stranice koje je sustav već čitao: ${pamcenje.stanje().stranica}`], znacenje, i.izdvojeno);
   await spremiKopije(v.izvjestaj, izvori, podaci, datum);
   await writeFile(v.izvjestaj, izvjestajHtml(podaci));
   return podaci;
@@ -52,7 +64,8 @@ const osnovno = { pamcenje, zbirke, otvori, naslov: (url: string) => citac.naslo
 const brzo = await istrazi(rad.rad.tekst, { ...osnovno, ...PRVI_KORAK });
 await zapisi(brzo, { odlomaka: brzo.odlomaka, nepretrazeno: brzo.odlomaka, cijeliWeb: false, traje: true });
 console.log(`Prvi rezultat nakon ${((Date.now() - pocetak) / 1000).toFixed(1)} s, izvora: ${brzo.izvori.length}. Pretraga interneta još traje: ${v.izvjestaj}`);
-const r = await istrazi(rad.rad.tekst, { ...osnovno, osvjezi, najviseOpcih, opca: haiku, trazilice: izravne(citac.bajtovi) });
+const r = await istrazi(rad.rad.tekst, { ...osnovno, osvjezi, najviseOpcih, opca: haiku, trazilice: izravne(citac.bajtovi),
+  literatura: v["bez-dohvata"] ? undefined : async (pogledaj) => { dohvat = await dohvatiLiteraturu(rad.rad.tekst, { pamcenje, dohvati: citac.bajtovi, otvori, pogledaj, prije: literatura, prilozeno }); } });
 for (const n of r.nalazi) console.log(`${n.rijeci} riječi (${n.kategorija})${n.izPamcenja ? ", iz pamćenja" : ""}: ${n.url}\n   ${rad.rad.tekst.slice(n.pocetak, n.kraj).replace(/\s+/g, " ").slice(0, 160)}`);
 console.log({ odlomaka: r.odlomaka, sIzvorom: r.rijeseno, nepretrazeno: r.nepretrazeno, ...r.trosak, usd: haiku?.usd ?? 0, greske: r.greske, pamcenje: pamcenje.stanje() });
 /** Prevedeni odlomci traze lokalni model (npm run model); bez njega izvjestaj kaze da ta usporedba nije provedena. */
@@ -67,6 +80,7 @@ if (podaci.izvjestaj.pokrivenih) console.log(`Izostavljeno kratkih podudaranja k
 console.log(`Izvještaj: ${v.izvjestaj}`);
 const l = await saStranima;
 console.log(l ? `Literatura: u Hrčku, Dabru ili Crossrefu je ${l.nadeno.length} od ${l.stavki} stavki${l.strani === "nepotpuno" ? " (Crossref nije odgovorio za sve)" : ""}, povučenih ili s upozorenjem: ${l.nadeno.filter((n) => n.povlacenje).length}.` : "Literatura nije uspoređena.");
+if (dohvat) console.log("Dohvat literature:", Object.fromEntries(["tekst", "sazetak", "bez-teksta", "nije-nadeno", "nije-stiglo"].map((s) => [s, dohvat!.filter((x) => x.stanje === s).length])));
 lokalni?.zatvori();
 if (!haiku) console.log("Pretraga cijelog weba nije uključena (nema ANTHROPIC_API_KEY): provjereni su pamćenje, znanstveni radovi (OpenAIRE, OpenAlex) i Narodne novine.");
 pamcenje.zatvori();
