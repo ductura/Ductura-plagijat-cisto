@@ -245,3 +245,14 @@ test("isti tekst iz druge zbirke ulazi u spojeni indeks jednom, a izmijenjen ost
   assert.deepEqual((await Promise.all(k.filter((x) => x.pogodaka > 5).map(async (x) => (await ormar.dokument(x.dio, x.dokument)).url))).sort(), ["izvor", "nastavak", "pola"]);
   ormar.zatvori();
 }));
+
+test("kratki clanci po istom predlosku nisu ponavljanje", mapa((m) => {
+  const predlozak = slucajan(6, 130), imena = slucajan(300, 200), p = new Pisac(join(m, "z")), razliciti = new Set<string>();
+  for (const [i, ime] of imena.entries()) {
+    const tekst = predlozak.map((w, j) => (j % 40 === 7 ? `mjesto${ime}` : w)).join(" ");
+    p.dodaj({ url: `selo-${i}`, tekst }); razliciti.add(nizovi(tekst).map((x) => `${x.v}:${x.n}`).sort().join());
+  }
+  p.zavrsi();
+  assert.ok(razliciti.size > 150);
+  assert.equal(spojiIndekse(m, ["z"], join(m, "veliki")).dokumenata, razliciti.size);
+}));

@@ -16,11 +16,12 @@ function odsjecak(korijen: string, dio: string, d: number, bitova: number, prvi:
   return { bitova, kraj: sve.subarray(0, p + 1), z: sve.subarray(p + 1), prvi };
 }
 
-const POJASA = 8, JEDNAKIH = 5, NAJMANJE_U_POJASU = 4;
+const POJASA = 8, RAZLICITIH = 3, NIZOVA_PO_RAZLICI = 50, NAJMANJE_U_POJASU = 4;
 /**
  * Dokumenti koji ponavljaju raniji: isti tekst stoji u vise zbirki, a svaki bi primjerak zauzeo mjesto medu kandidatima.
- * Nizovi dokumenta slucajno su podijeljeni u osam pojasa; ponavljanje je kad je barem pet pojasa posve jednako, pa se
- * razlikuje tek pokoja rijec. Tekst dokumenta pritom ne treba.
+ * Nizovi dokumenta slucajno su podijeljeni u osam pojasa; ponavljanje je kad su jednaki svi, a u duljem
+ * tekstu smije se razlikovati jedan na svakih 50 nizova, najvise tri. Kratki clanci po istom predlosku, kojima se
+ * razlikuje samo ime mjesta, zato ostaju. Tekst dokumenta pritom ne treba.
  */
 export function ponovljeni(korijen: string, dijelovi: readonly string[], opisi: readonly Opis[]): Uint8Array {
   const prvi: number[] = [], najmanje = Math.min(...opisi.map((o) => o.bitova));
@@ -47,9 +48,9 @@ export function ponovljeni(korijen: string, dijelovi: readonly string[], opisi: 
       for (; tablica[m] && !izlaz[i]; m = (m + 1) % velicina) {
         const q = (tablica[m] - 1) * POJASA;
         if (!isti(k, q, pojas)) continue;
-        let jednakih = 0;
-        for (let x = 0; x < POJASA; x++) if (isti(k, q, x)) jednakih++;
-        if (jednakih >= JEDNAKIH) { izlaz[i] = 1; break; }
+        let razlicitih = 0, nizova = 0;
+        for (let x = 0; x < POJASA; x++) { nizova += broj[k + x]; if (!isti(k, q, x)) razlicitih++; }
+        if (razlicitih <= Math.min(RAZLICITIH, Math.floor(nizova / NIZOVA_PO_RAZLICI))) { izlaz[i] = 1; break; }
       }
       if (!izlaz[i]) tablica[m] = i + 1;
     }
