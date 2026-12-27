@@ -70,6 +70,15 @@ test("host koji ne odgovori do roka vraca se u red i ne zadrzava posao", async (
   assert.equal(red.stanje()["host ceka"], 1);
 });
 
+test("kvar se moze ponoviti, odbijanje ne, a znak za stajanje prekida posao", async () => {
+  const s = svijet({ "https://www.kvar.hr/.well-known/tdmrep.json": new HostOdbio("www.kvar.hr", 599), "https://odbija.hr/": new HostOdbio("odbija.hr: 403", 403) }), red = new Red(), pamcenje = new Pamcenje();
+  for (const h of ["www.kvar.hr", "odbija.hr"]) red.dodajHost(h);
+  await skupi({ red, pamcenje, mreza: s.mreza });
+  red.ponoviKvar();
+  assert.deepEqual([red.stanje()["host ceka"], red.stanje()["host odbio"]], [1, 1]);
+  assert.equal((await skupi({ red, pamcenje, mreza: s.mreza, stani: () => true })).hostova, 0);
+});
+
 test("pomocna pravila", () => {
   assert.deepEqual(["www.hrt.hr", "hrcak.srce.hr", "repozitorij.ffzg.unizg.hr", "zir.nsk.hr", "www.forum.hr", "www.njuskalo.hr", "a.com"].map(smijeHost), [true, false, false, false, false, false, false]);
   assert.equal(cistaAdresa("http://a.hr/x?fbclid=1&id=2#s"), "https://a.hr/x?id=2");

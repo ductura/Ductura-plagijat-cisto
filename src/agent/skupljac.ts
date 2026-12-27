@@ -88,6 +88,8 @@ export class Red {
   iduca(host: string): { id: number; url: string } | undefined { return this.#u.iduca.get(host) as { id: number; url: string } | undefined; }
   gotova(id: number, host: string, ishod: "spremljeno" | "preskoceno" | "greska"): void { this.#u.gotova.run(ishod, id); if (ishod === "spremljeno") this.#u.plus.run(host); }
   vrati(host: string, stanje: "ceka" | "gotov" | "odbio" | "kvar", razlog: string | null = null): void { this.#u.stanje.run(stanje, razlog?.slice(0, 200) ?? null, host); }
+  /** Host koji se nije javljao mozda sada radi; onaj koji je odbio ne proba se ponovno. */
+  ponoviKvar(): void { this.#b.exec("UPDATE host SET stanje = 'ceka', razlog = NULL WHERE stanje = 'kvar'"); }
   stanje(): Record<string, number> {
     const m = (q: string) => (this.#b.prepare(q).all() as { k: string; n: number }[]).map((x) => [x.k, x.n]);
     return Object.fromEntries([...m("SELECT 'host ' || stanje AS k, count(*) AS n FROM host GROUP BY 1"), ...m("SELECT 'adresa ' || coalesce(ishod, 'ceka') AS k, count(*) AS n FROM adresa GROUP BY 1")]);
@@ -100,10 +102,10 @@ const adreseMape = (xml: string) => [...xml.matchAll(/<loc>\s*(?:<!\[CDATA\[)?\s
 const poveznice = (html: string, od: string) => [...html.matchAll(/<a\b[^>]*\bhref\s*=\s*["']([^"'#][^"']*)["'][^>]*>/gi)].filter((m) => !/\brel=["'][^"']*nofollow/i.test(m[0])).map((m) => cistaAdresa(m[1].replaceAll("&amp;", "&"), od)).filter((x) => x !== undefined);
 const uTekst = (b: Uint8Array) => (b[0] === 0x1f && b[1] === 0x8b ? gunzipSync(b, { maxOutputLength: 60_000_000 }) : Buffer.from(b)).toString("utf8");
 
-export interface OpcijeSkupljanja { red: Red; pamcenje: Pamcenje; mreza: Mreza; hostova?: number; poHostu?: number; rokMs?: number }
+export interface OpcijeSkupljanja { red: Red; pamcenje: Pamcenje; mreza: Mreza; hostova?: number; poHostu?: number; rokMs?: number; /** Trajno zaustavlja posao, npr. kad ponestane diska. */ stani?: () => boolean }
 
-export async function skupi({ red, pamcenje, mreza, hostova = 100, poHostu = 200, rokMs = Infinity }: OpcijeSkupljanja): Promise<Napredak> {
-  const kraj = performance.now() + rokMs, isteklo = () => performance.now() >= kraj, n: Napredak = { hostova: 0, spremljeno: 0, preskoceno: 0, gresaka: 0 };
+export async function skupi({ red, pamcenje, mreza, hostova = 100, poHostu = 200, rokMs = Infinity, stani = () => false }: OpcijeSkupljanja): Promise<Napredak> {
+  const kraj = performance.now() + rokMs, isteklo = () => performance.now() >= kraj || stani(), n: Napredak = { hostova: 0, spremljeno: 0, preskoceno: 0, gresaka: 0 };
   let radi = 0;
   const uVremenu = <T>(p: Promise<T>): Promise<T> => {
     let t: NodeJS.Timeout | undefined;
