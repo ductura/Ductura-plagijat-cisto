@@ -137,7 +137,53 @@ def read(path,body):
         selected.append(row);urls.add(u);hashes.add(row['hash'])
         if d:dois.add(d)
         if len(selected)>=12:break
+    for row in selected:evidence_link(row)
     return selected
+
+from html import escape
+def sign_span(value):
+    return hmac.new(os.environ['READ_SHA'].encode(),b'evidence-v1/'+value.encode(),hashlib.sha256).hexdigest()
+
+def evidence_link(row):
+    m=row.get('match')
+    if not m or len(m['quote'].split())<3:return
+    ticket='%s.%d.%d.%d'%(row['hash'],m['start'],m['end'],int(time.time())+86400)
+    row['original_url']=row['url']
+    row['url']='https://ductura-library-26358956.onrender.com/v1/evidence?ticket='+ticket+'.'+sign_span(ticket)
+
+def view_span(ticket):
+    if not re.fullmatch(r'[0-9a-f]{64}(?:\.[0-9]{1,10}){3}\.[0-9a-f]{64}',ticket):return 404,'Nevažeća poveznica.'
+    value,sig=ticket.rsplit('.',1)
+    if not hmac.compare_digest(sign_span(value),sig):return 404,'Nevažeća poveznica.'
+    digest,start,end,until=value.split('.')
+    if int(until)<=time.time():return 410,'Poveznica je istekla. Ponovite pretragu u knjižnici.'
+    i,j=int(start),int(end)
+    rows=large_index(dict(hash=digest,span=[i,j]))
+    if not rows:return 503,'Arhiva je privremeno nedostupna. Pokušajte ponovno.'
+    a=rows[0];b=a['body']
+    if not 0<=i<j<=len(b) or j-i>240 or hashlib.sha256(b.encode()).hexdigest()!=digest:return 409,'Tekst nije potvrđen.'
+    u=a['url']
+    if urlsplit(u).scheme!='https' or not urlsplit(u).hostname:return 409,'Izvor nije potvrđen.'
+    e=lambda v:escape(str(v or ''))
+    page=a.get('match',{}).get('pdf_page')
+    label='Otvori izvor'
+    proof='Podudaranje u arhiviranom tekstu. Sadržaj vanjske stranice može se promijeniti.'
+    if page:
+        proof=f'Odlomak je potvrđen na stranici {int(page)} arhiviranog PDF-a uz izjednačene razmake.'
+        label=f'Otvori PDF na stranici {int(page)}'
+    elif a.get('html_match'):
+        proof='Odlomak je potvrđen i u tekstu arhiviranog HTML-a uz izjednačene razmake. Snimljeno '+e(a.get('capture'))
+    archive=a.get('pdf_sha256') or a.get('html_sha256')
+    snap=str(a.get('snapshot',''))
+    stamp=(' · Snimka '+e(snap)) if re.fullmatch('[0-9]{8}|[0-9]{4}-[0-9]{2}-[0-9]{2}',snap) else ''
+    return 200,f"""<!doctype html><html lang="hr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Odlomak iz izvora | Ductura</title>
+<style>body{{margin:6vh auto;padding:0 6%;max-width:740px;font:17px/1.55 system-ui;color:#16293c;overflow-wrap:anywhere}}section{{font:1.28em/1.65 Georgia,serif;white-space:pre-wrap;border-left:4px solid #197469;padding:12px 24px;margin:26px 0;background:#f6faf8}}mark{{background:#ffdf78;color:#151c27}}h1{{line-height:1.2;font-size:1.6em}}small,details{{color:#465764;font-size:14px}}a{{color:#065f59}}strong{{color:#126657}}</style>
+<strong>DUCTURA · Izvor podudaranja</strong><h1>{e(a['title'])}</h1>
+<small>{e(a.get('authors'))} · {e(a.get('license'))}{stamp}</small>
+<section>{'…' if i>280 else ''}{e(b[max(0,i-280):i])}<mark>{e(b[i:j])}</mark>{e(b[j:j+280])}{'…' if j+280<len(b) else ''}</section>
+<p>{proof}</p><p><a rel="noreferrer noopener" href="{e(u)}">{label} ↗</a></p>
+<details><summary>Podaci za provjeru</summary><p>{e(a.get('source_url'))}</p>Raspon znakova [{i}, {j}) · SHA-256 teksta <code>{digest}</code><p>{'SHA-256 izvornika '+e(archive) if archive else ''}</p></details>
+<p><small>Podudaranje samo po sebi ne dokazuje plagijat. Provjerite kontekst i navođenje izvora.</small></p></html>"""
 
 class Service(BaseHTTPRequestHandler):
     def log_message(self,*args):pass
@@ -154,6 +200,19 @@ class Service(BaseHTTPRequestHandler):
         self.wfile.write(raw)
     def do_GET(self):
         if self.path=='/healthz':self.reply(200,{'ok':True})
+        elif self.path.startswith('/v1/evidence?ticket='):
+            try:status,page=view_span(self.path.partition('=')[2])
+            except Exception:status,page=503,'Arhiva je privremeno nedostupna.'
+            raw=page.encode()
+            self.send_response(status)
+            self.send_header('Content-Type','text/html; charset=utf-8')
+            self.send_header('Content-Security-Policy',"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'")
+            self.send_header('X-Robots-Tag','noindex, nofollow, noarchive')
+            self.send_header('Cache-Control','private, no-store')
+            self.send_header('Referrer-Policy','no-referrer')
+            self.send_header('Content-Length',str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
         else:self.reply(404,{})
     def do_POST(self):
         upload=self.path in ('/v1/upload','/v1/check')
