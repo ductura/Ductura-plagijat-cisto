@@ -88,3 +88,11 @@ test("Narodne novine: tocan niz, pa sve dulje rijeci recenice; presirok odgovor 
   assert.ok(u.includes("nadležnoj ispostavi obveznik podnosi prijavu motorno poreza vozilo"));
   assert.deepEqual([(await s("60").trazi("a b")).length, (await s("1.200").trazi("a b")).length, (await s("1.200").trazi('"a b"')).length], [1, 0, 1]);
 });
+
+test("vise upita ide u jednom zahtjevu, a presirok se odvaja od ostalih", async () => {
+  const pitano: string[] = [], sirok = '"siroki pojam opcenito"~25', broj = (q: string) => (q.includes("siroki") ? 900 : 1);
+  const s = openAlex(async (u) => { const q = new URL(u).searchParams.get("search")!; pitano.push(q); return Buffer.from(JSON.stringify({ meta: { count: broj(q) }, results: q.includes("luka") ? [{ locations: [{ landing_page_url: "https://a.example/luka" }] }] : [] })); });
+  assert.deepEqual((await s.skupno!.trazi(['"stara luka"~25', '"novi nasip"~25'])).map((k) => k.url), ["https://a.example/luka"]);
+  assert.deepEqual(pitano, ['("stara luka"~25) OR ("novi nasip"~25)']);
+  assert.deepEqual((await s.skupno!.trazi([sirok, '"stara luka"~25'])).map((k) => k.url), ["https://a.example/luka"]);
+});

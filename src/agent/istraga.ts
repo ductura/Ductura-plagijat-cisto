@@ -3,7 +3,7 @@
 // pa tek onda model. Svaka se otvorena stranica usporedi s cijelim radom, zato jedan nalaz
 // zatvara i druge odlomke. U izvjestaj ulazi samo ono sto je motor podudario.
 import { popisLiterature, type Raspon } from "../navodi.ts";
-import { nizovi, type Trazilica } from "../pretraga-izvora.ts";
+import { nizovi, type Kandidat, type Trazilica } from "../pretraga-izvora.ts";
 import { odaberiIzvore } from "./izbor.ts";
 import { naViseJezgri } from "./usporedba.ts";
 import { adreseIStavke, izLiterature, nazivi, propisi, ustaljeno, type Izdvojeno } from "../izdvajanje.ts";
@@ -155,9 +155,53 @@ export async function istrazi(rad: string, o: OpcijeIstrage): Promise<Istraga> {
   }
 
   const literatura = o.literatura?.((url) => pogledaj(url, false, true)).catch(greska);
+  /** Stranice iz odgovora trazilice. `pamti`: smije li se odgovor zapamtiti uz upit. */
+  async function izOdgovora(k: readonly Kandidat[]): Promise<{ adrese: string[]; pamti: boolean }> {
+    let samoTekst = false;
+    const adrese: string[] = [];
+    for (const x of k) {
+      if (x.tekst === undefined) { adrese.push(x.url); continue; }
+      // Tekst iz trazilice odlucuje isplati li se stranica otvoriti; pokazuje se prava stranica, a tekst samo kad se ona ne da procitati.
+      if (!podudara(x.tekst)) continue;
+      adrese.push(x.url);
+      await pogledaj(x.url);
+      if (izvori.some((i) => i.url === x.url)) continue;
+      samoTekst = true;
+      usporedi(x.url, x.tekst, false);
+    }
+    // Nalaz bez otvorene stranice ne moze se ponoviti iz adrese, pa se takav upit ne pamti.
+    return { adrese, pamti: !samoTekst };
+  }
+  /** Prvi upit svih odlomaka, pa drugi upit svih, i tako redom: kad vrijeme istekne, nijedan dio rada nije ostao bez pretrage. */
+  async function skupno(s: IzvorPretrage & { skupno: NonNullable<IzvorPretrage["skupno"]> }): Promise<void> {
+    const moji = odlomci.map((r) => ({ r, t: rad.slice(...r) })).filter((x) => s.prikladna?.(x.t) ?? true).map(({ r, t }) => ({ r, upiti: s.upiti?.(t) ?? nizovi(t, 2) }));
+    const pogledajSve = (a: readonly string[], r?: Raspon) => Promise.all(a.map(async (u) => { if (!(r && rijesen(r))) await pogledaj(u); }));
+    for (let k = 0; moji.some((m) => m.upiti.length > k); k++) {
+      const novi = new Map<string, Raspon[]>();
+      for (const { r, upiti } of moji) {
+        if (upiti[k] === undefined || rijesen(r)) continue;
+        const adrese = pamcenje.upit(s.naziv, upiti[k]);
+        if (adrese) { trosak.upitaIzPamcenja++; await pogledajSve(adrese.slice(0, naOdlomku), r); } else novi.set(upiti[k], [...novi.get(upiti[k]) ?? [], r]);
+      }
+      const redom = [...novi], skupine = Array.from({ length: Math.ceil(redom.length / s.skupno.najvise) }, (_, i) => redom.slice(i * s.skupno.najvise, (i + 1) * s.skupno.najvise));
+      await uRedu(skupine, async (sk) => {
+        const ostalo = () => { for (const [, rr] of sk) for (const r of rr) nestiglo.add(r); };
+        if (sk.every(([, rr]) => rr.every(rijesen))) return;
+        if (trosak.upita >= najviseUpita || isteklo()) { ostalo(); return; }
+        trosak.upita++;
+        try {
+          const { adrese, pamti } = await izOdgovora(await uRoku(s.skupno.trazi(sk.map(([n]) => n))));
+          for (const [n] of pamti ? sk : []) pamcenje.zapamtiUpit(s.naziv, n, adrese);
+          await pogledajSve(adrese);
+          if (isteklo()) ostalo();
+        } catch (g) { greska(g); if (isteklo()) ostalo(); }
+      });
+    }
+  }
+  const zajedno = trazilice.filter((s): s is IzvorPretrage & { skupno: NonNullable<IzvorPretrage["skupno"]> } => s.skupno !== undefined).map(skupno);
   await uRedu(odlomci, async (r) => {
     const t = rad.slice(...r);
-    for (const s of trazilice.filter((x) => x.prikladna?.(t) ?? true)) for (const niz of s.upiti?.(t) ?? [...new Set([...nizovi(t, 2), ...nizovi(t, 2, 4)])]) {
+    for (const s of trazilice.filter((x) => !x.skupno && (x.prikladna?.(t) ?? true))) for (const niz of s.upiti?.(t) ?? [...new Set([...nizovi(t, 2), ...nizovi(t, 2, 4)])]) {
       if (rijesen(r)) return;
       let adrese = pamcenje.upit(s.naziv, niz);
       if (adrese) trosak.upitaIzPamcenja++;
@@ -165,27 +209,16 @@ export async function istrazi(rad: string, o: OpcijeIstrage): Promise<Istraga> {
         if (trosak.upita >= najviseUpita || isteklo()) { nestiglo.add(r); return; }
         trosak.upita++;
         try {
-          const k = await uRoku(s.trazi(niz));
-          let samoTekst = false;
-          adrese = [];
-          for (const x of k) {
-            if (x.tekst === undefined) { adrese.push(x.url); continue; }
-            // Tekst iz trazilice odlucuje isplati li se stranica otvoriti; pokazuje se prava stranica, a tekst samo kad se ona ne da procitati.
-            if (!podudara(x.tekst)) continue;
-            adrese.push(x.url);
-            await pogledaj(x.url);
-            if (izvori.some((i) => i.url === x.url)) continue;
-            samoTekst = true;
-            usporedi(x.url, x.tekst, false);
-          }
-          // Nalaz bez otvorene stranice ne moze se ponoviti iz adrese, pa se takav upit ne pamti.
-          if (!samoTekst) pamcenje.zapamtiUpit(s.naziv, niz, adrese);
+          const o = await izOdgovora(await uRoku(s.trazi(niz)));
+          adrese = o.adrese;
+          if (o.pamti) pamcenje.zapamtiUpit(s.naziv, niz, adrese);
         } catch (g) { greska(g); continue; }
       }
       for (const url of adrese.slice(0, naOdlomku)) { if (rijesen(r)) return; if (isteklo()) nestiglo.add(r); await pogledaj(url); }
     }
   });
 
+  await Promise.all(zajedno);
   if (opca) await uRedu(odlomci, async (r) => {
     if (rijesen(r)) return;
     const t = rad.slice(...r).trim();

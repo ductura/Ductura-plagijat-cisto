@@ -5,7 +5,9 @@ import { tekstIzHtmla } from "./agent/html.ts";
 import { provjeriPodudarnost, ZbirkaUMemoriji } from "./provjera.ts";
 
 export interface Kandidat { url: string; /** Tekst koji je trazilica vec vratila; bez njega se stranica otvara. */ tekst?: string }
-export interface Trazilica { naziv: string; trazi(niz: string): Promise<Kandidat[]>; /** Upiti za jedan odlomak, najbolji prvi; bez toga idu nizovi rijeci. */ upiti?: (odlomak: string) => string[] }
+export interface Trazilica { naziv: string; trazi(niz: string): Promise<Kandidat[]>; /** Upiti za jedan odlomak, najbolji prvi; bez toga idu nizovi rijeci. */ upiti?: (odlomak: string) => string[];
+  /** Vise upita u jednom zahtjevu, najvise `najvise`: rezultat je isti kao za sve upite zajedno, a posluzitelj dobije samo jedan. */
+  skupno?: { najvise: number; trazi(nizovi: readonly string[]): Promise<Kandidat[]> } }
 export type Dohvat = (url: string) => Promise<Uint8Array>;
 export interface Dokaz { url: string; trazilica: string; podudarneRijeci: number; rijeci: number; udio: number }
 export interface IshodIzravne { dokazi: Dokaz[]; upita: number; otvoreno: number; greske: string[] }
@@ -46,26 +48,36 @@ export function blizu(recenica: string, n = 4): string | undefined {
 
 /** OpenAIRE: sazeci iz CROSBI-ja, Hrcka, Dabra i drugih repozitorija. Sazetak stize s rezultatom, pa se stranica otvara tek uz podudaranje. */
 export function openAire(dohvati: Dohvat): Trazilica {
-  return { naziv: "openaire", upiti: (t) => razliciti([kljucneRijeci(t, 4), ...navodnici(t, 7), ...najduljeRecenice(t).map((r) => kljucneRijeci(r, 4))]), async trazi(niz) {
-    const j = await json(dohvati, `https://api.openaire.eu/graph/v2/researchProducts?${new URLSearchParams({ search: niz, pageSize: "10" })}`);
+  const trazi = async (niz: string, najvise: number): Promise<Kandidat[]> => {
+    const j = await json(dohvati, `https://api.openaire.eu/graph/v2/researchProducts?${new URLSearchParams({ search: niz, pageSize: String(najvise) })}`);
     return (j.results ?? []).flatMap((r: any) => {
       const url = straniceZapisa((r.instances ?? []).flatMap((i: any) => i.urls ?? []))[0], tekst = (r.descriptions ?? []).map((d: string) => tekstIzHtmla(d)).join("\n");
       return url && tekst ? [{ url, tekst }] : [];
     });
-  } };
+  };
+  return { naziv: "openaire", upiti: (t) => razliciti([kljucneRijeci(t, 4), ...navodnici(t, 7), ...najduljeRecenice(t).map((r) => kljucneRijeci(r, 4))]), trazi: (niz) => trazi(niz, 10),
+    // Sucelje prima najvise cetiri logicka operatora.
+    skupno: { najvise: 5, trazi: (n) => trazi(n.map((x) => `(${x})`).join(" OR "), 50) } };
 }
 
 /** Upit koji pogadja vise radova od ovoga nije o ovom odlomku, pa se stranice ne otvaraju. */
 const NAJVISE_POGODAKA = 25;
 /** OpenAlex: puni tekst dijela radova u otvorenom pristupu. Vraca samo adrese, a clanak se otvara na izvoru, najvise dvije adrese po radu. Upit se broji u dnevnu kvotu (0,001 USD), pa su najvise tri po odlomku. */
 export function openAlex(dohvati: Dohvat): Trazilica {
-  return { naziv: "openalex", upiti: (t) => razliciti(najduljeRecenice(t, 3).map((r) => blizu(r) ?? navodnici(r, 7)[0])), async trazi(niz) {
-    const j = await json(dohvati, `https://api.openalex.org/works?${new URLSearchParams({ search: niz, "per-page": "3", select: "id,locations" })}`);
-    if (j.meta.count > NAJVISE_POGODAKA) return [];
+  const trazi = async (nizovi: readonly string[]): Promise<Kandidat[]> => {
+    const poUpitu = nizovi.length > 1 ? 25 : 3;
+    const j = await json(dohvati, `https://api.openalex.org/works?${new URLSearchParams({ search: nizovi.length > 1 ? nizovi.map((x) => `(${x})`).join(" OR ") : nizovi[0], "per-page": String(poUpitu), select: "id,locations" })}`);
+    if (j.meta.count > NAJVISE_POGODAKA) {
+      if (nizovi.length === 1) return [];
+      // Jedan presirok upit ne smije odnijeti ostale.
+      const p = nizovi.length >> 1;
+      return [...await trazi(nizovi.slice(0, p)), ...await trazi(nizovi.slice(p))];
+    }
     const radovi = (j.results ?? []).map((r: any) => straniceZapisa((r.locations ?? []).map((l: any) => l.landing_page_url ?? l.pdf_url)).slice(0, 2)) as string[][];
     // Druga adresa ide tek nakon prvih adresa svih radova.
     return [0, 1].flatMap((n) => radovi.flatMap((a) => a[n] ? [{ url: a[n] }] : []));
-  } };
+  };
+  return { naziv: "openalex", upiti: (t) => razliciti(najduljeRecenice(t, 3).map((r) => blizu(r) ?? navodnici(r, 7)[0])), trazi: (niz) => trazi([niz]), skupno: { najvise: 16, trazi } };
 }
 
 /** DOAJ: sazeci clanaka iz casopisa u otvorenom pristupu, medju njima i s Hrcka. */

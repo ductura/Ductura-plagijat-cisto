@@ -212,3 +212,19 @@ test("rijec constructor u tekstu ne rusi upis ni pretragu", () => {
   p.zapamti("https://a.example/", t);
   assert.equal(p.kandidati(t).length, 1);
 });
+
+test("skupni upit: prvo svi odlomci, zadnji dio rada nije zanemaren, a ponovljena provjera ne pita nista", async () => {
+  const oznaka = (i: number) => `${"abcdefghij"[i % 10]}${"klmnoprstu"[i / 10 | 0]}`, recenica = (i: number) => `Zapis ${Array.from({ length: 34 }, (_, j) => `riječ${oznaka(i)}${oznaka(j)}`).join(" ")}.`;
+  const rad = Array.from({ length: 40 }, (_, i) => recenica(i)).join("\n\n"), url = "https://a.example/zadnji", pitano: string[][] = [], pamcenje = new Pamcenje(), odlomci = podijeli(rad).map((r) => rad.slice(...r)), zadnji = odlomci.at(-1)!.slice(0, 20), prvih = Math.ceil(odlomci.length / 8);
+  const trazilica = { naziv: "skup", trazi: async () => { throw new Error("pojedinacni upit"); }, upiti: (t: string) => [t.slice(0, 20), `drugi ${t.slice(0, 20)}`],
+    skupno: { najvise: 8, trazi: async (n: readonly string[]) => { pitano.push([...n]); return n.some((x) => x === zadnji) ? [{ url }] : []; } } };
+  const o = { pamcenje, trazilice: [trazilica], otvori: async () => odlomci.at(-1)!, najviseUpita: prvih }, r = await istrazi(rad, o);
+  assert.equal(pitano.length, prvih);
+  assert.deepEqual(pitano.flat(), odlomci.map((t) => t.slice(0, 20)));
+  assert.deepEqual(r.izvori.map((i) => i.url), [url]);
+  assert.equal(r.nepretrazeno, odlomci.length - 1);
+  await istrazi(rad, { ...o, najviseUpita: 1000 });
+  const poslije = pitano.length;
+  await istrazi(rad, { ...o, najviseUpita: 1000 });
+  assert.equal(pitano.length, poslije);
+});
