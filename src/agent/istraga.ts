@@ -185,7 +185,8 @@ export async function istrazi(rad: string, o: OpcijeIstrage): Promise<Istraga> {
       }
       const redom = [...novi], skupine = Array.from({ length: Math.ceil(redom.length / s.skupno.najvise) }, (_, i) => redom.slice(i * s.skupno.najvise, (i + 1) * s.skupno.najvise));
       await uRedu(skupine, async (sk) => {
-        const ostalo = () => { for (const [, rr] of sk) for (const r of rr) nestiglo.add(r); };
+        // Odlomak ciji je prvi upit stigao vrijedi kao pretrazen; ostali upiti samo prosiruju pretragu.
+        const ostalo = () => { if (k === 0) for (const [, rr] of sk) for (const r of rr) nestiglo.add(r); };
         if (sk.every(([, rr]) => rr.every(rijesen))) return;
         if (trosak.upita >= najviseUpita || isteklo()) { ostalo(); return; }
         trosak.upita++;
@@ -193,8 +194,7 @@ export async function istrazi(rad: string, o: OpcijeIstrage): Promise<Istraga> {
           const { adrese, pamti } = await izOdgovora(await uRoku(s.skupno.trazi(sk.map(([n]) => n))));
           for (const [n] of pamti ? sk : []) pamcenje.zapamtiUpit(s.naziv, n, adrese);
           await pogledajSve(adrese);
-          if (isteklo()) ostalo();
-        } catch (g) { greska(g); if (isteklo()) ostalo(); }
+        } catch (g) { greska(g); ostalo(); }
       });
     }
   }

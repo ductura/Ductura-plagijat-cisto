@@ -219,10 +219,10 @@ test("skupni upit: prvo svi odlomci, zadnji dio rada nije zanemaren, a ponovljen
   const trazilica = { naziv: "skup", trazi: async () => { throw new Error("pojedinacni upit"); }, upiti: (t: string) => [t.slice(0, 20), `drugi ${t.slice(0, 20)}`],
     skupno: { najvise: 8, trazi: async (n: readonly string[]) => { pitano.push([...n]); return n.some((x) => x === zadnji) ? [{ url }] : []; } } };
   const o = { pamcenje, trazilice: [trazilica], otvori: async () => odlomci.at(-1)!, najviseUpita: prvih }, r = await istrazi(rad, o);
-  assert.equal(pitano.length, prvih);
   assert.deepEqual(pitano.flat(), odlomci.map((t) => t.slice(0, 20)));
   assert.deepEqual(r.izvori.map((i) => i.url), [url]);
-  assert.equal(r.nepretrazeno, odlomci.length - 1);
+  assert.equal(r.nepretrazeno, 0);
+  assert.equal((await istrazi(rad, { ...o, pamcenje: new Pamcenje(), najviseUpita: 1 })).nepretrazeno, odlomci.length - 8);
   await istrazi(rad, { ...o, najviseUpita: 1000 });
   const poslije = pitano.length;
   await istrazi(rad, { ...o, najviseUpita: 1000 });
