@@ -44,3 +44,7 @@ test("isti host ima istu mrezu, a nakon sat vremena novu", () => {
   sad = 3_600_001;
   assert.notEqual(m("a.example"), x);
 });
+
+test("bez zadane mreze koristi se stvarna", () => {
+  assert.ok(zajednickeMreze()("a.example") instanceof PristojnaMreza);
+});

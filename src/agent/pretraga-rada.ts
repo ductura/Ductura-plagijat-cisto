@@ -1,4 +1,5 @@
 // Pretraga interneta za jedan rad, za servis i za naredbu. Vraca stranice s podudaranjem, kakve su procitane.
+import { PristojnaMreza } from "../uvoz/mreza.ts";
 import { izvornikPdf } from "../citanje/index.ts";
 import { narodneNovine, openAire, openAlex, type Dohvat } from "../pretraga-izvora.ts";
 import { NAJMANJA_PAUZA_S } from "../uvoz/mreza.ts";
