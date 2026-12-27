@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { izZnanja, retci, sWeba, uveziTok } from "../alati/uvezi-zbirku.ts";
+import { bajtovi, izVertikale, izZnanja, retci, sWeba, uveziTok } from "../alati/uvezi-zbirku.ts";
 import { nizovi } from "../src/zbirke/indeks.ts";
 import { Ormar, Pisac } from "../src/zbirke/ormar.ts";
 
@@ -78,18 +78,39 @@ test("redak ZNANJA: oznake recenica nestaju, a oznaka prava ostaje uz rad", () =
   assert.equal(izZnanja({ id: "x:2", text: "kratko" }), null);
 });
 
-test("stisnuta zbirka nastavlja gdje je stala i ne dira gotove dijelove", mapa(async (m) => {
+test("stisnuta zbirka ide trojici radnika, nastavlja gdje je stala i ne dira gotove dijelove", mapa(async (m) => {
   const redak = (i: number) => JSON.stringify({ url: `https://primjer.hr/${i}`, title: `T${i}`, text: slucajan(i + 1, 120).join(" ") });
   const tok = async function* (n: number, puca = false) { for (let i = 0; i < n; i++) yield i === 4 ? "{krnji" : redak(i); if (puca) throw new Error("veza"); };
-  await assert.rejects(uveziTok("classla", m, tok(14, true), 10));
+  await assert.rejects(uveziTok("classla", m, tok(40, true), 10));
   const prvi = join(m, "classla", "000", "tekst.zst"), prije = statSync(prvi).mtimeMs;
-  assert.equal(new Ormar(m).dijelova, 1);
-  await uveziTok("classla", m, tok(25), 10);
+  assert.equal(new Ormar(m).dijelova, 3); // druga skupina je prekinuta i ne smije izgledati gotova
+  await uveziTok("classla", m, tok(65), 10);
   const o = new Ormar(m);
-  assert.deepEqual([o.dijelova, o.dokumenata, statSync(prvi).mtimeMs], [3, 24, prije]);
-  assert.equal(o.dokument("classla/002", 4).url, "https://primjer.hr/24");
+  assert.deepEqual([o.dokumenata, statSync(prvi).mtimeMs], [64, prije]);
+  const k = o.kandidati(slucajan(65, 120).slice(20, 100).join(" "))[0];
+  assert.equal(o.dokument(k.dio, k.dokument).url, "https://primjer.hr/64");
   o.zatvori();
 }));
+
+test("prekinuto preuzimanje nastavlja od zadnjeg bajta", async () => {
+  const b = Buffer.from(Array.from({ length: 900 }, (_, i) => i % 251));
+  let zahtjeva = 0;
+  const lazni = (async (_: string, o: { headers: { range: string } }) => {
+    const od = Number(/\d+/.exec(o.headers.range)![0]), do_ = Math.min(b.length, od + 400);
+    zahtjeva++;
+    return new Response(new ReadableStream({ start(c) { c.enqueue(new Uint8Array(b.subarray(od, do_))); c.close(); } }), { status: 206, headers: { "content-range": `bytes ${od}-${b.length - 1}/${b.length}` } });
+  }) as unknown as typeof fetch;
+  const x: Uint8Array[] = [];
+  for await (const y of bajtovi("https://primjer.hr/z.gz", lazni)) x.push(y);
+  assert.deepEqual([Buffer.concat(x).equals(b), zahtjeva], [true, 3]);
+});
+
+test("okomiti zapis hrWaC-a postaje obican tekst", async () => {
+  const r = ['<corpus id="x">', '<p urldomain="primjer.hr" url="http://primjer.hr/a?b=1&amp;c=2" lang="hr">', "<s>", "Tri\ttri\ttri", "motora\tmotor\tm", "<g/>", ":\t:\tZ", "&lt;jedan&gt;\tjedan\tn", "</s>", "</p>", "</corpus>"];
+  const izlaz: string[] = [];
+  for await (const x of izVertikale((async function* () { yield* r; })())) izlaz.push(x);
+  assert.deepEqual(izlaz.map((x) => JSON.parse(x)), [{ url: "http://primjer.hr/a?b=1&c=2", text: "Tri motora: <jedan>" }]);
+});
 
 test("stranica bez adrese ili s premalo teksta ne ulazi", () => {
   const text = "rijec ".repeat(100);
