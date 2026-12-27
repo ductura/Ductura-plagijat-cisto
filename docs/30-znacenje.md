@@ -50,6 +50,16 @@ Test dio skupa nije ponovno pokretan jer je po nalogu smio samo jednom. Zato **z
 - Oko 8 MB na 1000 rečenica izvora. Traženje za 400 rečenica u zbirci od 20.000 traje 0,6 s (nasumični vektori).
 - Rad s više od 8000 rečenica javlja da ova usporedba nije provedena.
 
+### Brzo sito (27. 12. 2026.)
+
+`python3 alati/brzi-model.py` iz preuzetog modela složi inačicu od 8 bita. Ona samo bira parove rečenica, a o svakoj oznaci odlučuje puni model. Bez nje provjera daje isti rezultat, samo sporije.
+
+- Gotova stisnuta inačica s interneta ne valja: blizina joj se s punim modelom slaže samo 0,70, i lažni parovi prelaze prag. Uzrok je izlazni sloj prvih devet razina, gdje jedna vrijednost strši i do stotinjak puta. Kad ti slojevi ostanu u punoj točnosti, slaganje je 0,99.
+- Kod parova iznad 0,70 razlika je od −0,016 do +0,027 (98 % parova), pa sito propušta sve do 0,03 ispod praga, i susjedne rečenice.
+- Dva stvarna rada, svaki s 14 izvora: iste oznake (49 od 49 i 38 od 38). Prvi rad: 94 → 56 s, dok je na istom stroju radio i drugi posao.
+- Obje inačice zajedno traže oko 3,6 GB memorije.
+- `alati/agent.ts` uspoređuje rad s dohvaćenom literaturom već dok pretraga interneta traje; završna usporedba uzima gotove vektore.
+
 ## Literatura i radovi drugih studenata (korak 13)
 
 Vlasnik je to odobrio 24. 12. 2026.. Time se proširuje ranije pravilo, koje je dopuštalo samo otiske. Istog je dana odobrio i da ova usporedba sama traži u svim izvorima, i na drugom jeziku, uključujući Hrčak i Dabar. Dotad je bila dopuštena kao drugi stupanj nad doslovnim kandidatima, a za prijevod i kao prvi stupanj nad zadanom literaturom. Izvori s weba nisu obuhvaćeni.

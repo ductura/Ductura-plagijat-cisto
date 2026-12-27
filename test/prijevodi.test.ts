@@ -74,3 +74,16 @@ test("jace prepricana recenica oznacava se samo prema navedenoj literaturi i uz 
   assert.equal(await broj(slican), 0);
   assert.equal(await broj(tudi, true), 0);
 });
+
+test("sito bira recenice, a oznaku daje samo puni model", async () => {
+  const S = (x: string) => `${x} recenica govori o zajednickim vrtovima u velikim gradovima i susjedima.`, rad = `${S("Prva")} ${S("Druga")} ${S("Treca")}`, izvor = `${S("Alfa")} ${S("Beta")} ${S("Gama")}`;
+  const puni: Record<string, number[]> = { Prva: [1, 0, 0, 0], Druga: [0, 1, 0, 0], Treca: [0, 0, 1, 0], Alfa: [0.9, 0, 0, Math.sqrt(0.19)], Beta: [0, 0.5, 0, Math.sqrt(0.75)], Gama: [0, 0, 0.1, Math.sqrt(0.99)] };
+  const brzi: Record<string, number[]> = { ...puni, Beta: [0, 0.95, 0, Math.sqrt(1 - 0.95 ** 2)] }, racunato: string[] = [], ime = (x: string) => x.split(" ")[0];
+  const osnova: ModelZnacenja = { oznaka: "proba-sito", prag: 0.8, vektori: async (t) => { racunato.push(...t.map(ime)); return t.map((x) => puni[ime(x)] ?? [0, 0, 0, 0]); } };
+  const izvori = [{ url: "https://a.example/", tekst: izvor }], bez = await poZnacenju(rad, izvori, osnova, []);
+  assert.deepEqual(await poZnacenju(rad, izvori, { ...osnova, sito: async (t) => t.map((x) => brzi[ime(x)]) }, []), bez);
+  assert.equal(bez!.nalazi.length, 1);
+  racunato.length = 0;
+  assert.deepEqual((await poZnacenju(rad, izvori, { ...osnova, sito: async (t) => t.map(() => [0, 0, 0, 0]) }, []))!.nalazi, []);
+  assert.deepEqual(racunato, []);
+});

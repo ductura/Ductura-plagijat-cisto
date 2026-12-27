@@ -5,10 +5,10 @@
 import { popisLiterature, type Raspon } from "../navodi.ts";
 import { nizovi, type Kandidat, type Trazilica } from "../pretraga-izvora.ts";
 import { odaberiIzvore } from "./izbor.ts";
-import { naViseJezgri } from "./usporedba.ts";
+import { naViseJezgri, usporedivac } from "./usporedba.ts";
 import { adreseIStavke, izLiterature, nazivi, propisi, ustaljeno, type Izdvojeno } from "../izdvajanje.ts";
-import { kaoSrpski, prilagoditelj } from "../srodni.ts";
-import { provjeriPodudarnost, ZbirkaUMemoriji, type Kategorija, type Podudaranje } from "../provjera.ts";
+import { kaoSrpski } from "../srodni.ts";
+import type { Kategorija, Podudaranje } from "../provjera.ts";
 import { nemaStranice } from "../uvoz/mreza.ts";
 import type { Pamcenje, Spremljena } from "./pamcenje.ts";
 
@@ -85,7 +85,7 @@ export async function istrazi(rad: string, o: OpcijeIstrage): Promise<Istraga> {
     return Promise.race([p, new Promise<never>((_, ne) => { t = setTimeout(() => ne(new Error("isteklo vrijeme")), Math.max(0, Math.ceil(kraj - performance.now()) + 1)); })]).finally(() => clearTimeout(t));
   };
 
-  const prilagodi = prilagoditelj(rad), usporediTekst = (tekst: string) => provjeriPodudarnost(rad, new ZbirkaUMemoriji([{ id: "x", vrsta: "izvor", tekst: prilagodi(tekst) }])).podudaranja;
+  const usporediTekst = usporedivac(rad), izracunato = new Map<string, Podudaranje[]>();
   const podudara = (tekst: string): boolean => usporediTekst(tekst).length > 0;
   function usporedi(url: string, tekst: string, izPamcenja: boolean, spremljeno?: Pick<Spremljena, "procitano" | "naslov">): void {
     upisi(url, tekst, usporediTekst(tekst), izPamcenja, spremljeno);
@@ -118,10 +118,11 @@ export async function istrazi(rad: string, o: OpcijeIstrage): Promise<Istraga> {
         const s = pamcenje.spremljena(url);
         if (!s) { usporedi(url, await otvori(), izPamcenja); return; }
         trosak.izPamcenja++;
-        const svjez = o.osvjezi?.(url) && podudara(s.tekst) ? await otvori().catch((g) => { if (nemaStranice(g)) throw g; greska(g); }) : undefined;
+        const zapamceno = izracunato.get(url) ?? usporediTekst(s.tekst);
+        const svjez = o.osvjezi?.(url) && zapamceno.length > 0 ? await otvori().catch((g) => { if (nemaStranice(g)) throw g; greska(g); }) : undefined;
         // Promijenjena stranica na kojoj podudaranja vise nema ne brise ono sto je na njoj procitano.
         if (svjez !== undefined && podudara(svjez)) usporedi(url, svjez, izPamcenja);
-        else usporedi(url, s.tekst, izPamcenja, { procitano: s.procitano, naslov: s.naslov });
+        else upisi(url, s.tekst, zapamceno, izPamcenja, { procitano: s.procitano, naslov: s.naslov });
       } catch (g) { if (nemaStranice(g)) pamcenje.povuci(url); greska(g); }
     })());
     return p;
@@ -131,7 +132,18 @@ export async function istrazi(rad: string, o: OpcijeIstrage): Promise<Istraga> {
     await Promise.all(Array.from({ length: Math.min(agenata, red.length) }, async () => { for (let x; (x = red.shift()) !== undefined;) await radi(x); }));
   };
 
-  await uRedu(pamcenje.kandidati(rad), (k) => pogledaj(k.url, true));
+  // Zapamcene stranice usporeduju se na vise jezgri. Sto tako ne uspije, usporedit ce `pogledaj`.
+  const izPamcenja = pamcenje.kandidati(rad);
+  if (izPamcenja.length >= 6) {
+    const jezgre = naViseJezgri(rad, o.jezgri);
+    try {
+      await uRedu(izPamcenja, async ({ url }) => {
+        const s = pamcenje.spremljena(url);
+        if (s && !isteklo()) await uRoku(Promise.resolve(jezgre.usporedi(s.tekst))).then((p) => { izracunato.set(url, p); }, () => {});
+      });
+    } finally { jezgre.zatvori(); }
+  }
+  await uRedu(izPamcenja, (k) => pogledaj(k.url, true));
   if (o.zbirke) {
     const zbirke = o.zbirke, jezgre = naViseJezgri(rad, o.jezgri), nadeno: (() => void)[] = [];
     try {

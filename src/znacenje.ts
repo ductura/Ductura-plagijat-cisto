@@ -14,16 +14,21 @@ export interface ModelZnacenja {
   /** Najmanja blizina za prikaz, izmjerena za ovaj model. */
   readonly prag: number;
   vektori(recenice: readonly string[]): Promise<Vektor[]>;
+  /** Brza, manje tocna inacica istog modela. Samo bira parove; o svakoj oznaci odlucuje `vektori`. */
+  sito?(recenice: readonly string[]): Promise<Vektor[]>;
 }
 
 /** Ista recenica racuna se jednom: rad se usporedjuje, a zatim i upisuje u zbirku. */
 export function zapamti(model: ModelZnacenja): ModelZnacenja {
-  const pamti = new Map<string, Vektor>();
-  return { oznaka: model.oznaka, prag: model.prag, vektori: async (t) => {
-    const nove = [...new Set(t.filter((x) => !pamti.has(x)))];
-    if (nove.length > 0) (await model.vektori(nove)).forEach((v, i) => pamti.set(nove[i], v));
-    return t.map((x) => pamti.get(x)!);
-  } };
+  const uz = (racunaj: (t: readonly string[]) => Promise<Vektor[]>) => {
+    const pamti = new Map<string, Vektor>();
+    return async (t: readonly string[]): Promise<Vektor[]> => {
+      const nove = [...new Set(t.filter((x) => !pamti.has(x)))];
+      if (nove.length > 0) (await racunaj(nove)).forEach((v, i) => pamti.set(nove[i], v));
+      return t.map((x) => pamti.get(x)!);
+    };
+  };
+  return { oznaka: model.oznaka, prag: model.prag, vektori: uz((t) => model.vektori(t)), ...(model.sito && { sito: uz((t) => model.sito!(t)) }) };
 }
 
 export interface MogucaSlicnost {
@@ -131,7 +136,7 @@ export async function vektoriRecenica(model: ModelZnacenja, r: readonly Recenica
   }
   const ustaljene = await u;
   return r.map((x, i) => ({ raspon: x.raspon, vektor: v[i] }))
-    .filter(({ vektor }) => !ustaljene.some((w) => w.reduce((z, a, i) => z + a * vektor[i], 0) >= model.prag));
+    .filter(({ vektor }) => vektor.length === 0 || !ustaljene.some((w) => w.reduce((z, a, i) => z + a * vektor[i], 0) >= model.prag));
 }
 
 /** Navod unutar recenice ili odmah iza nje; navod susjedne recenice ne vrijedi. */

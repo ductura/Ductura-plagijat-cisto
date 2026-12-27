@@ -9,7 +9,10 @@ export type Usporedi = (tekst: string) => Promise<Podudaranje[]> | Podudaranje[]
 /** Usporeduju se samo dijelovi koji s radom dijele niz rijeci; mjesta u nalazu vrijede za rad, ne za cijeli izvor. */
 export function usporedivac(rad: string): (tekst: string) => Podudaranje[] {
   const nizoviRada = skupNizova(rad), prilagodi = prilagoditelj(rad);
-  return (tekst) => provjeriPodudarnost(rad, new ZbirkaUMemoriji([{ id: "x", vrsta: "izvor", tekst: zajednickiDijelovi(nizoviRada, prilagodi(tekst)) }])).podudaranja;
+  return (tekst) => {
+    const dijelovi = zajednickiDijelovi(nizoviRada, prilagodi(tekst));
+    return dijelovi ? provjeriPodudarnost(rad, new ZbirkaUMemoriji([{ id: "x", vrsta: "izvor", tekst: dijelovi }])).podudaranja : [];
+  };
 }
 
 /** Jedna jezgra ostaje posluzitelju. Radnik koji padne prijavi gresku za svoj dokument, a ostali nastavljaju. */

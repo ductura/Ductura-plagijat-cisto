@@ -5,7 +5,7 @@ import { doiStavke } from "../crossref.ts";
 import type { Raspon } from "../navodi.ts";
 import { stavkeLiterature } from "../popis-radova.ts";
 import type { Dohvat } from "../pretraga-izvora.ts";
-import { navodUzRecenicu, receniceZaUsporedbu, vektoriRecenica, NAJVISE_RECENICA, type ModelZnacenja, type MogucaSlicnost } from "../znacenje.ts";
+import { navodUzRecenicu, receniceZaUsporedbu, vektoriRecenica, NAJVISE_RECENICA, type ModelZnacenja, type MogucaSlicnost, type RecenicaTeksta } from "../znacenje.ts";
 import type { StavkaLiterature } from "./literatura.ts";
 import { adresaTeksta, sazetak, type Djelo } from "./otvoreni.ts";
 
@@ -65,7 +65,31 @@ function dijeleRijeci(a: Set<string>, b: Set<string>): boolean {
 
 /** Uz vec nadjenu recenicu susjedna iz istog dijela istog izvora smije biti malo dalje: slucajan niz na oba mjesta je rijedak. */
 const SUSJEDNI_POPUST = 0.06, BLIZU = 2;
-const slicnost = (x: Float32Array | number[], y: Float32Array | number[]) => { let b = 0; for (let k = 0; k < y.length; k++) b += x[k] * y[k]; return b; };
+/** Recenica koju je sito odbacilo; ni s cim nije slicna. */
+const NISTA: number[] = [];
+const slicnost = (x: Float32Array | number[], y: Float32Array | number[]) => { if (x === NISTA || y === NISTA) return 0; let b = 0; for (let k = 0; k < y.length; k++) b += x[k] * y[k]; return b; };
+
+/** Brzi i puni model razlikuju se na istom paru najvise oko 0,02 (docs/30). */
+const RUB_SITA = 0.03;
+/** Puni model racuna samo recenice koje je brzi stavio blizu praga, i njihove susjede; ostale ne mogu dobiti oznaku. */
+async function prosijano(model: ModelZnacenja, moje: readonly RecenicaTeksta[], njihove: readonly (readonly RecenicaTeksta[])[], izvori: readonly IzvorZnacenja[]): Promise<ModelZnacenja> {
+  if (!model.sito) return model;
+  const guste = async (r: readonly RecenicaTeksta[]) => (await model.sito!(r.map((x) => x.tekst))).map((v) => Float32Array.from(v)), a = await guste(moje), korijeniMojih = moje.map((x) => korijeni(x.tekst)), nuzne = new Set<string>(), poznate = new Set([...moje, ...njihove.flat()].map((x) => x.tekst));
+  const uzmi = (r: readonly RecenicaTeksta[], i: number, rub: number) => { for (let k = Math.max(0, i - rub); k <= i + rub && k < r.length; k++) nuzne.add(r[k].tekst); };
+  for (const [izvor, r] of njihove.entries()) (await guste(r)).forEach((y, red) => {
+    let k: Set<string> | undefined;
+    a.forEach((x, i) => {
+      const b = slicnost(x, y);
+      if (b >= model.prag - RUB_SITA) { uzmi(moje, i, BLIZU); uzmi(r, red, BLIZU); }
+      else if (izvori[izvor].naveden && b >= PRAG_NAVEDENOG - RUB_SITA && dijeleRijeci(korijeniMojih[i], k ??= korijeni(r[red].tekst))) { uzmi(moje, i, 0); uzmi(r, red, 0); }
+    });
+  });
+  return { ...model, vektori: async (t) => {
+    const puni = t.filter((x) => nuzne.has(x) || !poznate.has(x)), v = puni.length ? await model.vektori(puni) : [];
+    let i = 0;
+    return t.map((x) => (nuzne.has(x) || !poznate.has(x) ? v[i++] : NISTA));
+  } };
+}
 
 /** Za svaku nepokrivenu recenicu najblizi izvor iznad praga. Ne ulazi u postotak. */
 export async function poZnacenju(rad: string, izvori: readonly IzvorZnacenja[], model: ModelZnacenja, pokriveno: readonly Raspon[]): Promise<{ izvora: number; nalazi: NalazZnacenja[] } | undefined> {
@@ -73,10 +97,11 @@ export async function poZnacenju(rad: string, izvori: readonly IzvorZnacenja[], 
   let ukupno = moje.length;
   const njihove = izvori.map((i) => { const r = receniceZaUsporedbu(i.tekst); ukupno += r.length; return ukupno > NAJVISE_RECENICA ? [] : r; });
   if (moje.length > NAJVISE_RECENICA) return undefined;
-  const a = await vektoriRecenica(model, moje), nalazi: NalazZnacenja[] = [], naj = a.map(() => ({ b: model.prag, izvor: -1, r: [0, 0] as Raspon, red: -1 })), vektori: Awaited<ReturnType<typeof vektoriRecenica>>[] = [];
+  const uzi = await prosijano(model, moje, njihove, izvori);
+  const a = await vektoriRecenica(uzi, moje), nalazi: NalazZnacenja[] = [], naj = a.map(() => ({ b: model.prag, izvor: -1, r: [0, 0] as Raspon, red: -1 })), vektori: Awaited<ReturnType<typeof vektoriRecenica>>[] = [];
   const blage = a.map(() => ({ b: PRAG_NAVEDENOG, izvor: -1, r: [0, 0] as Raspon, red: -1 })), moji = a.map((x) => korijeni(rad.slice(...x.raspon)));
   for (const [izvor, r] of njihove.entries()) {
-    vektori.push(await vektoriRecenica(model, r));
+    vektori.push(await vektoriRecenica(uzi, r));
     vektori[izvor].forEach((y, red) => a.forEach((x, i) => {
       const b = slicnost(x.vektor, y.vektor);
       if (b >= naj[i].b) naj[i] = { b, izvor, r: y.raspon, red };

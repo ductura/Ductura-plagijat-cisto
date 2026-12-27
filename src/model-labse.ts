@@ -26,19 +26,23 @@ export async function ucitajLabse(mapa = MAPA_MODELA): Promise<ModelZnacenja> {
   env.allowRemoteModels = false;
   env.localModelPath = mapa;
   const f = await pipeline("feature-extraction", LABSE.ime, { dtype: "fp32" });
+  // Brzu inacicu na ovom racunalu slozi `alati/brzi-model.py`; bez nje sve radi isto, samo sporije.
+  const brzi = existsSync(join(mapa, LABSE.ime, "onnx/model_quantized.onnx")) ? await pipeline("feature-extraction", LABSE.ime, { dtype: "q8" }) : undefined;
+  const racunaj = async (g: typeof f, t: readonly string[]): Promise<number[][]> => {
+    // Slicne duljine idu zajedno: manje popune, brzi rad.
+    const red = t.map((_, i) => i).sort((a, b) => t[a].length - t[b].length);
+    const out: number[][] = new Array(t.length);
+    for (let i = 0; i < red.length; i += PO_SKUPINI) {
+      const dio = red.slice(i, i + PO_SKUPINI);
+      const v = (await g(dio.map((j) => t[j]), { pooling: "cls", normalize: true })).tolist() as number[][];
+      dio.forEach((j, k) => { out[j] = v[k]; });
+    }
+    return out;
+  };
   return {
     oznaka: `LaBSE@${LABSE.verzija.slice(0, 12)}`,
     prag: PRAG_LABSE,
-    async vektori(t) {
-      // Slicne duljine idu zajedno: manje popune, brzi rad.
-      const red = t.map((_, i) => i).sort((a, b) => t[a].length - t[b].length);
-      const out: number[][] = new Array(t.length);
-      for (let i = 0; i < red.length; i += PO_SKUPINI) {
-        const dio = red.slice(i, i + PO_SKUPINI);
-        const v = (await f(dio.map((j) => t[j]), { pooling: "cls", normalize: true })).tolist() as number[][];
-        dio.forEach((j, k) => { out[j] = v[k]; });
-      }
-      return out;
-    },
+    vektori: (t) => racunaj(f, t),
+    ...(brzi && { sito: (t: readonly string[]) => racunaj(brzi, t) }),
   };
 }

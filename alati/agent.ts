@@ -19,6 +19,7 @@ import { istrazi, type Istraga } from "../src/agent/istraga.ts";
 import { dohvatiLiteraturu, type StavkaLiterature } from "../src/agent/literatura.ts";
 import { dohvaceniZaZnacenje, izvoriZaZnacenje, poZnacenju } from "../src/agent/prijevodi.ts";
 import { imaModel, ucitajLabse } from "../src/model-labse.ts";
+import { zapamti, type ModelZnacenja } from "../src/znacenje.ts";
 import { Pamcenje } from "../src/agent/pamcenje.ts";
 import { opisOpsega, otvoriOrmar } from "../src/zbirke/ormar.ts";
 import { procitajRad } from "../src/citanje/index.ts";
@@ -45,7 +46,8 @@ for (const d of v.prilozi ? (await readdir(v.prilozi)).filter((x) => /\.(?:pdf|d
   prilozeno.push({ url, tekst: c.rad.tekst }); citac.naslovi.set(url, d.replace(/\.\w+$/, ""));
 }
 const otvori = jednom((url) => { const p = prilozeno.find((x) => x.url === url); return p ? Promise.resolve(p.tekst) : citac.tekst(url); });
-let dohvat: StavkaLiterature[] | undefined;
+let dohvat: StavkaLiterature[] | undefined, unaprijed: Promise<void> | undefined, ucitan: Promise<ModelZnacenja> | undefined;
+const model = () => (ucitan ??= ucitajLabse().then(zapamti));
 /** Prvi rezultat i konacni izvjestaj idu u istu datoteku; prva se otvorena sama osvjezava. */
 async function zapisi(i: Istraga, web: StanjePretrage, znacenje?: ZnacenjeRada) {
   const izvori = i.izvori.map(({ url, tekst, spremljeno: s }) => s ? { url, tekst, naslov: s.naslov, procitano: dan(new Date(s.procitano)) }
@@ -67,15 +69,21 @@ const brzo = await istrazi(rad.rad.tekst, { ...osnovno, ...PRVI_KORAK });
 await zapisi(brzo, { odlomaka: brzo.odlomaka, nepretrazeno: brzo.odlomaka, cijeliWeb: false, traje: true });
 console.log(`Prvi rezultat nakon ${((Date.now() - pocetak) / 1000).toFixed(1)} s, izvora: ${brzo.izvori.length}. Pretraga interneta još traje: ${v.izvjestaj}`);
 const r = await istrazi(rad.rad.tekst, { ...osnovno, rokMs: najdulje * 60_000, osvjezi, najviseOpcih, opca: haiku, trazilice: izravne(citac.bajtovi),
-  literatura: v["bez-dohvata"] ? undefined : async (pogledaj) => { dohvat = await dohvatiLiteraturu(rad.rad.tekst, { pamcenje, dohvati: citac.bajtovi, otvori, pogledaj, prije: literatura, prilozeno }); } });
+  literatura: v["bez-dohvata"] ? undefined : async (pogledaj) => { dohvat = await dohvatiLiteraturu(rad.rad.tekst, { pamcenje, dohvati: citac.bajtovi, otvori, pogledaj, prije: literatura, prilozeno }); unaprijed = poZnacenjuUnaprijed().catch(() => {}); } });
 for (const n of r.nalazi) console.log(`${n.rijeci} riječi (${n.kategorija})${n.izPamcenja ? ", iz pamćenja" : ""}: ${n.url}\n   ${rad.rad.tekst.slice(n.pocetak, n.kraj).replace(/\s+/g, " ").slice(0, 160)}`);
 console.log({ odlomaka: r.odlomaka, sIzvorom: r.rijeseno, nepretrazeno: r.nepretrazeno, neprocitano: r.neprocitano, ...r.trosak, usd: haiku?.usd ?? 0, greske: r.greske, pamcenje: pamcenje.stanje() });
+/** Dok pretraga jos ceka mrezu, procesor vec usporeduje rad s dohvacenom literaturom. Zavrsna usporedba uzima te vektore. */
+async function poZnacenjuUnaprijed(): Promise<void> {
+  const izvori = dohvaceniZaZnacenje(dohvat ?? [], (u) => pamcenje.spremljena(u));
+  if (imaModel() && izvori.length) await poZnacenju(rad.rad.tekst, izvori, await model(), []);
+}
 /** Prevedeni odlomci traze lokalni model (npm run model); bez njega izvjestaj kaze da ta usporedba nije provedena. */
 async function prevedeno(): Promise<ZnacenjeRada | undefined> {
   if (!imaModel()) return undefined;
+  await unaprijed;
   const dohvaceni = dohvaceniZaZnacenje(dohvat ?? [], (u) => pamcenje.spremljena(u)), imamo = new Set(dohvaceni.map((i) => i.url));
   const izvori = [...dohvaceni, ...(await izvoriZaZnacenje(rad.rad.tekst, citac.bajtovi, otvori, (g) => console.error(`Engleski izvor nije pročitan: ${(g as Error).message}`))).filter((i) => !imamo.has(i.url))];
-  const z = izvori.length ? await poZnacenju(rad.rad.tekst, izvori, await ucitajLabse(), r.nalazi.map((n) => [n.pocetak, n.kraj])) : undefined;
+  const z = izvori.length ? await poZnacenju(rad.rad.tekst, izvori, await model(), r.nalazi.map((n) => [n.pocetak, n.kraj])) : undefined;
   return z && { ...z, izvori };
 }
 const podaci = await zapisi(r, { odlomaka: r.odlomaka, nepretrazeno: r.nepretrazeno, ...(r.neprocitano && { neprocitano: r.neprocitano }), cijeliWeb: Boolean(haiku) }, await prevedeno().catch((g: Error) => { console.error(`Usporedba po značenju nije provedena: ${g.message}`); return undefined; }));
