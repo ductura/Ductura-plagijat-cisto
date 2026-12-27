@@ -67,6 +67,13 @@ export class Ormar {
     }
   }
   get dokumenata(): number { return this.#veliki?.opis.dokumenata ?? [...this.#dijelovi.values()].reduce((a, d) => a + d.opis.dokumenata, 0); }
+  /** Koliko je dokumenata iz koje zbirke, za prikaz opsega provjere. */
+  opseg(): { zbirka: string; dokumenata: number }[] {
+    const z = new Map<string, number>(), dodaj = (dio: string, n: number) => { const ime = dio.split("/")[0]; z.set(ime, (z.get(ime) ?? 0) + n); };
+    if (this.#veliki) for (const d of this.#veliki.opis.dijelovi) dodaj(d.dio, d.dokumenata);
+    else for (const [dio, d] of this.#dijelovi) dodaj(dio, d.opis.dokumenata);
+    return [...z].map(([zbirka, dokumenata]) => ({ zbirka, dokumenata }));
+  }
   get dijelova(): number { return this.#veliki?.opis.dijelovi.length ?? this.#dijelovi.size; }
   async kandidati(rad: string, najvise = zadano(rad), poDijelu = 5): Promise<Nalaz[]> {
     if (this.#veliki) return (await this.#veliki.kandidati(rad, najvise, poDijelu)).map((k) => ({ ...k, ...this.#veliki!.gdje(k.dokument) }));
@@ -86,3 +93,7 @@ export const dovrseniDijelovi = (korijen: string): string[] => readdirSync(korij
 
 /** Arhiva se zadaje okolinom, da kljuc ne prolazi kroz naredbeni redak. */
 export const otvoriOrmar = (mapa: string): Ormar => new Ormar(mapa, process.env.ZBIRKE_ARHIVA ? { adresa: process.env.ZBIRKE_ARHIVA, kljuc: process.env.ZBIRKE_KLJUC } : undefined);
+
+const NAZIVI: Record<string, string> = { znanje: "Radovi iz hrvatskih repozitorija (ZNANJE)", wikipedija: "Hrvatska Wikipedija", finepdfs: "Hrvatski PDF-ovi s interneta (FinePDFs)", fineweb: "Hrvatske web-stranice (FineWeb-2)", classla: "Hrvatske web-stranice (CLASSLA-web)", hrwac: "Hrvatske web-stranice (hrWaC)", hplt: "Hrvatske web-stranice (HPLT)" };
+const broj = new Intl.NumberFormat("hr-HR");
+export const opisOpsega = (o: ReturnType<Ormar["opseg"]>): string[] => o.map((x) => `${NAZIVI[x.zbirka.replace(/[-_\d].*$/, "")] ?? x.zbirka}: ${broj.format(x.dokumenata)} dokumenata`);

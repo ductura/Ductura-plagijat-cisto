@@ -31,13 +31,13 @@ export const oko = (t: string, [a, b]: Raspon) => ({
 /** `traje` je prvi rezultat: pretraga interneta jos nije gotova. */
 export interface StanjePretrage { odlomaka: number; nepretrazeno: number; cijeliWeb: boolean; traje?: true }
 
-export function podaciIzvjestaja(tekst: string, izvori: readonly ProcitanIzvor[], datum: string, web?: StanjePretrage, literatura?: ProvjeraLiterature) {
+export function podaciIzvjestaja(tekst: string, izvori: readonly ProcitanIzvor[], datum: string, web?: StanjePretrage, literatura?: ProvjeraLiterature, /** Zbirke s kojima je rad usporedjen, svaka u jednom retku. */ opseg?: readonly string[]) {
   const { izvori: udjeli, ...r } = provjeriPodudarnost(tekst, new ZbirkaUMemoriji(izvori.map((i, n) => ({ id: String(n), vrsta: "izvor", tekst: i.tekst }))), { bezPokrivenih: true });
   const s = new Set(r.podudaranja.map((p) => p.izvorId)), rijeci = new Map(udjeli.map((u) => [u.izvorId, u.rijeci]));
   const rasponi = new Map<string, ReturnType<typeof rasponiIzvora>>();
   const raspon = (id: string) => { let r = rasponi.get(id); if (!r) rasponi.set(id, r = rasponiIzvora(izvori[Number(id)].tekst)); return r; };
   return {
-    stanje: "gotovo", tekst, iskljucenja: [], znacenje: null, web, literatura,
+    stanje: "gotovo", tekst, iskljucenja: [], znacenje: null, web, literatura, opseg,
     izvori: [...s].sort((a, b) => (rijeci.get(b) ?? 0) - (rijeci.get(a) ?? 0)).map((id) => {
       const { url, naslov, procitano } = izvori[Number(id)];
       return { id, vrsta: "javni-izvor", naslov: naslov || url.replace(/^https?:\/\//, ""), autori: new URL(url).host, licenca: `pročitano ${procitano ?? datum}`, poveznica: url, rijeci: rijeci.get(id) ?? 0, iskljucen: false };
@@ -53,7 +53,7 @@ export function podaciIzvjestaja(tekst: string, izvori: readonly ProcitanIzvor[]
 export function izvjestajHtml(podaci: ReturnType<typeof podaciIzvjestaja>): string {
   const citaj = (f: string) => readFileSync(new URL(`../../prikaz/${f}`, import.meta.url));
   const css = citaj("izvjestaj.css").toString().replace(/url\("\.\/(pisma\/[\w-]+\.woff2)"\)/g, (_, f) => `url("data:font/woff2;base64,${citaj(f).toString("base64")}")`);
-  const js = ["dijelovi.js", "tekstovi.js", "izvjestaj.js"].map((f) => citaj(f).toString().replace(/^import .*$/gm, "").replace(/^export /gm, "")).join("\n");
+  const js = ["dijelovi.js", "tekstovi.js", "objasni.js", "izvjestaj.js"].map((f) => citaj(f).toString().replace(/^import .*$/gm, "").replace(/^export /gm, "")).join("\n");
   // "<" u podacima ne smije zatvoriti skriptu.
   const json = JSON.stringify(podaci).replaceAll("<", "\\u003c");
   return `<!doctype html>

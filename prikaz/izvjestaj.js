@@ -2,7 +2,8 @@
 // dvaju odlomaka desno. Student i nastavnik dobivaju isti prikaz; nastavnik
 // jos moze iskljuciti izvor. Ispis uvijek sadrzi sve.
 import { dijeloviTeksta, komadiOdlomka, nalazNa, redoslijed } from "./dijelovi.js";
-import { drugaGodina, literaturaOpis, povlacenje, IZUZETO, KATEGORIJE, mjesto, postotak, RAZLOZI, recenice, rijeci, T, vrijeme, dan, webOpis, ZNACENJE } from "./tekstovi.js";
+import { najvaznije, promjene, zapisIzvora, zasto } from "./objasni.js";
+import { drugaGodina, literaturaOpis, povlacenje, IZUZETO, KATEGORIJE, mjesto, POPRAVAK, postotak, RAZLOZI, recenice, rijeci, T, vrijeme, dan, webOpis, ZNACENJE } from "./tekstovi.js";
 
 /** Element; tekst uvijek ide kao tekst, nikad kao HTML. */
 function el(oznaka, svojstva = {}, ...djeca) {
@@ -132,12 +133,31 @@ export function prikaziIzvjestaj(korijen, x, radnje, original) {
     sadrzaj.replaceChildren(
       el("div", { class: "izvor" }, el("span", { class: "rb", "aria-label": `Izvor ${broj.get(i.id)}` }, String(broj.get(i.id))), el("div", {}, opisIzvora(i))),
       el("p", { class: "red", "data-kategorija": p.kategorija }, el("span", { class: "oznaka" }, naziv(p.kategorija)), el("span", { class: "gdje" }, gdje(p))),
+      p.kategorija !== "znacenje" && el("p", { class: "zasto" }, el("strong", {}, `${T.zasto}: `), zasto(x.tekst, p)),
       el("h3", {}, T.uRadu), el("blockquote", { class: "uradu", "data-kategorija": p.kategorija }, komadiOdlomka(x.tekst, p).map((k) => k.jednako ? el("span", { class: "jednako" }, k.tekst) : k.tekst)),
       el("h3", {}, T.uIzvoru), p.odlomakIzvora ? el("blockquote", { class: "uizvoru" }, p.okoIzvora?.prije, izvorni(p), p.okoIzvora?.poslije) : el("p", {}, T.bezOdlomka),
+      ...zamjene(p),
       ...(original && (p.sidroIzvora || p.stranicaIzvora) ? [el("a", { class: "gumb", target: "_blank", rel: "noopener", href: original(p.izvorId, p.sidroIzvora ?? `page=${p.stranicaIzvora}`) }, i.web ? T.kopija : `${T.original}, stranica ${p.stranicaIzvora}`)] : []),
       ...(/^[\w.-]+\/\d+\.(?:pdf|html)#/.test(p.kopija ?? "") ? [el("a", { class: "gumb", target: "_blank", rel: "noopener", href: p.kopija }, T.kopija)] : []),
       ...(/^https:\/\//.test(p.adresaMjesta ?? "") ? [el("a", { class: p.kopija || p.sidroIzvora ? "gumb tihi" : "gumb", target: "_blank", rel: "noopener noreferrer", href: p.adresaMjesta }, !original && p.stranicaIzvora ? `${T.naMjestu}, stranica ${p.stranicaIzvora}` : T.naMjestu)] : []),
-      ...(i.vrsta === "predani-rad" ? [el("p", {}, T.samoOdlomak)] : []));
+      ...(i.vrsta === "predani-rad" ? [el("p", {}, T.samoOdlomak)] : []), ...popravak(p, i));
+  }
+  const ZAMJENA = 12;
+  function zamjene(p) {
+    const z = p.kategorija === "znacenje" ? [] : (promjene(x.tekst, p) ?? []).filter((y) => y.rad && y.izvor);
+    return z.length === 0 ? [] : [el("h3", {}, T.zamijenjeno), el("ul", { class: "zamjene" }, z.slice(0, ZAMJENA).map((y) => el("li", {}, el("span", {}, y.izvor), el("span", { "aria-label": "u radu" }, " → "), el("b", {}, y.rad)))),
+      ...(z.length > ZAMJENA ? [el("p", { class: "napomena" }, T.josZamjena(z.length - ZAMJENA))] : [])];
+  }
+  function popravak(p, i) {
+    if (!POPRAVAK[p.kategorija]) return [];
+    const zapis = zapisIzvora(i, dan(Date.now())), polje = zapis && el("p", { class: "zapis", tabindex: -1 }, zapis);
+    const gumb = zapis && el("button", { type: "button", class: "gumb tihi", onclick: async () => {
+      // Bez dopustenja za medjuspremnik tekst ostaje oznacen, pa ga student prenese tipkovnicom.
+      getSelection().selectAllChildren(polje);
+      await navigator.clipboard?.writeText(zapis).then(() => { gumb.textContent = T.preneseno; }, () => {});
+    } }, T.prenesi);
+    return [el("details", { class: "popravak" }, el("summary", {}, T.popravak), el("p", {}, POPRAVAK[p.kategorija]),
+      zapis && [el("h4", {}, T.zapisIzvora), polje, gumb, el("p", { class: "napomena" }, T.zapisPomoc)])];
   }
 
   function natrag() {
@@ -235,13 +255,26 @@ export function prikaziIzvjestaj(korijen, x, radnje, original) {
     })));
   }
 
+  /** Kratak popis za pocetak; ima smisla tek kad je mjesta vise nego sto ih stane u njega. */
+  function prvoPogledajte() {
+    const n = najvaznije(r.podudaranja);
+    return r.podudaranja.length > n.length && n.length > 1 && el("section", { class: "prvo" }, el("h2", {}, T.prvoPogledajte),
+      el("ol", {}, n.map((m) => el("li", { "data-kategorija": nalazi[m].kategorija }, el("button", { type: "button", class: "odlomak", onclick: () => odaberi(m, true) },
+        el("span", { class: "oznaka" }, naziv(nalazi[m].kategorija)), el("span", { class: "gdje" }, gdje(nalazi[m])), el("span", { class: "isjecak" }, x.tekst.slice(nalazi[m].pocetak, nalazi[m].kraj)))))),
+      el("p", { class: "napomena" }, T.prvoNapomena));
+  }
+  function opseg() {
+    return x.opseg && el("section", {}, el("h2", {}, T.gdjeTrazeno), el("ul", { class: "opseg" }, x.opseg.map((o) => el("li", {}, o)), el("li", {}, webOpis(x.web))),
+      el("h3", {}, T.gdjeNije), el("ul", { class: "opseg" }, T.nijeTrazeno.map((o) => el("li", {}, o))), el("p", { class: "napomena" }, T.nijeTrazenoNapomena));
+  }
+
   const djelomicno = r.neprocitaneStranice.length > 0;
   const ima = r.postotak !== null, plohe = ima ? [["izvori", "Izvori"], ["vrste", "Vrste"], ["nije", "Nije uspoređeno"]] : [["nije", "Nije uspoređeno"]];
   const sadrzaji = {
-    izvori: () => [el("section", {}, el("h2", {}, "Izvori"), r.podudaranja.length === 0 ? el("p", {}, x.web?.traje ? T.bezPodudaranjaZasad : T.bezPodudaranja) : popis(false), r.pokrivenih > 0 && el("p", { class: "napomena" }, `Nije prikazano kratkih podudaranja koja u cijelosti pokriva dulji nalaz iz drugog izvora: ${r.pokrivenih}. Postotak je isti.`), x.web !== undefined && el("p", { class: "napomena" }, webOpis(x.web))), znacenje(), literatura(), iskljuceni()],
+    izvori: () => [prvoPogledajte(), el("section", {}, el("h2", {}, "Izvori"), r.podudaranja.length === 0 ? el("p", {}, x.web?.traje ? T.bezPodudaranjaZasad : T.bezPodudaranja) : popis(false), r.pokrivenih > 0 && el("p", { class: "napomena" }, `Nije prikazano kratkih podudaranja koja u cijelosti pokriva dulji nalaz iz drugog izvora: ${r.pokrivenih}. Postotak je isti.`), x.web !== undefined && el("p", { class: "napomena" }, webOpis(x.web))), znacenje(), literatura(), iskljuceni()],
     vrste: () => [el("fieldset", { class: "filtri" }, el("legend", {}, "Kategorije"), Object.entries(KATEGORIJE).map(([k, o]) => filtar(k, o, rijeci(r.poKategoriji[k]))),
       x.znacenje && filtar("znacenje", ZNACENJE, recenice(poZnacenju.length)), el("small", { class: "samo-zaslon" }, T.filtriNapomena))],
-    nije: () => [el("section", {}, el("h2", {}, "Što ne ulazi u postotak"),
+    nije: () => [opseg(), el("section", {}, el("h2", {}, "Što ne ulazi u postotak"),
       r.izuzeto.mjesta.length > 0 && el("p", {}, T.izuzetoNapomena),
       izuzeto("literatura", r.izuzeto.literatura), izuzeto("biljeska", r.izuzeto.biljeske), izuzeto("predlozak", r.izuzeto.predlozak),
       el("p", {}, `Ne ulaze ni podudaranja kraća od ${r.postavke.najmanjeRijeci} riječi.`)),

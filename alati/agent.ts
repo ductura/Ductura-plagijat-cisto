@@ -13,7 +13,7 @@ import { izvjestajHtml, podaciIzvjestaja, type StanjePretrage } from "../src/age
 import { spremiKopije } from "../src/agent/kopije.ts";
 import { istrazi, type Istraga } from "../src/agent/istraga.ts";
 import { Pamcenje } from "../src/agent/pamcenje.ts";
-import { otvoriOrmar } from "../src/zbirke/ormar.ts";
+import { opisOpsega, otvoriOrmar } from "../src/zbirke/ormar.ts";
 import { procitajRad } from "../src/citanje/index.ts";
 import { Crossref, dopuniCrossrefom } from "../src/crossref.ts";
 import { LektinPopis, LokalniPopis, provjeriLiteraturu, type ProvjeraLiterature } from "../src/popis-radova.ts";
@@ -34,7 +34,7 @@ await mkdir(dirname(v.izvjestaj), { recursive: true });
 async function zapisi(i: Istraga, web: StanjePretrage) {
   const izvori = i.izvori.map(({ url, tekst, spremljeno: s }) => s ? { url, tekst, naslov: s.naslov, procitano: dan(new Date(s.procitano)) }
     : { url, tekst, naslov: citac.naslovi.get(url), pdf: citac.pdf.get(url), html: citac.html.get(url) });
-  const podaci = podaciIzvjestaja(rad.rad.tekst, izvori, datum, web, await (web.traje ? literatura : saStranima));
+  const podaci = podaciIzvjestaja(rad.rad.tekst, izvori, datum, web, await (web.traje ? literatura : saStranima), [...(zbirke ? opisOpsega(zbirke.opseg()) : []), `Stranice koje je sustav već čitao: ${pamcenje.stanje().stranica}`]);
   await spremiKopije(v.izvjestaj, izvori, podaci, datum);
   await writeFile(v.izvjestaj, izvjestajHtml(podaci));
   return podaci;
@@ -45,7 +45,8 @@ const popis = LEKTA_URL && LEKTA_KLJUC ? new LektinPopis(LEKTA_URL, LEKTA_KLJUC)
 const literatura: Promise<ProvjeraLiterature | undefined> = popis ? provjeriLiteraturu(rad.rad.tekst, popis).catch((g: Error) => { console.error(`Literatura nije provjerena: ${g.message}`); return undefined; }) : Promise.resolve(undefined);
 // Crossref dopusta jedan upit u sekundi, pa strani radovi ulaze tek u konacni izvjestaj.
 const saStranima = literatura.then((l) => dopuniCrossrefom(rad.rad.tekst, l ?? null, new Crossref())).catch(() => literatura);
-const osnovno = { pamcenje, zbirke: v.zbirke ? otvoriOrmar(v.zbirke) : undefined, otvori, naslov: (url: string) => citac.naslovi.get(url), pusti: citac.pusti, agenata };
+const zbirke = v.zbirke ? otvoriOrmar(v.zbirke) : undefined;
+const osnovno = { pamcenje, zbirke, otvori, naslov: (url: string) => citac.naslovi.get(url), pusti: citac.pusti, agenata };
 const brzo = await istrazi(rad.rad.tekst, { ...osnovno, ...PRVI_KORAK });
 await zapisi(brzo, { odlomaka: brzo.odlomaka, nepretrazeno: brzo.odlomaka, cijeliWeb: false, traje: true });
 console.log(`Prvi rezultat nakon ${((Date.now() - pocetak) / 1000).toFixed(1)} s, izvora: ${brzo.izvori.length}. Pretraga interneta još traje: ${v.izvjestaj}`);

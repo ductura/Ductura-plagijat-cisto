@@ -6,6 +6,12 @@ export const KATEGORIJE = {
   "own-earlier": { naziv: "Vlastiti raniji rad", opis: "Podudara se s ranijim radom iste osobe.", broji: true },
   "correctly-cited": { naziv: "Citat s navodom", opis: "U navodnicima je i ima izvor. Ne ulazi u postotak.", broji: false },
 };
+/** Sto student moze uciniti; ne savjetuje kako promijeniti tekst da se podudaranje ne vidi. */
+export const POPRAVAK = {
+  "uncited": "Ako je tekst preuzet doslovno, stavite ga u navodnike i navedite izvor. Ako je misao prepričana, uz nju navedite izvor.",
+  "cited-without-quotes": "Doslovno preuzet tekst stavite u navodnike. Navod koji već stoji ostaje.",
+  "own-earlier": "Navedite raniji rad i s nastavnikom provjerite smije li se isti tekst ponovno predati.",
+};
 /** Stoji izvan kategorija podudaranja jer se ne broji ni u jedan zbroj. */
 export const ZNACENJE = { naziv: "Moguća sličnost po značenju", opis: "Rečenica govori slično kao izvor, drugim riječima ili na drugom jeziku. Ne ulazi u postotak." };
 /** Dijelovi rada koji se ne usporedjuju; mjesta se uvijek mogu otvoriti. */
@@ -56,6 +62,20 @@ export const T = {
   pokazi: "Pokaži u radu",
   uRadu: "U radu",
   uIzvoru: "U izvoru",
+  zasto: "Zašto je označeno",
+  zamijenjeno: "Zamijenjene riječi",
+  josZamjena: (n) => `Još zamjena: ${n}.`,
+  popravak: "Kako urediti",
+  zapisIzvora: "Podaci o izvoru za popis literature",
+  zapisPomoc: "Oblik zapisa uskladite s uputama fakulteta.",
+  prenesi: "Prenesi u međuspremnik",
+  preneseno: "Preneseno",
+  prvoPogledajte: "Prvo pogledajte",
+  prvoNapomena: "Najdulja podudaranja, s prednošću onih bez navoda. Ostala su u popisu izvora.",
+  gdjeTrazeno: "Gdje je traženo",
+  gdjeNije: "Nije traženo",
+  nijeTrazeno: ["knjige i članci koji nisu slobodno dostupni", "neobjavljeni radovi drugih studenata", "tekst preveden s drugog jezika"],
+  nijeTrazenoNapomena: "Podudaranje s tim izvorima ova provjera ne može pokazati.",
   samoOdlomak: "Iz drugog rada vide se samo odlomak, kolegij i akademska godina.",
   filtriNapomena: "Odabir mijenja samo prikaz. Postotak ostaje isti.",
   bezOdlomka: "Odlomak izvora nije dostupan.",

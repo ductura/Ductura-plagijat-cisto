@@ -20,7 +20,7 @@ import { DemoDomacin, napuni, napuniIzMape } from "./domacin.ts";
 import { PRIMJER } from "./podaci.ts";
 
 const VRATA = Number(process.env.PORT ?? 4173);
-const PRIKAZ = ["izvjestaj.html", "izvjestaj.css", "izvjestaj.js", "dijelovi.js", "tekstovi.js", "stranica.js", "pisma/Literata-latin.woff2", "pisma/Literata-latin-ext.woff2"];
+const PRIKAZ = ["izvjestaj.html", "izvjestaj.css", "izvjestaj.js", "dijelovi.js", "tekstovi.js", "objasni.js", "stranica.js", "pisma/Literata-latin.woff2", "pisma/Literata-latin-ext.woff2"];
 const DATOTEKE = new Map([["/", "../demo/index.html"], ...PRIKAZ.map((x): [string, string] => [`/prikaz/${x}`, `../prikaz/${x}`])]);
 const VRSTE: Record<string, string> = { html: "text/html; charset=utf-8", css: "text/css; charset=utf-8", js: "text/javascript; charset=utf-8", woff2: "font/woff2" };
 

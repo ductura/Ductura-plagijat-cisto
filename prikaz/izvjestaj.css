@@ -102,6 +102,18 @@ legend { padding: 0; font-size: 17px; font-weight: 500; margin-block-end: 6px; }
 .odlomak:hover { color: var(--accent); }
 .gdje { font-size: 13px; color: var(--ink-3); }
 .odlomci blockquote { color: var(--ink-2); }
+.ploha h3, .popravak h4 { margin-top: 14px; }
+.opseg + .napomena { margin-top: 6px; }
+.zasto { padding: 10px 14px; border-left: 3px solid var(--accent); }
+.zamjene, .opseg { padding-left: 0; list-style: none; }
+.zamjene li, .opseg li { padding-block: 4px; overflow-wrap: anywhere; }
+.zapis { user-select: all; padding: 10px 14px; border-radius: 6px; background: var(--sheet); color: var(--sheet-ink); overflow-wrap: anywhere; }
+.popravak > * + * { margin-top: 8px; }
+.popravak summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
+.popravak summary::before { content: "▸"; margin-right: 8px; color: var(--accent); }
+.popravak[open] summary::before { content: "▾"; }
+.prvo ol { padding-left: 0; list-style: none; }
+.isjecak { flex-basis: 100%; overflow: hidden; color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; margin-bottom: 14px; }
 form { display: grid; gap: 6px; }
 form[hidden], .gumb[hidden] { display: none; }
 textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--field-rule); border-radius: 5px; background: var(--field); color: var(--ink); font: inherit; resize: vertical; }
