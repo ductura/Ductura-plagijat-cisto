@@ -15,7 +15,7 @@ export interface IzvorPretrage extends Trazilica { /** Bez toga trazilica dobiva
 export interface OpcaPretraga { naziv: string; trazi(odlomak: string): Promise<string[]> }
 export interface Nalaz { url: string; pocetak: number; kraj: number; rijeci: number; kategorija: Kategorija; izPamcenja: boolean }
 /** Velika gotova zbirka (src/zbirke/ormar.ts). Samo predlaze i daje tekst; o podudaranju odlucuje isti motor. */
-export interface Zbirke { kandidati(rad: string): { dio: string; dokument: number }[]; dokument(dio: string, i: number): Promise<{ url: string; tekst: string; naslov?: string; uvezeno: number }> }
+export interface Zbirke { kandidati(rad: string): Promise<{ dio: string; dokument: number }[]>; dokument(dio: string, i: number): Promise<{ url: string; tekst: string; naslov?: string; uvezeno: number }> }
 export interface OpcijeIstrage {
   zbirke?: Zbirke;
   /** Broj jezgri za usporedbu sa zbirkom; zadano sve osim jedne. */
@@ -125,7 +125,9 @@ export async function istrazi(rad: string, o: OpcijeIstrage): Promise<Istraga> {
   if (o.zbirke) {
     const zbirke = o.zbirke, jezgre = naViseJezgri(rad, o.jezgri), nadeno: (() => void)[] = [];
     try {
-      await uRedu(zbirke.kandidati(rad).map((k, i) => ({ ...k, i })), async ({ dio, dokument, i }) => {
+      // Nedostupan indeks je zabiljezena greska; provjera interneta svejedno ide dalje.
+      const kandidati = await uRoku(zbirke.kandidati(rad)).catch((g) => { greska(g); return []; });
+      await uRedu(kandidati.map((k, i) => ({ ...k, i })), async ({ dio, dokument, i }) => {
         if (isteklo()) return;
         try {
           const d = await uRoku(zbirke.dokument(dio, dokument));

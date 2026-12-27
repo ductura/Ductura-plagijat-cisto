@@ -9,7 +9,8 @@ import { normalizeWords } from "../plagijat.ts";
 
 /** Upisuje se svaki UZORAK-ti niz, po vrijednosti otiska, pa isti niz u radu i u izvoru uvijek dobije istu odluku. */
 export const UZORAK = 3;
-const DIJELOVA = 64, DOKUMENATA = 2 ** 24, PROZOR = 100, U_PRETINCU = 16, CEST = 500;
+export const DIJELOVA = 64, DOKUMENATA = 2 ** 24;
+const PROZOR = 100, U_PRETINCU = 16, CEST = 500;
 
 const poznati = new Map<string, [number, number]>();
 function hashKorijena(r: string): [number, number] {
@@ -71,7 +72,7 @@ export function zajednickiDijelovi(nizoviRada: ReadonlySet<number>, tekst: strin
 }
 export const skupNizova = (tekst: string): Set<number> => new Set(nizovi(tekst, 1).map((x) => x.v * 256 + x.n));
 
-interface Opis { inacica: 1; bitova: number; dokumenata: number; zapisa: number; dijelovi: number[] }
+export interface Opis { inacica: 1; bitova: number; dokumenata: number; zapisa: number; dijelovi: number[] }
 
 /** Gradi indeks: zapisi idu u 64 privremene datoteke po otisku, a svaka se na kraju slozi zasebno, pa memorija ne raste sa zbirkom. */
 export class Graditelj {
@@ -132,6 +133,28 @@ export function poDijelovima<T extends Kandidat>(k: T[], najvise: number, poDije
     .filter((y) => y.red < poDijelu).sort((a, b) => a.red - b.red).slice(0, najvise).map((y) => y.x);
 }
 
+/** Dokumenti s barem dva niza u istih stotinjak rijeci rada; rijedak niz vrijedi vise. `nadeno` ide redom kroz rad. */
+export function bodovi(nadeno: readonly { mjesto: number; dokumenti: ArrayLike<number> }[], cest: number, najvise: number, poDijelu: number, modul = 2 ** 32): Kandidat[] {
+  const mjesta = new Map<number, { mjesto: number; tezina: number }[]>();
+  for (const { mjesto, dokumenti: s } of nadeno) {
+    if (!s.length || s.length > cest) continue;
+    const x = { mjesto, tezina: Math.log2((2 * cest) / s.length) };
+    for (let i = 0; i < s.length; i++) { const id = s[i] % modul, m = mjesta.get(id); if (m) m.push(x); else mjesta.set(id, [x]); }
+  }
+  const izlaz: Kandidat[] = [];
+  for (const [dokument, p] of mjesta) {
+    if (p.length < 2) continue;
+    const g: Kandidat = { dokument, pogodaka: 0, tezina: 0, mjesto: 0 };
+    for (let a = 0, b = 0, t = 0; b < p.length; b++) {
+      t += p[b].tezina;
+      while (p[b].mjesto - p[a].mjesto > PROZOR) t -= p[a++].tezina;
+      if (b > a && t > g.tezina) { g.pogodaka = b - a + 1; g.tezina = t; g.mjesto = p[a].mjesto; }
+    }
+    if (g.pogodaka) izlaz.push(g);
+  }
+  return poDijelovima(izlaz, najvise, poDijelu);
+}
+
 export class VelikiIndeks {
   readonly opis: Opis;
   #mapa: string; #f = new Map<number, number>();
@@ -159,27 +182,13 @@ export class VelikiIndeks {
   }
   /** Dokumenti koji s radom dijele barem dva niza u istih stotinjak rijeci, po dijelu rada najvise `poDijelu`. */
   kandidati(rad: string, najvise = 60, poDijelu = 3): Kandidat[] {
-    const mjesta = new Map<number, { mjesto: number; tezina: number }[]>(), vec = new Set<number>();
+    const vec = new Set<number>(), nadeno: { mjesto: number; dokumenti: ArrayLike<number> }[] = [];
     for (const { v, n, mjesto } of nizovi(rad)) {
       if (vec.has(v * 256 + n)) continue;
       vec.add(v * 256 + n);
-      const s = this.#dokumenti(v, n);
-      if (!s.length || s.length > CEST) continue;
-      const x = { mjesto, tezina: Math.log2((2 * CEST) / s.length) };
-      for (const z of s) { const id = z % DOKUMENATA, m = mjesta.get(id); if (m) m.push(x); else mjesta.set(id, [x]); }
+      nadeno.push({ mjesto, dokumenti: this.#dokumenti(v, n) });
     }
-    const izlaz: Kandidat[] = [];
-    for (const [dokument, p] of mjesta) {
-      if (p.length < 2) continue;
-      const g: Kandidat = { dokument, pogodaka: 0, tezina: 0, mjesto: 0 };
-      for (let a = 0, b = 0, t = 0; b < p.length; b++) {
-        t += p[b].tezina;
-        while (p[b].mjesto - p[a].mjesto > PROZOR) t -= p[a++].tezina;
-        if (b > a && t > g.tezina) { g.pogodaka = b - a + 1; g.tezina = t; g.mjesto = p[a].mjesto; }
-      }
-      if (g.pogodaka) izlaz.push(g);
-    }
-    return poDijelovima(izlaz, najvise, poDijelu);
+    return bodovi(nadeno, CEST, najvise, poDijelu, DOKUMENATA);
   }
   zatvori(): void { for (const f of this.#f.values()) closeSync(f); this.#f.clear(); }
 }

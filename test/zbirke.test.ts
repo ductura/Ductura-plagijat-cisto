@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, renameSync, rmSync, statSync } from "node:fs";
+import { spojiIndekse } from "../src/zbirke/veliki.ts";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -33,12 +34,12 @@ test("ormar nalazi izvor doslovnog i izmijenjenog odlomka i vraca cijeli dokumen
   assert.equal(o.dijelova, 2);
   for (const [i, svaka] of [[7, 0], [120, 0], [299, 0], [42, 6], [201, 6]]) {
     const rad = [...slucajan(9000 + i, 300), ...tekstovi[i].slice(100, 200).map((w, k) => (svaka && k % svaka === 0 ? "promijenjeno" : w)), ...slucajan(8000 + i, 300)].join(" ");
-    const k = o.kandidati(rad)[0], d = await o.dokument(k.dio, k.dokument);
+    const k = (await o.kandidati(rad))[0], d = await o.dokument(k.dio, k.dokument);
     assert.equal(d.url, `https://primjer.hr/${i}`);
     assert.equal(d.tekst, tekstovi[i].join(" "));
   }
   // Zapis nosi samo dio otiska, pa se poneki slucajan par ne moze iskljuciti; preuzet odlomak ima ih puno vise.
-  assert.ok(o.kandidati(slucajan(777_777, 500).join(" ")).every((k) => k.pogodaka <= 3));
+  assert.ok((await o.kandidati(slucajan(777_777, 500).join(" "))).every((k) => k.pogodaka <= 3));
   o.zatvori();
 }));
 
@@ -93,7 +94,7 @@ test("stisnuta zbirka ide trojici radnika, nastavlja gdje je stala i ne dira got
   await uveziTok("classla", m, tok(65), 10);
   const o = new Ormar(m);
   assert.deepEqual([o.dokumenata, statSync(prvi).mtimeMs], [64, prije]);
-  const k = o.kandidati(slucajan(65, 120).slice(20, 100).join(" "))[0];
+  const k = (await o.kandidati(slucajan(65, 120).slice(20, 100).join(" ")))[0];
   assert.equal((await o.dokument(k.dio, k.dokument)).url, "https://primjer.hr/64");
   o.zatvori();
 }));
@@ -139,14 +140,17 @@ test("provjera rada koristi zbirku, a tekst dohvaca iz arhive kad nije na disku"
 
   const put = join(m, "z", "000", "tekst.zst"), sadrzaj = readFileSync(put), zahtjevi: [string, string, string][] = [];
   renameSync(put, `${put}.negdje`);
-  const dohvati = (async (u: string, o: { headers: Record<string, string> }) => {
+  const dohvati = (async (u: string, o: { method?: string; headers: Record<string, string> }) => {
+    if (o.method === "HEAD") { zahtjevi.push([u, "HEAD", o.headers.authorization]); return new Response(null, { status: 302, headers: { location: "https://pohrana.primjer.hr/potpis" } }); }
     zahtjevi.push([u, o.headers.range, o.headers.authorization]);
     const [a, b] = o.headers.range.match(/\d+/g)!.map(Number);
     return new Response(new Uint8Array(sadrzaj.subarray(a, b + 1)), { status: 206 });
   }) as unknown as typeof fetch;
   const d = await provjeri(new Ormar(m, { adresa: "https://arhiva.primjer.hr", kljuc: "k", dohvati }));
   assert.deepEqual(d.nalazi, s.nalazi);
-  assert.deepEqual([zahtjevi[0][0], zahtjevi[0][2]], ["https://arhiva.primjer.hr/z/000/tekst.zst", "Bearer k"]);
+  assert.deepEqual(zahtjevi[0], ["https://arhiva.primjer.hr/z/000/tekst.zst", "HEAD", "Bearer k"]);
+  // Kljuc arhive ne smije otici posluzitelju na koji ona preusmjeri.
+  assert.ok(zahtjevi.length > 1 && zahtjevi.slice(1).every((z) => z[0] === "https://pohrana.primjer.hr/potpis" && z[2] === undefined));
   // Bez teksta i bez arhive to je zabiljezena greska, a ne cist rad.
   const bez = await provjeri(new Ormar(m));
   assert.deepEqual([bez.nalazi.length, Object.keys(bez.greske)], [0, ["tekst nije na disku, a arhiva nije zadana"]]);
@@ -158,14 +162,14 @@ test("datoteka iz Dabra ne otvara se ponovno", () => {
   assert.equal(osvjezi("https://primjer.hr/clanak"), true);
 });
 
-test("sablonski odlomak iz mnogo dokumenata ne istiskuje izvor slabije podudarnog odlomka", mapa((m) => {
+test("sablonski odlomak iz mnogo dokumenata ne istiskuje izvor slabije podudarnog odlomka", mapa(async (m) => {
   const zakon = slucajan(1, 120), izvor = slucajan(2, 300), p = new Pisac(join(m, "z"));
   for (let i = 0; i < 80; i++) p.dodaj({ url: `https://primjer.hr/zakon-${i}`, tekst: [...slucajan(100 + i, 100), ...zakon].join(" ") });
   p.dodaj({ url: "https://primjer.hr/izvor", tekst: izvor.join(" ") }); // redni broj 80
   p.zavrsi();
   const rad = [...zakon, ...slucajan(9001, 300), ...izvor.slice(100, 180).map((w, i) => (i % 5 === 4 ? "promijenjeno" : w)), ...slucajan(9002, 100)].join(" ");
   const o = new Ormar(m);
-  assert.ok(o.kandidati(rad, 6).some((k) => k.dokument === 80));
+  assert.ok((await o.kandidati(rad, 6)).some((k) => k.dokument === 80));
   o.zatvori();
 }));
 
@@ -203,3 +207,30 @@ test("vise jezgri daje isti nalaz kao jedna, a zatvaranje ne ostavlja poslove da
   j.zatvori();
   assert.ok((await cekaju).every((x) => x.status === "rejected"));
 });
+
+test("spojeni indeks daje iste izvore kao odvojeni dijelovi, i kad su zapisi samo u arhivi", mapa(async (m) => {
+  // Dijelovi razlicite velicine imaju razlicit broj pretinaca.
+  const velicine = [3, 90, 40], dijelovi = velicine.map((n, d) => { const dio = `z/00${d}`, p = new Pisac(join(m, dio)); for (let i = 0; i < n; i++) p.dodaj({ url: `https://primjer.hr/${d}/${i}`, tekst: slucajan(1000 * d + i, 400).join(" ") }); p.zavrsi(); return dio; });
+  const rad = [[0, 2], [1, 77], [2, 39], [1, 0]].flatMap(([d, i]) => [...slucajan(9000 + d * 10 + i, 150), ...slucajan(1000 * d + i, 400).slice(120, 200)]).join(" ");
+  const trazi = async (o: Ormar) => { const k = await o.kandidati(rad), adrese = await Promise.all(k.filter((x) => x.pogodaka > 5).map(async (x) => (await o.dokument(x.dio, x.dokument)).url)); o.zatvori(); return adrese.sort(); };
+  const prije = await trazi(new Ormar(m));
+  assert.deepEqual(prije, ["https://primjer.hr/0/2", "https://primjer.hr/1/0", "https://primjer.hr/1/77", "https://primjer.hr/2/39"]);
+  const opis = spojiIndekse(m, dijelovi, join(m, "veliki"), 9);
+  assert.equal(opis.dokumenata, 133);
+  assert.deepEqual(await trazi(new Ormar(m)), prije);
+
+  const arhiva = join(m, "..", `${m.split(/[\\/]/).at(-1)}-arhiva`);
+  renameSync(m, arhiva); mkdirSync(join(m, "veliki"), { recursive: true });
+  try {
+    for (const f of ["opis.json", "kraj.bin"]) copyFileSync(join(arhiva, "veliki", f), join(m, "veliki", f));
+    let krnji = false;
+    const dohvati = (async (u: string, o: { method?: string; headers: Record<string, string> }) => {
+      if (o.method === "HEAD") return new Response(null, { status: 302, headers: { location: u } });
+      const [a, b] = o.headers.range.match(/\d+/g)!.map(Number);
+      return new Response(new Uint8Array(readFileSync(join(arhiva, new URL(u).pathname)).subarray(a, b + (krnji ? 0 : 1))), { status: 206 });
+    }) as unknown as typeof fetch;
+    assert.deepEqual(await trazi(new Ormar(m, { adresa: "https://arhiva.primjer.hr", dohvati })), prije);
+    krnji = true;
+    await assert.rejects(trazi(new Ormar(m, { adresa: "https://arhiva.primjer.hr", dohvati })), /krnji odgovor/);
+  } finally { rmSync(arhiva, { recursive: true, force: true }); }
+}));

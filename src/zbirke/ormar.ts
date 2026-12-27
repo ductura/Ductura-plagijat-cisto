@@ -1,9 +1,11 @@
 // Jedan dio velike zbirke na disku: stisnuti tekstovi, mjesto svakog dokumenta i zbijeni indeks (indeks.ts).
 // Dio je gotov tek kad postoji indeks/opis.json, pa se prekinut uvoz prepozna i ponovi samo za taj dio.
-import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, rmSync, statSync, writeFileSync, writeSync } from "node:fs";
+import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync, writeSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { constants, zstdCompressSync, zstdDecompressSync } from "node:zlib";
+import { Citac, type Arhiva } from "./arhiva.ts";
+import { SpojeniIndeks } from "./veliki.ts";
 import { Graditelj, poDijelovima, VelikiIndeks, type Kandidat } from "./indeks.ts";
 
 export interface Dokument { url: string; naslov?: string; autor?: string; izvor?: string; prava?: string; tekst: string }
@@ -45,49 +47,42 @@ export class Pisac {
 
 export interface Nalaz extends Kandidat { dio: string }
 
-/** Arhiva na daljinu: ondje su isti dijelovi pod istim putanjama. Kljuc ide samo toj adresi, ne i posluziteljima na koje ona preusmjeri. */
-export interface Arhiva { adresa: string; kljuc?: string; dohvati?: typeof fetch }
+export const VELIKI = "veliki";
+const zadano = (rad: string): number => Math.min(300, Math.max(40, Math.round(rad.length / 250)));
 
-/** Svi gotovi dijelovi ispod jedne mape (npr. znanje/000, finepdfs/001). Na disku moraju biti indeks i mjesta.bin; tekst moze ostati u arhivi. */
+/**
+ * Zbirke ispod jedne mape (npr. znanje/000, finepdfs/001). S mapom `veliki` trazi se po spojenom indeksu, pa na racunalu
+ * moraju biti samo ona dva mala popisa iz nje; bez nje svaki dio mora imati svoj indeks. Tekst u oba slucaja moze ostati u arhivi.
+ */
 export class Ormar {
-  #dijelovi = new Map<string, { indeks: VelikiIndeks; mapa: string; uvezeno: number }>(); #arhiva?: Arhiva;
+  #dijelovi = new Map<string, VelikiIndeks>(); #uvezeno = new Map<string, number>(); #veliki?: SpojeniIndeks; #c: Citac;
   constructor(korijen: string, arhiva?: Arhiva) {
-    this.#arhiva = arhiva;
-    for (const p of readdirSync(korijen, { recursive: true, encoding: "utf8" }).sort()) if (/(^|[\\/])indeks[\\/]opis\.json$/.test(p)) {
-      const dio = p.replace(/[\\/]?indeks[\\/]opis\.json$/, "").replaceAll("\\", "/"), mapa = join(korijen, dio), mjesta = join(mapa, "mjesta.bin");
-      if (existsSync(mjesta)) this.#dijelovi.set(dio, { indeks: new VelikiIndeks(join(mapa, "indeks")), mapa, uvezeno: statSync(mjesta).mtimeMs });
+    this.#c = new Citac(korijen, arhiva);
+    if (existsSync(join(korijen, VELIKI, "opis.json"))) {
+      this.#veliki = SpojeniIndeks.otvori(korijen, VELIKI, this.#c);
+      for (const d of this.#veliki.opis.dijelovi) this.#uvezeno.set(d.dio, d.uvezeno);
+    } else for (const dio of dovrseniDijelovi(korijen)) {
+      this.#dijelovi.set(dio, new VelikiIndeks(join(korijen, dio, "indeks")));
+      this.#uvezeno.set(dio, statSync(join(korijen, dio, "indeks", "opis.json")).mtimeMs);
     }
   }
-  get dokumenata(): number { return [...this.#dijelovi.values()].reduce((a, d) => a + d.indeks.opis.dokumenata, 0); }
-  get dijelova(): number { return this.#dijelovi.size; }
-  kandidati(rad: string, najvise = Math.min(300, Math.max(40, Math.round(rad.length / 250))), poDijelu = 5): Nalaz[] {
+  get dokumenata(): number { return this.#veliki?.opis.dokumenata ?? [...this.#dijelovi.values()].reduce((a, d) => a + d.opis.dokumenata, 0); }
+  get dijelova(): number { return this.#veliki?.opis.dijelovi.length ?? this.#dijelovi.size; }
+  async kandidati(rad: string, najvise = zadano(rad), poDijelu = 5): Promise<Nalaz[]> {
+    if (this.#veliki) return (await this.#veliki.kandidati(rad, najvise, poDijelu)).map((k) => ({ ...k, ...this.#veliki!.gdje(k.dokument) }));
     const sve: Nalaz[] = [];
-    for (const [dio, d] of this.#dijelovi) for (const k of d.indeks.kandidati(rad, najvise, poDijelu)) sve.push({ ...k, dio });
+    for (const [dio, d] of this.#dijelovi) for (const k of d.kandidati(rad, najvise, poDijelu)) sve.push({ ...k, dio });
     return poDijelovima(sve, najvise, poDijelu);
   }
   async dokument(dio: string, i: number): Promise<Dokument & { uvezeno: number }> {
-    const { mapa, uvezeno } = this.#dijelovi.get(dio)!, m = Buffer.alloc(MJESTO), fm = openSync(join(mapa, "mjesta.bin"), "r");
-    try { if (readSync(fm, m, 0, MJESTO, i * MJESTO) !== MJESTO) throw new Error(`nema dokumenta ${dio}/${i}`); } finally { closeSync(fm); }
-    const b = await this.#blok(dio, mapa, m.readDoubleLE(0), m.readUInt32LE(8));
-    return { ...(JSON.parse(zstdDecompressSync(b).toString("utf8").split("\n")[m.readUInt32LE(12)]) as Dokument), uvezeno };
+    const m = await this.#c.citaj(`${dio}/mjesta.bin`, i * MJESTO, MJESTO), b = await this.#c.citaj(`${dio}/tekst.zst`, m.readDoubleLE(0), m.readUInt32LE(8));
+    return { ...(JSON.parse(zstdDecompressSync(b).toString("utf8").split("\n")[m.readUInt32LE(12)]) as Dokument), uvezeno: this.#uvezeno.get(dio) ?? 0 };
   }
-  async #blok(dio: string, mapa: string, od: number, n: number): Promise<Buffer> {
-    const put = join(mapa, "tekst.zst");
-    if (existsSync(put)) {
-      const b = Buffer.alloc(n), f = openSync(put, "r");
-      try { if (readSync(f, b, 0, n, od) !== n) throw new Error(`${put} je krnji`); } finally { closeSync(f); }
-      return b;
-    }
-    if (!this.#arhiva) throw new Error("tekst nije na disku, a arhiva nije zadana");
-    const { adresa, kljuc, dohvati = fetch } = this.#arhiva;
-    const o = await dohvati(`${adresa}/${dio}/tekst.zst`, { headers: { range: `bytes=${od}-${od + n - 1}`, ...(kljuc && { authorization: `Bearer ${kljuc}` }) } });
-    if (o.status !== 206) { await o.body?.cancel(); throw new Error(`arhiva: HTTP ${o.status}`); }
-    const b = Buffer.from(await o.arrayBuffer());
-    if (b.length !== n) throw new Error("arhiva: krnji odgovor");
-    return b;
-  }
-  zatvori(): void { for (const d of this.#dijelovi.values()) d.indeks.zatvori(); }
+  zatvori(): void { this.#c.zatvori(); for (const d of this.#dijelovi.values()) d.zatvori(); }
 }
+/** Dijelovi kojima je indeks dovrsen. */
+export const dovrseniDijelovi = (korijen: string): string[] => readdirSync(korijen, { recursive: true, encoding: "utf8" }).sort()
+  .filter((p) => /[\\/]indeks[\\/]opis\.json$/.test(p)).map((p) => p.replace(/[\\/]indeks[\\/]opis\.json$/, "").replaceAll("\\", "/")).filter((d) => existsSync(join(korijen, d, "mjesta.bin")));
 
 /** Arhiva se zadaje okolinom, da kljuc ne prolazi kroz naredbeni redak. */
 export const otvoriOrmar = (mapa: string): Ormar => new Ormar(mapa, process.env.ZBIRKE_ARHIVA ? { adresa: process.env.ZBIRKE_ARHIVA, kljuc: process.env.ZBIRKE_KLJUC } : undefined);
