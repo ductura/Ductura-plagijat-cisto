@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { retci, izZnanja } from "../alati/uvezi-zbirku.ts";
+import { izZnanja, retci, sWeba, uveziTok } from "../alati/uvezi-zbirku.ts";
 import { nizovi } from "../src/zbirke/indeks.ts";
 import { Ormar, Pisac } from "../src/zbirke/ormar.ts";
 
@@ -76,4 +76,24 @@ test("redak ZNANJA: oznake recenica nestaju, a oznaka prava ostaje uz rad", () =
   assert.equal(d.prava, "In copyright");
   assert.ok(!d.tekst.includes("<s>"));
   assert.equal(izZnanja({ id: "x:2", text: "kratko" }), null);
+});
+
+test("stisnuta zbirka nastavlja gdje je stala i ne dira gotove dijelove", mapa(async (m) => {
+  const redak = (i: number) => JSON.stringify({ url: `https://primjer.hr/${i}`, title: `T${i}`, text: slucajan(i + 1, 120).join(" ") });
+  const tok = async function* (n: number, puca = false) { for (let i = 0; i < n; i++) yield i === 4 ? "{krnji" : redak(i); if (puca) throw new Error("veza"); };
+  await assert.rejects(uveziTok("classla", m, tok(14, true), 10));
+  const prvi = join(m, "classla", "000", "tekst.zst"), prije = statSync(prvi).mtimeMs;
+  assert.equal(new Ormar(m).dijelova, 1);
+  await uveziTok("classla", m, tok(25), 10);
+  const o = new Ormar(m);
+  assert.deepEqual([o.dijelova, o.dokumenata, statSync(prvi).mtimeMs], [3, 24, prije]);
+  assert.equal(o.dokument("classla/002", 4).url, "https://primjer.hr/24");
+  o.zatvori();
+}));
+
+test("stranica bez adrese ili s premalo teksta ne ulazi", () => {
+  const text = "rijec ".repeat(100);
+  assert.equal(sWeba({ url: "", text }), null);
+  assert.equal(sWeba({ url: "https://primjer.hr", text: "kratko" }), null);
+  assert.deepEqual(sWeba({ url: "https://primjer.hr", text }), { url: "https://primjer.hr", tekst: text.trim() });
 });

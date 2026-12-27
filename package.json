@@ -30,5 +30,9 @@
   },
   "optionalDependencies": {
     "@huggingface/transformers": "4.3.2"
+  },
+  "devDependencies": {
+    "hyparquet": "1.35.3",
+    "hyparquet-compressors": "1.1.5"
   }
 }
