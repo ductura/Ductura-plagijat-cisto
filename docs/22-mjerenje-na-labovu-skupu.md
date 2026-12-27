@@ -107,7 +107,7 @@ Motor je uz niz od tri ista korijena dobio i lanac parova: najmanje 10 istih kor
 |---|---|---|
 | svaka šesta | 56 od 60 | 60 od 60 |
 | svaka peta | 40 od 60 | 60 od 60 |
-| svaka četvrta | 7 od 60 | oko 54 od 60 |
-| svaka treća | 0 od 60 | oko 19 od 60 |
+| svaka četvrta | 7 od 60 | 55 od 60 |
+| svaka treća | 0 od 60 | 21 od 60 |
 
-Na 360 parova različitih dokumenata bilo je 68 nalaza prije i 67 sada; uglavnom su to ustaljeni obrasci repozitorija. Zadnja dva retka procjena su između mjerenja s pragom 9 i 12. Zbirka u bazi (`pg-zbirka`) parove zasad nema.
+Na 360 parova različitih dokumenata bilo je 68 nalaza prije i 67 sada; uglavnom su to ustaljeni obrasci repozitorija. Zbirka u bazi (`pg-zbirka`) parove zasad nema.

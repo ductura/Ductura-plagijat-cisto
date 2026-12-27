@@ -106,15 +106,52 @@ Tekst se smije maknuti kad je zbirka javna i može se ponovno dohvatiti. Tada u 
 
 Više nije uvijek bolje. Ista stranica u četiri zbirke zauzme mjesto drugom izvoru u izvještaju, a slučajnih sličnosti ima više. Zato svaka nova zbirka prolazi isto mjerenje: nađeni izvori, lažne dojave i vrijeme.
 
+## Zašto bez OpenSearcha i dodatnih servera
+
+OpenSearch je dobra tražilica za riječi i pojmove. Nama treba uže: koji dokumenti dijele iste nizove riječi s radom. Za to imamo vlastiti indeks u običnim datotekama.
+
+| | Naš indeks | OpenSearch |
+|---|---|---|
+| Rad u mirovanju | ništa ne radi, datoteke stoje na disku | poslužitelj radi stalno, i kad nitko ne provjerava |
+| Memorija | ispod 0,5 GB pri 462.269 dokumenata (mjereno) | više GB već za malu zbirku (procjena) |
+| Prostor | oko 0,9 bajta po riječi (mjereno) | znatno više, jer sprema riječi, položaje i tekst (procjena) |
+| Izmijenjen tekst | traži po korijenima, kao i motor | traži posebno podešavanje za hrvatski |
+| Konačni nalaz | daje motor | opet daje naš motor |
+
+Dodatni serveri sada bi samo stajali: jedna provjera radi na jednom računalu, a uvoz je jednokratan posao. OpenSearch ne bi popravio ni ono što nas je kočilo, prepoznavanje izmijenjenog teksta, jer je to posao motora.
+
+Odluka se ponovno otvara kad se dogodi nešto od ovoga:
+
+- **Više provjera odjednom** nego što jedno računalo obradi: prvo jedan server, zatim drugi s istom kopijom indeksa.
+- **Indeks ne stane na jedan disk** ili traženje kandidata traje dulje od 5 sekundi.
+- **Korisnici trebaju pretragu po riječima i pojmovima**, npr. „nađi radove o decentralizaciji” u Katedri. Tada je OpenSearch ili lakši Tantivy dobar izbor, uz naš indeks, a ne umjesto njega.
+
+## Što uzimamo iz prijedloga od 27. 12.
+
+| Prijedlog | Odluka |
+|---|---|
+| Jedna arhiva i jedan indeks za Ducturu i Katedru | da |
+| Zstandard | već se koristi |
+| MinHash ili SimHash | da, za ponovljene stranice među zbirkama |
+| OPUS (hrvatski i engleski parovi) | da, za prepoznavanje prijevoda |
+| PubMed Central, arXiv, Europe PMC | da, prvi u fazi 4 |
+| OpenAlex, DOAJ | da, za literaturu i pronalaženje radova |
+| CORE, Zenodo | tek nakon provjere uvjeta |
+| Cijeli Common Crawl i FineWeb | ne sprema se, pokriva ih pretraga uživo |
+| DuckDB, DataTrove | po potrebi, za jednokratnu obradu |
+| Spark, Ray, Airflow, ClickHouse, Quickwit, Vespa | zasad ne |
+
 ## Prava
 
 Slobodna licenca zbirke ne pokriva pojedine radove u njoj. U uzorku ZNANJA 768 od 888 radova nosi oznaku „In copyright”. Baza je privatna i za internu probu. Prije prodaje treba pravno mišljenje o članku 188. ZAPSP-a, postupak za uklanjanje na zahtjev i oznaka prava uz svaki izvor.
 
 ## Redoslijed posla
 
-1. Dovršiti faze 1 i 2 i izmjeriti pretragu na svemu zajedno.
-2. Spojiti novi indeks s provjerom, uz dohvat teksta iz privatne arhive.
-3. Ukloniti ponovljene stranice među zbirkama.
-4. Ćirilica i ekavica, zatim faza 3.
-5. Prepoznavanje prijevoda, zatim faza 4.
-6. Usporedba s Turnitinom na istih 20 radova, uz pristanak autora.
+1. Dovršiti faze 1 i 2 (uvoz teče).
+2. Spojiti novi indeks s provjerom, uz dohvat teksta iz privatne arhive. **Napravljeno 27. 12.**
+3. Bolje prepoznati izmijenjen tekst. **Napravljeno 27. 12.**, mjere su u docs/22.
+4. Ubrzati provjeru: usporedba na više jezgri.
+5. Ukloniti ponovljene stranice među zbirkama i izmjeriti pretragu na svemu zajedno.
+6. Ćirilica i ekavica, zatim faza 3.
+7. Prepoznavanje prijevoda uz OPUS, zatim faza 4.
+8. Usporedba s Turnitinom na istih 20 radova, uz pristanak autora.
