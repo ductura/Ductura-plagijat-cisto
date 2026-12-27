@@ -24,6 +24,8 @@ Od 27. 12. 2026. skupljač uz hrvatske web-stranice čita i Hrčak i Dabar (`--k
 - `npm run wikipedija` upisuje cijelu hrvatsku Wikipediju iz službene kopije (oko 560 MB, treba Python). Stranice Wikipedije se ne obilaze, ni pri osvježavanju dokaza. Uz izvor piše datum kopije i licenca CC BY-SA.
 - `npm run skupi-web -- --minuta 600` obilazi hrvatske hostove. Polazni popis je `alati/hr-domene.txt`, a ostali se nalaze iz poveznica. Prekid je siguran i idući put se nastavlja.
 
+- `npm run knjiznica` prenosi radove s Hrčka i iz Dabra iz zajedničke knjižnice Katedre i Ducture (Neon, preko servisa na Renderu). Traži `LIBRARY_SEARCH_URL` i `LIBRARY_READ_TOKEN` u okolini. Svaki tekst se provjerava otiskom, a idući put se čita samo novo, uz preklop od deset minuta. Servis ne javlja obrisane radove ni ostale izvore iz knjižnice, pa se oni ne prenose. Prvi prijenos 27. 12. 2026.: 102 rada, svi otisci ispravni.
+
 Pravila skupljača:
 
 1. Različiti hostovi idu usporedno, a isti host jedan po jedan zahtjev, uz `robots.txt` i pauzu od najmanje 5 sekundi.
