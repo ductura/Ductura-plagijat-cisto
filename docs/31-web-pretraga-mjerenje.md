@@ -102,6 +102,19 @@ Po preinaci: doslovno 10/24, kratko 11/24, izmijenjeno 7/24 (prije 7/24). Lažni
 - Rezultat zato najviše ovisi o tome je li izvor u otvorenim popisima. To je razlog za zbirku uz agenta.
 - Osam radova išlo je istodobno i dijelilo pauze po hostu; medijan od 500 s nije vrijeme jednog rada.
 
+### Vrijeme jednog rada
+
+Jedan rad trećeg skupa (407 riječi, 10 odlomaka), sam na računalu, bez zbirke. Jedno mjerenje, 27. 12. 2026.
+
+| Pamćenje | Prvi rezultat | Cijela provjera | Izvora |
+|---|---|---|---|
+| prazno | nema ga (pamćenje je prazno) | 103 s | 6 |
+| puno | 30 s, 2 izvora | 67 s | 6 |
+
+- Prvi rezultat iz pamćenja stiže tek na granici od 30 s. Agent zna adrese odmah, ali tekst stranice ne čuva, pa je za dokaz ponovno otvara uz pauzu od 5 s po hostu. Iznimka su propisi.
+- S punim pamćenjem nema novih upita, a 9 stranica otvoreno je i tada.
+- Radovi u jednom procesu pretražuju internet jedan za drugim. Prvi rezultat drugih radova to ne zadržava.
+
 ## Granice
 
 - Prva ocjena drugog kruga bila je 6/16. Hrčak isti članak nudi na više adresa s nepovezanim brojevima; `bench/web-hrcak-zapisi.ts` ih sada razrješava. Prvi krug se time nije promijenio.
