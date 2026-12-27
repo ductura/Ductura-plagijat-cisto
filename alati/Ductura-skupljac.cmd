@@ -96,6 +96,30 @@ function Smije-Brisati {
   return (Get-Content $f -TotalCount 1) -eq 'DA'
 }
 
+# Besplatan kljuc za OpenAlex ostaje na ovom racunalu. Pita se dok ga nema; Enter preskace.
+function Provjeri-Kljuc($kljuc) {
+  try { Invoke-WebRequest -Uri 'https://api.openalex.org/works?per-page=1&select=id' -Headers @{ Authorization = "Bearer $kljuc" } -UseBasicParsing -TimeoutSec 30 | Out-Null; return 'radi' }
+  catch { $s = 0; try { $s = [int]$_.Exception.Response.StatusCode } catch { }; if ($s -eq 401) { return 'neispravan' }; if ($s -eq 403) { return 'nije potvrđen' }; return 'nepoznato' }
+}
+function Uzmi-Kljuc {
+  $f = Join-Path $Podaci 'openalex-kljuc.txt'
+  if ((Test-Path $f) -and (Get-Content $f -TotalCount 1)) { return }
+  Write-Host ''
+  Write-Host 'Za cijeli popis hrvatskih radova iz OpenAlexa treba besplatan ključ:' -ForegroundColor Cyan
+  Write-Host '1. Otvori račun: https://openalex.org/signup'
+  Write-Host '2. Kopiraj ključ: https://openalex.org/settings/api-key'
+  while ($true) {
+    $k = (Read-Host 'Zalijepi ključ (desni klik) i pritisni Enter, ili samo Enter za nastavak bez njega').Trim()
+    if (-not $k) { return }
+    $ishod = if ($k -match '^[!-~]{8,200}$') { Provjeri-Kljuc $k } else { 'neispravan' }
+    if ($ishod -eq 'neispravan') { Write-Host 'Ključ nije ispravan. Kopiraj ga ponovno.' -ForegroundColor Yellow; continue }
+    if ($ishod -eq 'nije potvrđen') { Write-Host 'Ključ još nije potvrđen. Klikni poveznicu koju ti je OpenAlex poslao e-poštom, pa pokušaj ponovno.' -ForegroundColor Yellow; continue }
+    Set-Content $f $k -Encoding Ascii
+    if ($ishod -eq 'radi') { Write-Host 'Ključ radi i spremljen je na ovom računalu.' -ForegroundColor Green } else { Write-Host 'Ključ je spremljen, ali ga sada nisam mogao provjeriti.' -ForegroundColor Yellow }
+    return
+  }
+}
+
 function Glavno {
   New-Item -ItemType Directory -Force $Mapa, $Podaci | Out-Null
   $drive = Nadji-Drive
@@ -112,6 +136,7 @@ function Glavno {
   Pripremi-Node
   Pripremi-Kod
 
+  Uzmi-Kljuc
   $dodatno = @()
   $preuzimanja = Nadji-Preuzimanja
   if ($preuzimanja) { $dodatno += '--preuzimanja', $preuzimanja; if (Smije-Brisati) { $dodatno += '--brisi-preuzeto' } }

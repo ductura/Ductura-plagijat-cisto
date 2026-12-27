@@ -58,7 +58,7 @@ Odluka vlasnika 27. 12. 2026. Rade usporedno s Hrčkom i Dabrom (`src/agent/otvo
 - PDF kod izdavača i u stranim arhivima uzima se samo ako ga poslužitelj daje programu. Kad izdavač odbije, pamti se i više se ne pita. Tako odbijaju MDPI, ScienceDirect i Wiley.
 - Datoteke iz repozitorija Dabra ne preuzimaju se ni ovim putem. Rad iz Dabra dobiva cijeli tekst samo ako je otvoren i drugdje.
 - Članci s Hrčka ovdje se preskaču jer ih uzima dio za Hrčak.
-- **Cijeli popis OpenAlexa** (oko 390.000 zapisa s preklapanjem) traži besplatan ključ. Osoba ga sama otvori na openalex.org i spremi u `%LOCALAPPDATA%\Ductura\podaci\openalex-kljuc.txt`. Ključ ostaje na računalu i šalje se samo OpenAlexu. Bez njega sve ostalo radi.
+- **Cijeli popis OpenAlexa** (oko 390.000 zapisa s preklapanjem) traži besplatan ključ. Skupljač ga pri pokretanju zatraži: otvori račun na [openalex.org/signup](https://openalex.org/signup), kopiraj ključ iz [postavki](https://openalex.org/settings/api-key) i zalijepi ga u prozor. Sprema se u `%LOCALAPPDATA%\Ductura\podaci\openalex-kljuc.txt`. Ključ ostaje na računalu i šalje se samo OpenAlexu. Bez njega sve ostalo radi. Besplatna dnevna granica je 1 USD upita, a cijeli popis troši oko 0,20 USD.
 - Popisi se ponovno čitaju nakon 30 dana.
 
 ## Korištenje za provjeru
