@@ -25,7 +25,7 @@ function laznaArhiva(stranice: Record<string, { status?: string; tijelo: string;
   for (const [url, snimke] of Object.entries(stranice)) snimke.forEach((s, k) => {
     const tijelo = Buffer.from(s.tijelo), http = Buffer.concat([Buffer.from("HTTP/1.1 200 OK\r\ncontent-type: text/html\r\n\r\n"), tijelo]);
     const z = gzipSync(Buffer.concat([Buffer.from(`WARC/1.0\r\nWARC-Type: response\r\nContent-Length: ${http.length}\r\n\r\n`), http, Buffer.from("\r\n\r\n")]));
-    redci.push([`${kljucArhive(url)} 202612${String(k + 10)}120000`, { status: s.status ?? "200", filename: "w.gz", offset: String(warc.length), length: String(z.length), ...(s.truncated && { truncated: s.truncated }) }]);
+    redci.push([`${kljucArhive(url)} 202612${String(k + 10)}120000`, { url, languages: "hrv,eng", status: s.status ?? "200", filename: "w.gz", offset: String(warc.length), length: String(z.length), ...(s.truncated && { truncated: s.truncated }) }]);
     warc = Buffer.concat([warc, z]);
   });
   redci.sort((x, y) => x[0] < y[0] ? -1 : 1);
@@ -42,6 +42,15 @@ function laznaArhiva(stranice: Record<string, { status?: string; tijelo: string;
   return { arhiva: new Arhiva(raspon, 0), zvano };
 }
 
+test("arhiva: popis hrvatskih adresa jedne domene u malo zahtjeva, bez susjednih domena i neuspjelih snimki", async () => {
+  const hr = Array.from({ length: 170 }, (_, i) => `https://novi${String(i).padStart(3, "0")}.hr/tekst`);
+  const { arhiva, zvano } = laznaArhiva(Object.fromEntries([...hr, "https://prvi.hq/", "https://zadnji.hu/", "https://x.hr-a/"].map((u) => [u, [{ tijelo: "x" }]]).concat([["https://nema.hr/", [{ tijelo: "x", status: "404" }]]])), 3_000);
+  const [izdanje] = await arhiva.izdanja(), nadeno: string[] = [];
+  zvano.length = 0;
+  for await (const l of arhiva.adrese(izdanje, "hr", 4_000)) nadeno.push(...l);
+  assert.deepEqual(nadeno.sort(), hr);
+  assert.ok(zvano.length < 25, String(zvano.length));
+});
 test("arhiva: zadnja cijela snimka tocno te adrese, i kad pada na rub bloka", async () => {
   const stranice = { "https://www.Primjer.hr/Popuna/000050/": [{ tijelo: "stara" }, { tijelo: "nova č" }, { tijelo: "404", status: "404" }, { tijelo: "pola", truncated: "length" }], "https://zadnji.zz/": [{ tijelo: "kraj" }], "https://prvi.aa/x?b=2&a=1": [{ tijelo: "početak" }] };
   const { arhiva } = laznaArhiva(stranice), tekst = async (u: string) => { const s = await arhiva.dohvati(u); return s && [Buffer.from(s.bajtovi).toString(), s.snimljeno]; };

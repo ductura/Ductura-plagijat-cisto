@@ -6,6 +6,7 @@ import { gunzipSync } from "node:zlib";
 import { HostOdbio, nedostupna, RobotsZabranjuje, type PristojnaMreza } from "../uvoz/mreza.ts";
 import { Citac, javnaAdresa, tekstIzHtmla } from "./citac.ts";
 import type { Pamcenje } from "./pamcenje.ts";
+import type { Poznato } from "./poznato.ts";
 
 const NAJVISE_U_REDU = 50_000, NAJMANJE_RIJECI = 60, NAJVISE_MAPA = 10, KVAROVA = 5;
 /** Host koji trazi dulju pauzu od ove ne drzi mjesto drugima. */
@@ -21,6 +22,15 @@ const VAZNI = /(?:^|\.)(?:gov|unizg|unist|uniri|unios|unizd|unidu|unipu|unin|uni
 const CIJENA = { vazan: 0.2, sadrzajan: 0.5, obican: 1, slab: 4 };
 export const pocetnaCijena = (host: string): number => VAZNI.test(host) ? CIJENA.vazan : CIJENA.obican;
 const RIJECI = new Set("i u je se na su za od koji koja koje da ne ili kao što iz će bi te uz nije ali sve kako ima bio bila samo prema između također".split(" ")), ENGLESKE = new Set("the and of to is in for with that are".split(" "));
+
+/** Vise procesa dijeli posao po hostu, pa isti host nikad ne posjecuju dva. */
+export interface Dio { redni: number; od: number }
+export function mojHost(host: string, d?: Dio): boolean {
+  if (!d) return true;
+  let h = 0;
+  for (const z of host.replace(/^www\./, "")) h = (h * 31 + z.charCodeAt(0)) >>> 0;
+  return h % d.od === d.redni;
+}
 
 export const smijeHost = (host: string): boolean => /^[\w-]+(?:\.[\w-]+)*\.hr$/.test(host) && !BEZ.test(host);
 
@@ -59,9 +69,10 @@ type Mreza = (host: string) => Pick<PristojnaMreza, "dohvati">;
 export interface Napredak { hostova: number; spremljeno: number; preskoceno: number; gresaka: number }
 
 export class Red {
-  #b: DatabaseSync;
+  #b: DatabaseSync; #dio?: Dio; #poznato?: Pick<Poznato, "ima">;
   #u: Record<"host" | "adresa" | "uzmi" | "iduca" | "gotova" | "stanje" | "uRedu" | "plus" | "cijena", StatementSync>;
-  constructor(put = ":memory:") {
+  constructor(put = ":memory:", o: { dio?: Dio; /** Stranice koje vec imamo ne traze se ponovno. */ poznato?: Pick<Poznato, "ima"> } = {}) {
+    this.#dio = o.dio; this.#poznato = o.poznato;
     const b = this.#b = new DatabaseSync(put);
     b.exec(`PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 5000;
       CREATE TABLE IF NOT EXISTS host (host TEXT PRIMARY KEY, stanje TEXT NOT NULL DEFAULT 'ceka', razlog TEXT, spremljeno INTEGER NOT NULL DEFAULT 0, obilazaka INTEGER NOT NULL DEFAULT 0) STRICT, WITHOUT ROWID;
@@ -88,7 +99,13 @@ export class Red {
       plus: b.prepare("UPDATE host SET spremljeno = spremljeno + 1 WHERE host = ?"),
     };
   }
-  dodajHost(host: string): void { if (smijeHost(host)) this.#u.host.run(host, pocetnaCijena(host)); }
+  dodajHost(host: string, cijena = CIJENA.obican): void { if (smijeHost(host) && mojHost(host, this.#dio)) this.#u.host.run(host, pocetnaCijena(host) === CIJENA.vazan ? CIJENA.vazan : cijena); }
+  /** Popis: host, a iza razmaka po zelji ocjena (sadrzajan, slab). */
+  dodajPopis(tekst: string): void {
+    this.#b.exec("BEGIN");
+    for (const l of tekst.split("\n")) { const [h, o] = l.trim().split(/\s+/); if (h && !h.startsWith("#")) this.dodajHost(h, o && Object.hasOwn(CIJENA, o) ? CIJENA[o as keyof typeof CIJENA] : undefined); }
+    this.#b.exec("COMMIT");
+  }
   /** Nakon obilaska: koliko je novog teksta host dao po otvorenoj stranici. Vazni hostovi ostaju vazni. */
   ocijeni(host: string, stranica: number, rijeci: number): void {
     if (stranica < 20 || pocetnaCijena(host) === CIJENA.vazan) return;
@@ -102,14 +119,28 @@ export class Red {
       for (const a of adrese) {
         const h = new URL(a).host;
         if (h !== host) this.dodajHost(h);
-        else if (mjesta > 0) mjesta -= Number(this.#u.adresa.run(a, h).changes);
+        else if (mjesta > 0 && (new URL(a).pathname === "/" || !this.#poznato?.ima(a))) mjesta -= Number(this.#u.adresa.run(a, h).changes);
       }
       this.#b.exec("COMMIT");
     } catch (g) { this.#b.exec("ROLLBACK"); throw g; }
   }
+  /** Popis poznatih stranica, npr. iz javnog imenika. Vraca koliko ih je novih u redu. */
+  dodajAdrese(adrese: Iterable<string>): number {
+    const po = new Map<string, string[]>();
+    for (const x of adrese) {
+      const a = cistaAdresa(x), h = a && new URL(a).host;
+      if (!h || new URL(a).pathname === "/" || !mojHost(h, this.#dio)) continue;
+      const l = po.get(h); if (l) l.push(a); else po.set(h, [a]);
+    }
+    const broj = () => (this.#b.prepare("SELECT count(*) AS n FROM adresa").get() as { n: number }).n, prije = broj();
+    for (const [h, l] of po) { this.dodajHost(h); this.dodaj(l, h); }
+    return broj() - prije;
+  }
   uzmiHost(): { host: string } | undefined { return this.#u.uzmi.get() as { host: string } | undefined; }
   iduca(host: string): { id: number; url: string } | undefined { return this.#u.iduca.get(host) as { id: number; url: string } | undefined; }
   gotova(id: number, host: string, ishod: "spremljeno" | "preskoceno" | "greska"): void { this.#u.gotova.run(ishod, id); if (ishod === "spremljeno") this.#u.plus.run(host); }
+  /** Naslovnica se upisuje tek nakon provjere zabrane rudarenja, pa pokazuje da je host vec otvoren. */
+  otvoren(host: string): boolean { return Boolean(this.#b.prepare("SELECT 1 FROM adresa WHERE url = ?").get(`https://${host}/`)); }
   vrati(host: string, stanje: "ceka" | "gotov" | "odbio" | "kvar", razlog: string | null = null): void { this.#u.stanje.run(stanje, razlog?.slice(0, 200) ?? null, host); }
   /** Host koji se nije javljao mozda sada radi; onaj koji je odbio ne proba se ponovno. */
   ponoviKvar(): void { this.#b.exec("UPDATE host SET stanje = 'ceka', razlog = NULL WHERE stanje = 'kvar'"); }
@@ -155,7 +186,7 @@ export async function skupi({ red, pamcenje, mreza, hostova = 100, poHostu = 200
     const citac = new Citac(mreza);
     let kvarova = 0, stranica = 0, rijeci = 0;
     // Bez adresa na cekanju: prvi dolazak, ili je prosli prekinut dok se mapa jos citala.
-    if (!red.iduca(host)) await otvoriHost(host);
+    if (!red.iduca(host) || !red.otvoren(host)) await otvoriHost(host);
     for (let i = 0; i < poHostu && !isteklo(); i++) {
       const a = red.iduca(host);
       if (!a) { red.vrati(host, "gotov"); return; }

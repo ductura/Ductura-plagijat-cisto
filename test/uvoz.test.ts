@@ -71,6 +71,14 @@ test("mreza: host koji odbije vise se ne dira, a nedostupan robots znaci ne", as
   await assert.rejects(mreza.dohvati("http://b.hr/1"), /https/);
 });
 
+test("mreza: posluzitelj koji kaze kad se vratiti dobije jos jedan zahtjev, samo jednom i nakon cijele pauze", async () => {
+  const { mreza, zahtjevi } = lazna({ "https://b.hr/1": [429, "", { "retry-after": "40" }], "https://c.hr/1": [503, "", { "retry-after": "3600" }] });
+  for (let i = 0; i < 2; i++) await assert.rejects(mreza.dohvati("https://b.hr/1"), HostOdbio);
+  assert.deepEqual(zahtjevi.filter(([, u]) => u === "https://b.hr/1").map(([t]) => t), [5, 45]);
+  await assert.rejects(mreza.dohvati("https://c.hr/1"), HostOdbio);
+  assert.equal(zahtjevi.filter(([, u]) => u === "https://c.hr/1").length, 1, "predugacka pauza znaci ne");
+});
+
 const zapis = (n: number, prava: string, vrsta = "article") => `<record><header><identifier>oai:hrcak.srce.hr:${n}</identifier></header><metadata>
   <dc:title>Naslov ${n}</dc:title><dc:creator>Autor A</dc:creator><dc:date>2026</dc:date><dc:type>${vrsta}</dc:type><dc:rights>${prava}</dc:rights>
   <dc:identifier>https://hrcak.srce.hr/${n}</dc:identifier><dc:identifier>https://hrcak.srce.hr/file/${n}</dc:identifier></metadata></record>`;

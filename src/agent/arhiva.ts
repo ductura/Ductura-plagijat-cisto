@@ -48,10 +48,8 @@ export class Arhiva {
     finally { await new Promise((r) => setTimeout(r, this.#pauza)); }
   }
   async #dohvati(url: string): Promise<Snimka | undefined> {
-    this.#izdanja ??= this.#citaj("cc-index/collections/index.html").then(({ bajtovi }) =>
-      [...new Set(tekst(bajtovi).match(/CC-MAIN-\d{4}-\d\d(?!\d)/g) ?? [])].sort().reverse().slice(0, 3));
     let izdanja: string[];
-    try { izdanja = await this.#izdanja; } catch (g) { this.#izdanja = undefined; throw g; }
+    try { izdanja = await this.izdanja(); } catch (g) { this.#izdanja = undefined; throw g; }
     const kljuc = kljucArhive(url);
     for (const izdanje of izdanja) {
       const s = await this.#snimka(`cc-index/collections/${izdanje}/indexes/`, kljuc);
@@ -62,15 +60,43 @@ export class Arhiva {
     }
     return undefined;
   }
-  async #snimka(mapa: string, kljuc: string): Promise<{ filename: string; offset: string; length: string; kad: string } | undefined> {
-    const imenik = `${mapa}cluster.idx`, cilj = `${kljuc} `;
+  izdanja(): Promise<string[]> { return this.#izdanja ??= this.#citaj("cc-index/collections/index.html").then(({ bajtovi }) =>
+    [...new Set(tekst(bajtovi).match(/CC-MAIN-\d{4}-\d\d(?!\d)/g) ?? [])].sort().reverse().slice(0, 3)); }
+  /**
+   * Adrese hrvatskih stranica jedne domene (npr. "hr") iz imenika izdanja. Susjedni blokovi citaju se jednim zahtjevom,
+   * pa cijela drzavna domena stane u nekoliko desetaka zahtjeva. Same stranice se ne preuzimaju.
+   */
+  async *adrese(izdanje: string, domena: string, najvise = 16_000_000): AsyncGenerator<string[]> {
+    const mapa = `cc-index/collections/${izdanje}/indexes/`, imenik = `${mapa}cluster.idx`, od = await this.#mjesto(imenik, `${domena},`), do_ = await this.#mjesto(imenik, `${domena}-`);
+    const redci: string[] = [];
+    // `do_` je iza prvog retka sljedece domene, pa se visak odbacuje po kljucu.
+    for (let i = od.od; i < do_.do_ + REDAK; i += najvise) redci.push(tekst((await this.#citaj(imenik, i, Math.min(najvise, do_.do_ + REDAK - i))).bajtovi));
+    const svi = redci.join("").split("\n").slice(0, -1), prvi = svi.findLastIndex((x) => x < `${domena},`);
+    const blokovi = svi.slice(Math.max(0, prvi)).filter((x, i) => i === 0 || x.startsWith(`${domena},`)).map((x) => { const [, d, a, n] = x.split("\t"); return { d, a: Number(a), n: Number(n) }; });
+    for (let i = 0; i < blokovi.length;) {
+      const p = blokovi[i]; let kraj = p.a + p.n; i++;
+      while (i < blokovi.length && blokovi[i].d === p.d && blokovi[i].a === kraj && kraj + blokovi[i].n - p.a <= najvise) kraj += blokovi[i++].n;
+      const cdx = gunzipSync((await this.#citaj(mapa + p.d, p.a, kraj - p.a)).bajtovi).toString("utf8"), izlaz: string[] = [];
+      for (const z of cdx.split("\n")) {
+        if (!z.startsWith(`${domena},`)) continue;
+        const o = JSON.parse(z.slice(z.indexOf("{"))) as { url: string; status: string; languages?: string };
+        if (o.status === "200" && o.languages?.split(",").includes("hrv")) izlaz.push(o.url);
+      }
+      yield izlaz;
+    }
+  }
+  /** Raspon imenika u kojem pocinje cilj; `od` je uvijek pocetak retka koji nije iza cilja. */
+  async #mjesto(imenik: string, cilj: string): Promise<{ od: number; do_: number }> {
     let od = 0, do_ = (await this.#citaj(imenik, 0, 1)).ukupno;
-    // `od` je uvijek pocetak retka koji nije iza cilja.
     while (do_ - od > KORAK) {
       const sredina = od + Math.floor((do_ - od) / 2), t = tekst((await this.#citaj(imenik, sredina, REDAK)).bajtovi), a = t.indexOf("\n") + 1, b = t.indexOf("\n", a);
       if (a === 0 || b < 0) throw new Error("neocekivan imenik arhive");
       if (t.slice(a, b) < cilj) od = sredina + a; else do_ = sredina;
     }
+    return { od, do_ };
+  }
+  async #snimka(mapa: string, kljuc: string): Promise<{ filename: string; offset: string; length: string; kad: string } | undefined> {
+    const imenik = `${mapa}cluster.idx`, cilj = `${kljuc} `, { od, do_ } = await this.#mjesto(imenik, cilj);
     const redci = tekst((await this.#citaj(imenik, od, do_ - od + 2 * REDAK)).bajtovi).split("\n").slice(0, -1), i = redci.findLastIndex((r) => r < cilj);
     // Ista adresa moze poceti u jednom bloku i nastaviti se u sljedecem.
     const blokovi = redci.slice(Math.max(0, i), i + 1).concat(redci.slice(i + 1).filter((r) => r.startsWith(cilj)));

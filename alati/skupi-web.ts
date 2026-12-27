@@ -5,6 +5,9 @@
 //                  Uz njih idu i ostali otvoreni hrvatski radovi, po popisima Europe PMC-a i OpenAlexa.
 //   [--preuzimanja mapa [--brisi-preuzeto]]   Uz --katalozi: sprema i radove s Hrcka i iz Dabra koje je osoba sama preuzela (Windows).
 //   [--radovi mapa]   Uz --katalozi: sprema i radove koje je preuzeo program Radovi.py; moze se navesti vise puta.
+//   [--domene popis.txt.gz]   Polazni popis hostova. [--poznato datoteka]   Adrese koje vec imamo ne skidaju se.
+//   [--adrese popis.gz]   Adrese pojedinih stranica, npr. iz alati/adrese-iz-arhive.ts.
+//   [--dio 0/3]   Vise procesa dijeli hostove; svaki ima svoj --red i svoju mapu --paketi.
 //   [--ponovi-kvar] [--slobodno-gb 5]   Kad na disku ostane manje, staje s izlaznim kodom 3.
 import { existsSync, readFileSync, statfsSync } from "node:fs";
 import { mkdir, readFile } from "node:fs/promises";
@@ -17,14 +20,20 @@ import { Pamcenje } from "../src/agent/pamcenje.ts";
 import { pokupiPreuzeto, pokupiRadove } from "../src/agent/preuzeto.ts";
 import { zajednickeMreze } from "../src/agent/pretraga-rada.ts";
 import { LokalniPopis } from "../src/popis-radova.ts";
-import { Red, skupi } from "../src/agent/skupljac.ts";
+import { Red, skupi, type Dio } from "../src/agent/skupljac.ts";
+import { Poznato } from "../src/agent/poznato.ts";
+import { gunzipSync } from "node:zlib";
 
-const { values: v } = parseArgs({ options: { minuta: { type: "string", default: "60" }, hostova: { type: "string", default: "100" }, "po-hostu": { type: "string", default: "200" }, pamcenje: { type: "string", default: "podaci/pamcenje.sqlite" }, red: { type: "string", default: "podaci/skupljac.sqlite" }, paketi: { type: "string" }, odrediste: { type: "string" }, katalozi: { type: "boolean", default: false }, preuzimanja: { type: "string" }, radovi: { type: "string", multiple: true }, "brisi-preuzeto": { type: "boolean", default: false }, "ponovi-kvar": { type: "boolean", default: false }, "slobodno-gb": { type: "string", default: "5" } } });
+const { values: v } = parseArgs({ options: { adrese: { type: "string" }, domene: { type: "string" }, poznato: { type: "string" }, dio: { type: "string" }, minuta: { type: "string", default: "60" }, hostova: { type: "string", default: "100" }, "po-hostu": { type: "string", default: "200" }, pamcenje: { type: "string", default: "podaci/pamcenje.sqlite" }, red: { type: "string", default: "podaci/skupljac.sqlite" }, paketi: { type: "string" }, odrediste: { type: "string" }, katalozi: { type: "boolean", default: false }, preuzimanja: { type: "string" }, radovi: { type: "string", multiple: true }, "brisi-preuzeto": { type: "boolean", default: false }, "ponovi-kvar": { type: "boolean", default: false }, "slobodno-gb": { type: "string", default: "5" } } });
+const d = v.dio?.match(/^(\d+)\/(\d+)$/), dio: Dio | undefined = d ? { redni: Number(d[1]), od: Number(d[2]) } : undefined;
+if (v.dio && !(dio && dio.redni < dio.od)) throw new Error("--dio je npr. 0/3");
 const [minuta, hostova, poHostu, slobodnoGb] = [v.minuta, v.hostova, v["po-hostu"], v["slobodno-gb"]].map(Number);
 if (![minuta, hostova, poHostu, slobodnoGb].every((x) => x > 0)) throw new Error("--minuta, --hostova, --po-hostu i --slobodno-gb su pozitivni brojevi");
 for (const p of [v.red, ...(v.paketi ? [] : [v.pamcenje])]) await mkdir(dirname(p), { recursive: true });
-const red = new Red(v.red), baza = v.paketi ? undefined : new Pamcenje(v.pamcenje), paketi = v.paketi ? new Paketi(v.paketi, { odrediste: v.odrediste }) : undefined, pocetak = Date.now();
-for (const h of (await readFile(new URL("hr-domene.txt", import.meta.url), "utf8")).split("\n").map((x) => x.trim()).filter((x) => x && !x.startsWith("#"))) red.dodajHost(h);
+const red = new Red(v.red, { dio, poznato: v.poznato ? Poznato.procitaj(v.poznato) : undefined }), baza = v.paketi ? undefined : new Pamcenje(v.pamcenje), paketi = v.paketi ? new Paketi(v.paketi, { odrediste: v.odrediste }) : undefined, pocetak = Date.now();
+red.dodajPopis(await readFile(new URL("hr-domene.txt", import.meta.url), "utf8"));
+if (v.domene) red.dodajPopis((v.domene.endsWith(".gz") ? gunzipSync(await readFile(v.domene)) : await readFile(v.domene)).toString("utf8"));
+if (v.adrese) console.log(`Novih adresa iz popisa: ${red.dodajAdrese(gunzipSync(await readFile(v.adrese)).toString("utf8").split("\n"))}`);
 if (v["ponovi-kvar"]) red.ponoviKvar();
 const redKataloga = v.katalozi ? new RedKataloga(v.red) : undefined, popis = redKataloga && new LokalniPopis(join(dirname(v.red), "popis-radova.sqlite"));
 // Besplatan kljuc stoji samo na racunalu osobe, u datoteci uz red.

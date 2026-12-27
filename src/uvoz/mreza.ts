@@ -7,6 +7,8 @@ export const NAJMANJA_PAUZA_S = 5;
 const SUCELJA: Record<string, number> = { "api.openalex.org": 0.2, "api.openaire.eu": 0.5 };
 /** Host koji trazi duzu pauzu se ne koristi; pauza se nikad ne skracuje. */
 export const NAJVECA_PAUZA_S = 3600;
+/** Posluzitelj koji s 429 ili 503 kaze kad se vratiti dobije jos jedan zahtjev, ali samo jednom i tek nakon te pauze. */
+const NAJDULJI_POVRATAK_S = 60;
 const NAJVISE_BAJTOVA = 60_000_000;
 const AGENT = "podudarnost-uvoz";
 
@@ -28,7 +30,7 @@ const stvarna: OkolinaMreze = { fetch: (u, o) => fetch(u, o), sada: Date.now, ce
 
 export class PristojnaMreza {
   #o: OkolinaMreze;
-  #hostovi = new Map<string, { pravila: RobotsPravila | null; slobodan: number; odbio: boolean; status?: number }>();
+  #hostovi = new Map<string, { pravila: RobotsPravila | null; slobodan: number; odbio: boolean; status?: number; ceka?: boolean }>();
   #red: Promise<unknown> = Promise.resolve();
   constructor(o: OkolinaMreze = stvarna) { this.#o = o; }
 
@@ -57,7 +59,13 @@ export class PristojnaMreza {
     }
     if (h.odbio || !h.pravila) throw new HostOdbio(u.host, h.status);
     if (!h.pravila.dopusteno(u.pathname + u.search)) throw new RobotsZabranjuje(url);
-    const r = await this.#zahtjev(url, h, u.host);
+    let r = await this.#zahtjev(url, h, u.host);
+    const povratak = Number(r.headers.get("retry-after") ?? NaN);
+    if ((r.status === 429 || r.status === 503) && !h.ceka && povratak > 0 && povratak <= NAJDULJI_POVRATAK_S) {
+      h.ceka = true; h.slobodan = Math.max(h.slobodan, this.#o.sada() + povratak * 1000);
+      await r.body?.cancel();
+      r = await this.#zahtjev(url, h, u.host);
+    }
     const cilj = r.headers.get("location");
     if (r.status >= 300 && r.status < 400 && cilj) {
       if (skokova === 0) throw new Error("previse preusmjeravanja");

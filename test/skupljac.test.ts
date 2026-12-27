@@ -5,8 +5,9 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
 import { Pamcenje } from "../src/agent/pamcenje.ts";
-import { cistaAdresa, glavniTekst, hrvatski, pocetnaCijena, Red, skupi, smijeHost, zabranjuje } from "../src/agent/skupljac.ts";
+import { cistaAdresa, glavniTekst, hrvatski, mojHost, pocetnaCijena, Red, skupi, smijeHost, zabranjuje } from "../src/agent/skupljac.ts";
 import { HostOdbio, OdgovorGreska, RobotsZabranjuje } from "../src/uvoz/mreza.ts";
+import { otisakAdrese, Poznato } from "../src/agent/poznato.ts";
 
 const recenica = (t: string) => `Izmišljena priča o temi ${t} kaže da je stari mlin na rijeci radio sve do rata, ali se nakon toga više nije obnovio jer su mještani otišli za poslom. `;
 const clanak = (t: string, jos = "") => `<html><head><title>${t}</title></head><body><nav>Izbornik koji se ponavlja</nav><p>${recenica(t).repeat(5)}</p>${jos}</body></html>`;
@@ -118,4 +119,41 @@ test("red iz ranije inacice zadrzi napredak i dobije cijene", () => {
     b.close();
     for (let i = 0; i < 2; i++) { const red = new Red(put); assert.equal(red.stanje()["host ceka"], 2); assert.equal(red.uzmiHost()!.host, "www.hazu.hr"); red.zatvori(); }
   } finally { rmSync(mapa, { recursive: true }); }
+});
+test("stranica koju vec imamo ne dobije zahtjev, a naslovnica i nove poveznice da", async () => {
+  const s = svijet({ "https://a.hr/": clanak("naslovnica", '<a href="/staro/">s</a><a href="/novo">n</a>'), "https://a.hr/staro": clanak("staro"), "https://a.hr/novo": clanak("novo") });
+  const poznato = Poznato.za(100);
+  for (const u of ["http://www.a.hr/staro", "https://a.hr/"]) poznato.dodaj(otisakAdrese(u));
+  const red = new Red(":memory:", { poznato });
+  red.dodajHost("a.hr");
+  assert.equal((await skupi({ red, pamcenje: new Pamcenje(), mreza: s.mreza, hostova: 1 })).spremljeno, 2);
+  assert.ok(!s.trazeno.some((u) => u.includes("staro")));
+  red.zatvori();
+});
+test("popis poznatih adresa rijetko pogrijesi, i samo u jednom smjeru", () => {
+  const p = Poznato.za(5_000), u = (x: string, i: number) => `https://a.hr/${x}/${i}`;
+  for (let i = 0; i < 5_000; i++) p.dodaj(otisakAdrese(u("ima", i)));
+  let promasaja = 0, laznih = 0;
+  for (let i = 0; i < 5_000; i++) { if (!p.ima(u("ima", i))) promasaja++; if (p.ima(u("nema", i))) laznih++; }
+  assert.equal(promasaja, 0);
+  assert.ok(laznih < 100, String(laznih));
+});
+test("procesi dijele hostove bez preklapanja, a popis nosi ocjenu", async () => {
+  const hostovi = Array.from({ length: 60 }, (_, i) => `h${i}.hr`), dijelovi = [0, 1, 2].map((redni) => ({ redni, od: 3 }));
+  for (const h of hostovi) assert.deepEqual([dijelovi.filter((d) => mojHost(h, d)).length, dijelovi.filter((d) => mojHost(h, d)).map((d) => d.redni)], [1, dijelovi.filter((d) => mojHost(`www.${h}`, d)).map((d) => d.redni)]);
+  const redovi = dijelovi.map((dio) => new Red(":memory:", { dio }));
+  for (const r of redovi) r.dodajPopis(`# popis\n${hostovi.join("\n")}\n`);
+  assert.deepEqual([redovi.reduce((a, r) => a + r.stanje()["host ceka"], 0), redovi.every((r) => r.stanje()["host ceka"] > 5)], [60, true]);
+  const red = new Red();
+  red.dodajPopis("slab.hr slab\nobican.hr\ndobar.hr sadrzajan\nwww.gov.hr slab\n");
+  assert.deepEqual(Array.from({ length: 4 }, () => red.uzmiHost()?.host), ["www.gov.hr", "dobar.hr", "obican.hr", "slab.hr"]);
+  for (const r of [...redovi, red]) r.zatvori();
+});
+test("popis stranica puni red, ali zabrana hosta vrijedi i za njega", async () => {
+  const s = svijet({ "https://a.hr/": clanak("naslovnica"), "https://a.hr/x": clanak("x"), "https://b.hr/.well-known/tdmrep.json": '[{"location":"/","tdm-reservation":1}]', "https://b.hr/y": clanak("y") });
+  const red = new Red();
+  assert.equal(red.dodajAdrese(["http://a.hr/x", "https://a.hr/x", "https://a.hr/", "https://b.hr/y", "https://c.com/z", ""]), 2);
+  assert.equal((await skupi({ red, pamcenje: new Pamcenje(), mreza: s.mreza, hostova: 1 })).spremljeno, 2);
+  assert.ok(!s.trazeno.includes("https://b.hr/y"));
+  red.zatvori();
 });
