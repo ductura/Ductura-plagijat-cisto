@@ -54,11 +54,11 @@ Tko radi: **Claude** motor, agenta, izvještaj i velike zbirke; **ChatGPT** zaje
 | 1.2 | Hrvatska Wikipedija | Claude | uvezeno |
 | 1.3 | FinePDFs, hrvatski PDF-ovi | Claude | uvezeno |
 | 1.4 | FineWeb-2, zatim CLASSLA-web | Claude | uvezeno |
-| 1.5 | hrWaC, zatim HPLT razredi 8 do 10 | Claude | hrWaC uvezen; od HPLT-a 7,5 milijuna dokumenata, počevši od najboljih razreda. Ostatak je zaustavljen zbog prostora |
+| 1.5 | hrWaC, zatim HPLT razredi 8 do 10 | Claude | **gotovo**: hrWaC i cijeli HPLT; zadnji dio donio je 7,97 milijuna novih stranica |
 | 1.6 | Hrčak, sažeci iz Dabra i `.hr` stranice preko skupljača | Daniel | radi na laptopu |
 | 1.7 | Potvrditi da nova inačica skupljača radi na Windowsu i sprema na Drive | Daniel | otvoreno |
 
-Stanje 27. 12. 2026.: 34,6 milijuna dokumenata, 23,6 milijardi riječi, 75 GB u privatnoj arhivi zajedno sa spojenim indeksom.
+Stanje 27. 12. 2026.: 42,6 milijuna dokumenata, 26,3 milijarde riječi, 88 GB u privatnoj arhivi zajedno sa spojenim indeksom. Do granice od 95 GB ostaje oko 7 GB, pa veće nove zbirke traže drugo mjesto ili manji indeks.
 
 **Gotovo kad:** svi dijelovi su u privatnoj arhivi, veličina svake datoteke je potvrđena, a zbroj je ispod 95 GB.
 
@@ -131,14 +131,16 @@ Na popisima 54 objavljena rada, ukupno 2.164 stavke (dio je pogrešno izdvojen, 
 | 2b.1 | **gotovo** | na novom uzorku od 120 ručno pregledanih stavki točno ih je izdvojeno 116 (97 %; prije 93,5 %), a nijedna nije lažna |
 | 2b.2 | **gotovo** | deset novih radova, 431 stavka: tekst ili sažetak za 105 (24 %; puni tekst 65). Pregledano je svih 105 parova: jedan je bio krivi rad (isti naslov, drugi podnaslov) i taj je uzrok popravljen |
 | 2b.3 | **gotovo** | 184 od 184 ubačena odlomka iz dohvaćene literature nađena su i na radovima koji pri izradi nisu korišteni |
-| 2b.4 | napravljeno | dohvaćena literatura (100 izvora) i skupljene stranice (20.734) zapisane su kao novi dijelovi arhive alatom `alati/u-ormar.ts`; u zajednički indeks ulaze pri sljedećem spajanju |
+| 2b.4 | **gotovo** | dohvaćena literatura (100, zatim još 289 izvora) i skupljene stranice (20.734) zapisane su u arhivu alatom `alati/u-ormar.ts`; prvi dio je u zajedničkom indeksu, a zadnjih 289 izvora ulazi pri sljedećem spajanju |
 | 2b.5 | **gotovo** | svaka stavka ima stanje, a nedostupnom izvoru može se priložiti datoteka (`--prilozi`) |
 | 2b.6 | **gotovo** | 131 mjesto: 126 s oznakom da je izvor naveden. Preostalih 5 rečenica stoji i u drugom navedenom izvoru |
 | 2b.7 | **gotovo** | skenirana kopija daje iste izvore; oko 4,5 s po stranici, najviše 40 stranica |
 | 2b.8 | izmjereno | 32.465 novih stranica u 15 minuta (oko 130.000 na sat), 2,5 KB po stranici; u redu čeka oko 843.000 adresa |
 | 2b.9 | čeka | Common Crawl nas je privremeno odbio; ponovni pokušaj zakazan je za 28. 12. |
 | 2b.10 | napravljeno | stvarni prijevodi: 115 od 120, nijedan pripisan drugom radu. Jako prepričavanje: 13 od 24, i to samo prema navedenoj literaturi. Oko polovice tih oznaka na stvarnim radovima govori o istoj stvari, ali ne prepričava izvor |
-| 2b.11 | u tijeku | prvi rezultat 2,5 s; upiti se šalju skupno, a trajanje cijele provjere mjeri se ponovno |
+| 2b.11 | napravljeno, cilj bez interneta još ne | prvi rezultat za 8 do 11 s (prije 20 do 27). Cijela provjera s internetom: 321 s na radu koji je prije trajao 444 s; od toga je 300 s granica pretrage (`--najdulje`). Protiv cijele zbirke bez interneta: 25 do 75 s po radu od 8.000 riječi, a cilj je 30 s |
+
+Novi zajednički indeks (27. 12. 2026.): 466 dijelova, 40.898.034 različita dokumenta (izostavljeno 1.727.027 ponovljenih), 22,8 GB. Na 13 radova s ubačenim odlomcima nađeno je doslovnih 39 od 39, a s promijenjenom svakom petom riječi 36 od 39.
 
 2b.2 do 2b.5 donose najviše: navedena literatura je najvjerojatnije mjesto s kojeg je student prepisao, a zbirka se puni upravo onim što hrvatski studenti koriste.
 
