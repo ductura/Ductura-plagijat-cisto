@@ -2,6 +2,7 @@
 //   npm run skupi-web [-- --minuta 60] [--hostova 100] [--po-hostu 200] [--pamcenje podaci/pamcenje.sqlite] [--red podaci/skupljac.sqlite]
 //   [--paketi mapa [--odrediste mapa]]   Umjesto u bazu sprema stisnute pakete i seli ih na odrediste (npr. Google Drive).
 //   [--katalozi]   Uz web skuplja naslove i sazetke iz Hrcka i Dabra te puni tekst s Hrcka.
+//   [--preuzimanja mapa [--brisi-preuzeto]]   Uz --katalozi: sprema i radove s Hrcka i iz Dabra koje je osoba sama preuzela (Windows).
 //   [--ponovi-kvar] [--slobodno-gb 5]   Kad na disku ostane manje, staje s izlaznim kodom 3.
 import { statfsSync } from "node:fs";
 import { mkdir, readFile } from "node:fs/promises";
@@ -10,10 +11,11 @@ import { parseArgs } from "node:util";
 import { RedKataloga, skupiKatalog } from "../src/agent/katalozi.ts";
 import { Paketi } from "../src/agent/paketi.ts";
 import { Pamcenje } from "../src/agent/pamcenje.ts";
+import { pokupiPreuzeto } from "../src/agent/preuzeto.ts";
 import { zajednickeMreze } from "../src/agent/pretraga-rada.ts";
 import { Red, skupi } from "../src/agent/skupljac.ts";
 
-const { values: v } = parseArgs({ options: { minuta: { type: "string", default: "60" }, hostova: { type: "string", default: "100" }, "po-hostu": { type: "string", default: "200" }, pamcenje: { type: "string", default: "podaci/pamcenje.sqlite" }, red: { type: "string", default: "podaci/skupljac.sqlite" }, paketi: { type: "string" }, odrediste: { type: "string" }, katalozi: { type: "boolean", default: false }, "ponovi-kvar": { type: "boolean", default: false }, "slobodno-gb": { type: "string", default: "5" } } });
+const { values: v } = parseArgs({ options: { minuta: { type: "string", default: "60" }, hostova: { type: "string", default: "100" }, "po-hostu": { type: "string", default: "200" }, pamcenje: { type: "string", default: "podaci/pamcenje.sqlite" }, red: { type: "string", default: "podaci/skupljac.sqlite" }, paketi: { type: "string" }, odrediste: { type: "string" }, katalozi: { type: "boolean", default: false }, preuzimanja: { type: "string" }, "brisi-preuzeto": { type: "boolean", default: false }, "ponovi-kvar": { type: "boolean", default: false }, "slobodno-gb": { type: "string", default: "5" } } });
 const [minuta, hostova, poHostu, slobodnoGb] = [v.minuta, v.hostova, v["po-hostu"], v["slobodno-gb"]].map(Number);
 if (![minuta, hostova, poHostu, slobodnoGb].every((x) => x > 0)) throw new Error("--minuta, --hostova, --po-hostu i --slobodno-gb su pozitivni brojevi");
 for (const p of [v.red, ...(v.paketi ? [] : [v.pamcenje])]) await mkdir(dirname(p), { recursive: true });
@@ -30,6 +32,13 @@ const sat = setInterval(() => { provjeriDisk(); void paketi?.posalji();
   console.log(Math.round((Date.now() - pocetak) / 1000), "s", JSON.stringify(red.stanje())); }, 60_000);
 const mreza = zajednickeMreze(), spremnik = (paketi ?? baza)!, kraj = pocetak + minuta * 60_000, stani = () => punDisk || Date.now() >= kraj;
 const kataloga = (["hrcak", "dabar"] as const).map((k) => redKataloga && skupiKatalog(k, { red: redKataloga, spremnik, mreza, stani }).catch((g: Error) => console.error(`${k}: ${g.message}`)));
+if (redKataloga && v.preuzimanja) kataloga.push((async () => {
+  const videno = new Set<string>();
+  for (; !stani(); await new Promise((r) => setTimeout(r, 15_000))) {
+    const p = await pokupiPreuzeto({ mapa: v.preuzimanja!, red: redKataloga, spremnik, brisi: v["brisi-preuzeto"] }, videno);
+    if (p.spremljeno + p.obrisano + p.necitljivo) console.log(`          Iz Preuzimanja: spremljeno ${p.spremljeno}, obrisano ${p.obrisano}, nečitljivo ${p.necitljivo} (ostaje)`);
+  }
+})().catch((g: Error) => console.error(`preuzimanja: ${g.message}`)));
 const n = await skupi({ red, pamcenje: spremnik, mreza, hostova, poHostu, rokMs: minuta * 60_000, stani: () => punDisk });
 // Zahtjev Dabru ceka 30 sekundi, pa se na njega ne ceka u nedogled.
 await Promise.race([Promise.all(kataloga), new Promise((r) => setTimeout(r, Math.max(0, kraj - Date.now()) + 45_000).unref())]);

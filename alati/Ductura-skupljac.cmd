@@ -16,6 +16,7 @@ $Mapa = Join-Path $env:LOCALAPPDATA 'Ductura'
 $Node = Join-Path $Mapa 'node'
 $Kod = Join-Path $Mapa 'kod'
 $Podaci = Join-Path $Mapa 'podaci'
+$Inacica = '3'
 
 function Preuzmi($adresa, $datoteka) { Invoke-WebRequest -Uri $adresa -OutFile $datoteka -UseBasicParsing }
 function Raspakiraj($zip, $cilj) {
@@ -43,7 +44,7 @@ function Pripremi-Node {
 
 function Pripremi-Kod {
   $znak = Join-Path $Kod 'preuzeto.txt'
-  if ((Test-Path $znak) -and ((Get-Item $znak).LastWriteTime -gt (Get-Date).AddDays(-7))) { return }
+  if ((Test-Path $znak) -and ((Get-Content $znak -TotalCount 1) -eq $Inacica) -and ((Get-Item $znak).LastWriteTime -gt (Get-Date).AddDays(-7))) { return }
   Write-Host 'Preuzimam skupljač...'
   $novi = Join-Path $Mapa 'kod-novi'
   try {
@@ -51,17 +52,17 @@ function Pripremi-Kod {
       $zip = Join-Path $Mapa 'kod.zip'
       try { Preuzmi "https://codeload.github.com/ductura/Ductura-plagijat-cisto/zip/refs/heads/$grana" $zip } catch { continue }
       Raspakiraj $zip $novi
-      if (Test-Path (Join-Path $novi 'src/agent/paketi.ts')) { break }
+      if (Test-Path (Join-Path $novi 'src/agent/preuzeto.ts')) { break }
     }
-    if (-not (Test-Path (Join-Path $novi 'src/agent/paketi.ts'))) { throw 'Skupljač nije dostupan na GitHubu.' }
+    if (-not (Test-Path (Join-Path $novi 'src/agent/preuzeto.ts'))) { throw 'Skupljač nije dostupan na GitHubu.' }
     Push-Location $novi
     try { & (Join-Path $Node 'node.exe') (Join-Path $Node 'node_modules/npm/bin/npm-cli.js') ci --omit=dev --omit=optional --ignore-scripts --no-audit --no-fund --silent } finally { Pop-Location }
     if ($LASTEXITCODE -ne 0) { throw 'Instalacija paketa nije uspjela.' }
-    Set-Content (Join-Path $novi 'preuzeto.txt') (Get-Date)
+    Set-Content (Join-Path $novi 'preuzeto.txt') $Inacica
     if (Test-Path $Kod) { Remove-Item $Kod -Recurse -Force }
     Move-Item $novi $Kod
   } catch {
-    if (-not (Test-Path $znak)) { throw }
+    if (-not (Test-Path $znak) -or ((Get-Content $znak -TotalCount 1) -ne $Inacica)) { throw }
     Write-Host "Nova verzija nije preuzeta ($($_.Exception.Message)). Radim s postojećom."
   }
 }
@@ -74,6 +75,25 @@ function Nadji-Drive {
     $p = Get-ChildItem $d.Name -Directory | Where-Object { $_.Name -match '^(My|Moj|Mein|Mon|Mi) ' } | Select-Object -First 1
     if ($p) { return $p.FullName }
   }
+}
+
+# Mapa preuzimanja moze biti premjestena, pa se cita iz postavki Windowsa.
+function Nadji-Preuzimanja {
+  try { $p = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders').'{374DE290-123F-4565-9164-39C4925E467B}' } catch { $p = $null }
+  $p = if ($p) { [Environment]::ExpandEnvironmentVariables($p) } else { Join-Path $env:USERPROFILE 'Downloads' }
+  if (Test-Path $p) { return $p }
+}
+# Pita samo jednom; odgovor se mijenja brisanjem datoteke brisi-preuzeto.txt u mapi podaci.
+function Smije-Brisati {
+  $f = Join-Path $Podaci 'brisi-preuzeto.txt'
+  if (-not (Test-Path $f)) {
+    Write-Host ''
+    Write-Host 'Radove s Hrčka i iz Dabra koje sam preuzmeš u pregledniku spremam na Drive kao tekst.' -ForegroundColor Cyan
+    Write-Host 'Mogu nakon toga obrisati te PDF-ove iz Preuzimanja. Brišu se trajno, a ostale datoteke ne diram.'
+    $o = Read-Host 'Brisati ih? Upiši DA za brisanje, ili samo Enter da ostanu'
+    Set-Content $f $(if ($o.Trim() -eq 'DA') { 'DA' } else { 'NE' })
+  }
+  return (Get-Content $f -TotalCount 1) -eq 'DA'
 }
 
 function Glavno {
@@ -92,6 +112,10 @@ function Glavno {
   Pripremi-Node
   Pripremi-Kod
 
+  $dodatno = @()
+  $preuzimanja = Nadji-Preuzimanja
+  if ($preuzimanja) { $dodatno += '--preuzimanja', $preuzimanja; if (Smije-Brisati) { $dodatno += '--brisi-preuzeto' } }
+
   # Računalo ne smije zaspati dok je ovaj prozor otvoren; zaslon se smije ugasiti.
   Add-Type -Namespace Ductura -Name Budno -MemberDefinition '[DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint s);'
   [Ductura.Budno]::SetThreadExecutionState([uint32]2147483649) | Out-Null
@@ -100,7 +124,7 @@ function Glavno {
   Write-Host "Skupljam. Paketi idu u: $cilj" -ForegroundColor Green
   Write-Host 'Za prekid zatvori prozor. Idući put nastavlja gdje je stalo. Poklopac laptopa ostavi otvoren.'
   do {
-    & (Join-Path $Node 'node.exe') (Join-Path $Kod 'alati/skupi-web.ts') --minuta 720 --katalozi --ponovi-kvar --slobodno-gb 5 --red (Join-Path $Podaci 'skupljac.sqlite') --paketi (Join-Path $Podaci 'paketi') --odrediste $cilj
+    & (Join-Path $Node 'node.exe') (Join-Path $Kod 'alati/skupi-web.ts') --minuta 720 --katalozi --ponovi-kvar --slobodno-gb 5 --red (Join-Path $Podaci 'skupljac.sqlite') --paketi (Join-Path $Podaci 'paketi') --odrediste $cilj @dodatno
     $kod = $LASTEXITCODE
   } while ($kod -eq 0)
   if ($kod -eq 3) { Write-Host 'Na računalu je manje od 5 GB slobodno. Provjeri šalje li Google Drive datoteke, oslobodi mjesto i pokreni ponovno.' -ForegroundColor Yellow }

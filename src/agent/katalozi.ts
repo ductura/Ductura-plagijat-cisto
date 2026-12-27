@@ -46,6 +46,9 @@ export class RedKataloga {
   datoteka(url: string, naslov: string, licenca?: string): void { this.#u.datoteka.run(url, naslov.slice(0, 200), licenca ?? null); }
   iduca(): { id: number; url: string; naslov: string | null; licenca: string | null } | undefined { return this.#u.iduca.get() as { id: number; url: string; naslov: string | null; licenca: string | null } | undefined; }
   gotova(id: number, ishod: "spremljeno" | "greska"): void { this.#u.gotova.run(ishod, id); }
+  imaTekst(url: string): boolean { return this.#b.prepare("SELECT 1 FROM datoteka WHERE url = ? AND ishod = 'spremljeno'").get(url) !== undefined; }
+  /** Osoba je tekst preuzela sama, pa ga skupljac vise ne trazi. */
+  preuzeto(url: string): void { this.#b.prepare("INSERT INTO datoteka (url, ishod) VALUES (?, 'spremljeno') ON CONFLICT (url) DO UPDATE SET ishod = 'spremljeno'").run(url); }
   skupa(radi: () => void): void { this.#b.exec("BEGIN"); try { radi(); this.#b.exec("COMMIT"); } catch (g) { this.#b.exec("ROLLBACK"); throw g; } }
   brojke(): { hrcak: number; dabar: number; tekstova: number; ceka: number } {
     const n = (q: string) => (this.#b.prepare(q).get() as { n: number }).n;
