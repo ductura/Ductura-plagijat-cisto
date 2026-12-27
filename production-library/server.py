@@ -104,7 +104,13 @@ class Service(BaseHTTPRequestHandler):
     def do_POST(self):
         upload=self.path in ('/v1/upload','/v1/check')
         token=os.environ['UPLOAD_SHA' if upload else 'READ_SHA']
-        if not hmac.compare_digest(hashlib.sha256(self.headers.get('Authorization','').encode()).hexdigest(),token):
+        digest=hashlib.sha256(self.headers.get('Authorization','').encode()).hexdigest()
+        allowed=hmac.compare_digest(digest,token)
+        if self.path in ('/v1/count','/v1/changes','/v1/search','/v1/article'):
+            secondary=os.getenv('READ_SHA_2')
+            if secondary:
+                allowed |= hmac.compare_digest(digest,secondary)
+        if not allowed:
             return self.reply(401,{})
         try:
             n=int(self.headers.get('Content-Length','0'))
