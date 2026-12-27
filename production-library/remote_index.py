@@ -80,16 +80,24 @@ def proof(a,q):
  else:
   a.update(html_sha256=info['html_sha256'],capture=info['capture'],html_match=needle in ' '.join(info['body'].split()))
 
+@functools.lru_cache(maxsize=1)
+def supplement():
+ rows=json.loads(header('supplement.z'))
+ return [r for r in rows if hashlib.sha256(r['body'].encode()).hexdigest()==r['hash']]
+
 def query(payload):
  h=payload.get('hash');q=payload.get('q','').strip()
  words=list(dict.fromkeys(tokens(q)))[:14]
  if not h and not words:return []
  offsets=POOL.submit(header,'offsets.z')
  ids=by_hash(h) if h else match_ids(words)
- if not ids:return []
+ try:
+  extra=[r for r in supplement() if r['hash']==h or (not h and (q in r['body'] or set(words).issubset(tokens(r['title']+' '+r['body']))))]
+ except Exception:extra=[]
+ if not ids and not extra:return []
  offsets.result()
  hits=[]
- for original in POOL.map(load_row,ids):
+ for original in extra+list(POOL.map(load_row,ids)):
   if not original:continue
   a=original.copy();b=a.pop('body');a.update(archive='neon-storage-v1',archived_text=True,source_url=a['url'])
   if h:
