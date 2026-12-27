@@ -1,1 +1,1 @@
-alati/*.cmd text eol=crlf
+alati/*.cmd -text

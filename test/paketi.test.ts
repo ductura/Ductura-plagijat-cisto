@@ -46,3 +46,9 @@ test("prekid usred upisa gubi samo nedovrsen redak", async (t) => {
   assert.deepEqual((await procitaj(cilj)).map((z) => z.url), ["https://a.hr/1", "https://a.hr/2"]);
   assert.ok(!existsSync(join(ovdje, "paket")));
 });
+
+test("zip za preuzimanje nosi istu datoteku za Windows, s CRLF redcima", async () => {
+  const { readFileSync } = await import("node:fs"), cmd = readFileSync(new URL("../alati/Ductura-skupljac.cmd", import.meta.url)), zip = readFileSync(new URL("../alati/Ductura-skupljac.zip", import.meta.url));
+  assert.ok(zip.includes(cmd), "nakon izmjene .cmd datoteke ponovno slozi zip bez sazimanja");
+  assert.ok(!/(?<!\r)\n/.test(cmd.toString("latin1")));
+});

@@ -8,7 +8,7 @@ import { createInterface } from "node:readline";
 import { pipeline } from "node:stream/promises";
 import { constants, createBrotliCompress, createBrotliDecompress } from "node:zlib";
 
-export interface Zapis { url: string; tekst: string; naslov?: string; procitano: number }
+export interface Zapis { url: string; tekst: string; naslov?: string; licenca?: string; procitano: number }
 const SIROVO = ".jsonl", GOTOVO = ".jsonl.br";
 const zbroj = async (put: string) => { const h = createHash("sha256"); await pipeline(createReadStream(put), h); return h.digest("hex"); };
 
@@ -38,8 +38,8 @@ export class Paketi {
     if (kraj !== fstatSync(f).size) ftruncateSync(f, kraj);
     this.#velicina = kraj;
   }
-  zapamti(url: string, tekst: string, naslov?: string): void {
-    const b = Buffer.from(JSON.stringify({ url, tekst, naslov, procitano: this.#sada() } satisfies Zapis) + "\n");
+  zapamti(url: string, tekst: string, naslov?: string, licenca?: string): void {
+    const b = Buffer.from(JSON.stringify({ url, tekst, naslov, licenca, procitano: this.#sada() } satisfies Zapis) + "\n");
     writeSync(this.#f, b);
     if ((this.#velicina += b.length) >= this.#najvise) this.zakljuci();
   }

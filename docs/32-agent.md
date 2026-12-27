@@ -19,7 +19,7 @@ Agent se umnožava brojem (`--agenata 8`). Svi primjerci rade isto i uzimaju odl
 
 ## Punjenje baze unaprijed
 
-Podjela od 27. 12. 2026.: Hrčak i Dabar uvozi vlasnik na svom računalu, a agent skuplja web-stranice, prvo hrvatske.
+Od 27. 12. 2026. skupljač uz hrvatske web-stranice čita i Hrčak i Dabar (`--katalozi`, [docs/34](34-windows-skupljac.md)).
 
 - `npm run wikipedija` upisuje cijelu hrvatsku Wikipediju iz službene kopije (oko 560 MB, treba Python). Stranice Wikipedije se ne obilaze, ni pri osvježavanju dokaza. Uz izvor piše datum kopije i licenca CC BY-SA.
 - `npm run skupi-web -- --minuta 600` obilazi hrvatske hostove. Polazni popis je `alati/hr-domene.txt`, a ostali se nalaze iz poveznica. Prekid je siguran i idući put se nastavlja.
@@ -28,7 +28,7 @@ Pravila skupljača:
 
 1. Različiti hostovi idu usporedno, a isti host jedan po jedan zahtjev, uz `robots.txt` i pauzu od najmanje 5 sekundi.
 2. Host koji odbije više se ne dira. Host koji strojno pridrži rudarenje teksta (`tdmrep.json` ili oznaka `tdm-reservation`) preskače se, kao i stranica s `noindex` ili `noarchive`.
-3. Preskaču se Hrčak, Dabar i repozitoriji, forumi, oglasnici i pošta.
+3. Obilazak weba preskače Hrčak, Dabar i repozitorije (oni idu kroz katalog), forume, oglasnike i poštu.
 4. Sprema se samo hrvatski tekst od barem 60 riječi, bez izbornika i podnožja. Host koji traži pauzu dulju od 90 sekundi se preskače.
 5. Prvo ide širina: svaki host dobije prvi obilazak prije nego što ijedan dobije drugi.
 

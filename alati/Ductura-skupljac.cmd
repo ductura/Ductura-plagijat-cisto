@@ -100,7 +100,7 @@ function Glavno {
   Write-Host "Skupljam. Paketi idu u: $cilj" -ForegroundColor Green
   Write-Host 'Za prekid zatvori prozor. Idući put nastavlja gdje je stalo. Poklopac laptopa ostavi otvoren.'
   do {
-    & (Join-Path $Node 'node.exe') (Join-Path $Kod 'alati/skupi-web.ts') --minuta 720 --ponovi-kvar --slobodno-gb 5 --red (Join-Path $Podaci 'skupljac.sqlite') --paketi (Join-Path $Podaci 'paketi') --odrediste $cilj
+    & (Join-Path $Node 'node.exe') (Join-Path $Kod 'alati/skupi-web.ts') --minuta 720 --katalozi --ponovi-kvar --slobodno-gb 5 --red (Join-Path $Podaci 'skupljac.sqlite') --paketi (Join-Path $Podaci 'paketi') --odrediste $cilj
     $kod = $LASTEXITCODE
   } while ($kod -eq 0)
   if ($kod -eq 3) { Write-Host 'Na računalu je manje od 5 GB slobodno. Provjeri šalje li Google Drive datoteke, oslobodi mjesto i pokreni ponovno.' -ForegroundColor Yellow }

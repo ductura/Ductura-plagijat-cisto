@@ -6,7 +6,7 @@ Bez troška. Računalo skuplja, a stisnuti paketi sele se na Google Drive i bri�
 
 1. Instaliraj [Google Drive za računalo](https://www.google.com/drive/download/) i prijavi se.
 2. U njegovim postavkama, pod „Google Drive”, odaberi **strujanje datoteka** (Stream files). Kod zrcaljenja bi sve ostajalo i na računalu.
-3. Dvaput klikni `Ductura-skupljac.cmd`. Ako Windows upozori na nepoznatu datoteku: „Dodatne informacije”, zatim „Ipak pokreni”.
+3. [Preuzmi zip](https://github.com/ductura/Ductura-plagijat-cisto/raw/claude/determined-turing-0kpyuy/alati/Ductura-skupljac.zip), raspakiraj ga i dvaput klikni `Ductura-skupljac.cmd`. Ako Windows upozori na nepoznatu datoteku: „Dodatne informacije”, zatim „Ipak pokreni”.
 
 Datoteka sama preuzme Node i skupljač, bez administratorskih prava, i počne raditi.
 
@@ -26,6 +26,20 @@ Dvoklik navečer, zatvori prozor ujutro. Nastavlja gdje je stalo. Dok je prozor 
 - Popis adresa ostaje na računalu i raste: nakon probe s 557.000 adresa imao je 145 MB.
 - Kad na računalu ostane manje od 5 GB, skupljač stane. Kad se napuni Drive, paketi ostaju ovdje i šalju se kasnije.
 - Besplatnih 15 GB dijeli se s Gmailom i Fotografijama. Milijun stranica zauzima oko 2 GB.
+
+## Hrčak i Dabar
+
+Odluka vlasnika 27. 12. 2026.: i oni idu na Drive. Rade usporedno s web-stranicama.
+
+| Izvor | Što se uzima | Koliko | Procjena uz 8 sati na noć |
+| --- | --- | --- | --- |
+| Hrčak, katalog | naslovi i sažeci | 337.678 zapisa | oko 1 noć |
+| Dabar, katalog | naslovi i sažeci | 370.771 zapis | oko 4 noći (Dabar traži 30 sekundi pauze) |
+| Hrčak, članci | puni tekst, najnoviji prvi | do oko 340.000 | oko 5.000 na noć |
+
+- **Puni tekst radova iz Dabra se ne preuzima.** Repozitoriji traže potvrdu da datoteku preuzima čovjek (docs/27). Za puni tekst treba dogovor sa Srcem ili fakultetom.
+- Uz zapis stoji licenca kad je izričita. U zbirku servisa i dalje smiju samo slobodne licence (docs/27). Baza agenta prima i ostale, po odluci o čuvanju tekstova od 27. 12. 2026.
+- Kad se katalog jednom pročita, idući put se traže samo promjene.
 
 ## Korištenje za provjeru
 
