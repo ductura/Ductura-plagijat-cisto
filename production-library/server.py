@@ -86,26 +86,16 @@ def read_neon(path,body):
         raise ValueError()
 
 # Private supplemental search. The existing bearer routes and their scopes stay unchanged.
-import uuid,urllib.request,concurrent.futures
-class FixedOrigin(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self,*args):return None
-def index_call(op,request_id,arg,timeout):
-    proof=hashlib.sha256(('kd-fts-v1:'+os.environ['UPLOAD_SHA']).encode()).hexdigest()
-    request=urllib.request.Request('https://bllsvirtnnwtmrjwjugo.supabase.co/rest/v1/rpc/kd_fts_v1',
-        data=json.dumps(dict(op=op,req=request_id,proof=proof,arg=arg)).encode(),
-        headers={'apikey':'sb_publishable_pwRFpTyD8VlQClhwrVjFew_LNdXFtUQ','Content-Type':'application/json'})
-    with urllib.request.build_opener(FixedOrigin()).open(request,timeout=timeout) as response:
-        return json.loads(response.read(1200000))
-def large_index(payload):
-    uid=str(uuid.uuid4())
-    deadline=time.monotonic()+5.0
-    if index_call('ask',uid,payload,2) is not True:return None
-    for attempt in range(3):
-        wait=deadline-time.monotonic()
-        if wait<0.25:break
-        result=index_call('read',uid,None,min(2.6,wait))
-        if isinstance(result,list):return result
-    return None
+import concurrent.futures, threading
+import remote_index, auto_web, storage
+large_index=remote_index.query
+
+def archive_run():
+    try:
+        state=auto_web.run(storage.get,storage.put)
+        print('archive',state.get('status'),state.get('saved'),flush=True)
+    except Exception as exc:
+        print('archive failure',type(exc).__name__,flush=True)
 
 pool=concurrent.futures.ThreadPoolExecutor(max_workers=3)
 def read(path,body):
@@ -126,7 +116,7 @@ def read(path,body):
     job=pool.submit(large_index,{'q':q})
     try:primary=read_neon(path,body)
     except Exception:primary=None
-    try:secondary=job.result(timeout=5.1)
+    try:secondary=job.result(timeout=7.5)
     except Exception:secondary=None
     if primary is None and secondary is None:raise RuntimeError('No index available')
     selected=[]; hashes=set(); urls=set(); dois=set()
@@ -215,16 +205,29 @@ class Service(BaseHTTPRequestHandler):
             self.wfile.write(raw)
         else:self.reply(404,{})
     def do_POST(self):
+        if self.path=='/internal/archive':
+            secret=os.getenv('KD_ARCHIVE_RUN')
+            if not secret or not hmac.compare_digest(self.headers.get('Authorization','').encode(),('Bearer '+secret).encode()):return self.reply(401,{})
+            if auto_web.LOCK.locked():return self.reply(202,{'status':'busy'})
+            threading.Thread(target=archive_run,daemon=True).start()
+            return self.reply(202,{'status':'accepted'})
         upload=self.path in ('/v1/upload','/v1/check')
         token=os.environ['UPLOAD_SHA' if upload else 'READ_SHA']
         digest=hashlib.sha256(self.headers.get('Authorization','').encode()).hexdigest()
         allowed=hmac.compare_digest(digest,token)
-        if self.path in ('/v1/count','/v1/changes','/v1/search','/v1/article'):
+        if self.path in ('/v1/count','/v1/changes','/v1/search','/v1/article','/v1/archive-status'):
             secondary=os.getenv('READ_SHA_2')
             if secondary:
                 allowed |= hmac.compare_digest(digest,secondary)
         if not allowed:
             return self.reply(401,{})
+        if self.path=='/v1/archive-status':
+            try:
+                state=json.loads(storage.get(auto_web.STATE))
+                return self.reply(200,dict(index_records=1008706,base_pdf=3996,base_html=1412,
+                    originals=5408+state['saved'],target=100000,archive=state))
+            except Exception:
+                return self.reply(503,{'status':'storage_unavailable'})
         try:
             n=int(self.headers.get('Content-Length','0'))
             if not 1<=n<=(60065536 if upload else 2048):return self.reply(413,{})
