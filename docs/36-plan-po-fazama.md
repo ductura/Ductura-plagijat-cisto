@@ -74,7 +74,8 @@ Tko radi: **Claude** motor, agenta, izvještaj i velike zbirke; **ChatGPT** zaje
 | 2.9 | Srpski i bosanski izvor prilagođen hrvatskom | gotovo, mali uzorak |
 | 2.10 | Prijevod s engleskog: usporedba po značenju s navedenim stranim radovima. Proba: 2 od 4 odlomka, bez lažnih | radi, treba bolje |
 | 2.11 | Postavke izvještaja: što ulazi u postotak, najkraće podudaranje, mali izvori, vrsta izvora, tri gotove postavke | gotovo u agentu; u Ducturi u izradi |
-| 2.12 | Postavke uz zadatak i ustanovu, zaključavanje, isključivanje jednog odlomka s razlogom | prijedlog, čeka Daniela |
+| 2.12 | Postavke uz zadatak: nastavnik određuje, student ih vidi prije provjere | napravljeno, u PR-ovima poslužitelja i sučelja |
+| 2.13 | Postavke uz ustanovu, zaključavanje, isključivanje jednog odlomka s razlogom | prijedlog, čeka Daniela |
 
 **Gotovo kad**, na najmanje 100 umetnutih odlomaka: doslovno 98 %, svaka 5. riječ promijenjena 85 %, lažni nalazi na čistim radovima ispod 5 %, a brzi dio provjere ispod 15 sekundi za 10.000 riječi. Sada je na malom uzorku doslovno 10 od 10, a izmijenjeno 7 od 10.
 
