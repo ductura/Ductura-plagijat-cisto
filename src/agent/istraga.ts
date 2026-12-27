@@ -175,13 +175,14 @@ export async function istrazi(rad: string, o: OpcijeIstrage): Promise<Istraga> {
   /** Prvi upit svih odlomaka, pa drugi upit svih, i tako redom: kad vrijeme istekne, nijedan dio rada nije ostao bez pretrage. */
   async function skupno(s: IzvorPretrage & { skupno: NonNullable<IzvorPretrage["skupno"]> }): Promise<void> {
     const moji = odlomci.map((r) => ({ r, t: rad.slice(...r) })).filter((x) => s.prikladna?.(x.t) ?? true).map(({ r, t }) => ({ r, upiti: s.upiti?.(t) ?? nizovi(t, 2) }));
-    const pogledajSve = (a: readonly string[], r?: Raspon) => Promise.all(a.map(async (u) => { if (!(r && rijesen(r))) await pogledaj(u); }));
+    // Stranice istog posluzitelja citaju se jedna po jedna, s pauzom; upiti ih zato ne cekaju.
+    const stranice = new Set<Promise<void>>(), citaj = (a: readonly string[]) => { for (const u of a) stranice.add(pogledaj(u)); };
     for (let k = 0; moji.some((m) => m.upiti.length > k); k++) {
       const novi = new Map<string, Raspon[]>();
       for (const { r, upiti } of moji) {
         if (upiti[k] === undefined || rijesen(r)) continue;
         const adrese = pamcenje.upit(s.naziv, upiti[k]);
-        if (adrese) { trosak.upitaIzPamcenja++; await pogledajSve(adrese.slice(0, naOdlomku), r); } else novi.set(upiti[k], [...novi.get(upiti[k]) ?? [], r]);
+        if (adrese) { trosak.upitaIzPamcenja++; citaj(adrese); } else novi.set(upiti[k], [...novi.get(upiti[k]) ?? [], r]);
       }
       const redom = [...novi], skupine = Array.from({ length: Math.ceil(redom.length / s.skupno.najvise) }, (_, i) => redom.slice(i * s.skupno.najvise, (i + 1) * s.skupno.najvise));
       await uRedu(skupine, async (sk) => {
@@ -193,10 +194,11 @@ export async function istrazi(rad: string, o: OpcijeIstrage): Promise<Istraga> {
         try {
           const { adrese, pamti } = await izOdgovora(await uRoku(s.skupno.trazi(sk.map(([n]) => n))));
           for (const [n] of pamti ? sk : []) pamcenje.zapamtiUpit(s.naziv, n, adrese);
-          await pogledajSve(adrese);
+          citaj(adrese);
         } catch (g) { greska(g); ostalo(); }
       });
     }
+    await Promise.all(stranice);
   }
   const zajedno = trazilice.filter((s): s is IzvorPretrage & { skupno: NonNullable<IzvorPretrage["skupno"]> } => s.skupno !== undefined).map(skupno);
   await uRedu(odlomci, async (r) => {
