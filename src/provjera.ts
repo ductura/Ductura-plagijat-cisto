@@ -177,6 +177,8 @@ export interface IzvjestajPodudarnosti {
   zapazanja: Zapazanje[];
   /** Stranice PDF-a bez citljivog teksta; postotak ih ne pokriva. */
   neprocitaneStranice: number[];
+  /** Skenirane stranice procitane prepoznavanjem teksta. */
+  prepoznateStranice?: number[];
   postavke: { najmanjeRijeci: number };
 }
 export interface OpcijeProvjere {

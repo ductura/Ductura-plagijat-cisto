@@ -25,7 +25,9 @@
   "version": "0.1.0",
   "dependencies": {
     "@anthropic-ai/sdk": "1.25.0",
+    "@tesseract.js-data/hrv": "1.0.0",
     "pg": "8.23.1",
+    "tesseract.js-core": "6.1.2",
     "unpdf": "3.1.0"
   },
   "optionalDependencies": {

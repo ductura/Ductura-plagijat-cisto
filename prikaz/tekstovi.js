@@ -120,6 +120,7 @@ export const T = {
   straniTraje: "Provjera stranih radova još traje.",
   straniNepotpuno: "Crossref nije odgovorio za sve stavke, pa popis nije potpun.",
   obavijest: "Obavijest izdavača",
+  prepoznato: "Tekst je pročitan sa slike, pa su moguće pogreške u čitanju. Stranice",
   uLiteraturi: "Izvor je naveden u literaturi ovog rada.",
   uLiteraturiBezNavoda: "Izvor je u literaturi, ali uz ovaj odlomak nije naveden.",
   dohvat: "Usporedba s navedenom literaturom",

@@ -1,7 +1,8 @@
 // Citanje PDF-a: retci s mjestom na stranici, biljeske na dnu, uvuceni citati.
 // Stranica bez teksta nije prazna nego neprocitana, osim ako na njoj nema nicega.
 import { inflateSync } from "node:zlib";
-import { getResolvedPDFJS } from "unpdf";
+import { getResolvedPDFJS, registerImageDecoders } from "unpdf";
+import { prepoznaj, type StranicaPdfa } from "./slika-stranice.ts";
 import { gornjiBroj, GRANICE, izStarogZapisa, jeStariZapis, Slagac, type Citanje } from "./rad.ts";
 
 interface Redak { t: string; x: number; y: number; sirina: number; visina: number; stranica: number }
@@ -64,6 +65,8 @@ function bezZaglavlja(stranice: Redak[][]): Redak[][] {
   });
 }
 
+/** Najveca slika na skeniranoj stranici, u tockama: A3 na 600 tocaka po incu. */
+const NAJVECA_SLIKA = 70_000_000;
 type Lista = { fnArray: number[]; argsArray: unknown[][] };
 function pregled(l: Lista, OPS: Record<string, number>): { slika: boolean; bezPrikaza: number; znakova: number } {
   let nacin = 0, boja = "", slika = false, bezPrikaza = 0, znakova = 0, crta = 0;
@@ -105,18 +108,21 @@ function previseRaspakirano(b: Uint8Array): boolean {
   return false;
 }
 
-export async function procitajPdf(b: Uint8Array): Promise<Citanje> {
+/** `slika`: najvise skeniranih stranica koje se citaju prepoznavanjem; ostale su neprocitane. */
+export async function procitajPdf(b: Uint8Array, slika = 0): Promise<Citanje> {
   if (previseRaspakirano(b)) return { ok: false, razlog: "preslozena-datoteka" };
   const { getDocument, PasswordException, OPS } = await getResolvedPDFJS();
-  const zadatak = getDocument({
+  const otvori = (maxImageSize: number) => getDocument({
     data: Uint8Array.from(b), useSystemFonts: false, disableFontFace: true, useWasm: false,
-    useWorkerFetch: false, maxImageSize: 1, verbosity: 0,
+    useWorkerFetch: false, maxImageSize, verbosity: 0,
   });
+  const zadatak = otvori(1);
+  let saSlikama: ReturnType<typeof otvori> | undefined;
   try {
     const dok = await zadatak.promise;
     if (dok.numPages > GRANICE.stranica) return { ok: false, razlog: "prevelika-datoteka" };
     let stranice: Redak[][] = [];
-    const neprocitane: number[] = [];
+    const neprocitane: number[] = [], prepoznate: number[] = [];
     let bezPrikaza = 0, znakova = 0, skripta = await dok.getJSActions() !== null;
     for (let n = 1; n <= dok.numPages; n++) {
       const str = await dok.getPage(n);
@@ -129,7 +135,17 @@ export async function procitajPdf(b: Uint8Array): Promise<Citanje> {
       if ((znakova += t.length) > GRANICE.znakova) return { ok: false, razlog: "prevelika-datoteka" };
       const slova = (t.match(/\p{L}/gu) ?? []).length;
       const lose = (t.match(NECITLJIVO) ?? []).length * 10 > t.length;
-      if (lose || (slova < 20 && p.slika) || (t === "" && p.znakova > 0)) { neprocitane.push(n); stranice.push([]); continue; }
+      if (lose || (slova < 20 && p.slika) || (t === "" && p.znakova > 0)) {
+        const i = p.slika && slika-- > 0 ? await (async () => {
+          registerImageDecoders(); // crno-bijeli skenovi: CCITT i JBIG2
+          const s = await (await (saSlikama ??= otvori(NAJVECA_SLIKA)).promise).getPage(n), k = await prepoznaj(s as unknown as StranicaPdfa, await s.getOperatorList() as Lista, OPS as unknown as Record<string, number>);
+          s.cleanup();
+          return k;
+        })().catch(() => null) : null;
+        if (i) prepoznate.push(n); else neprocitane.push(n);
+        stranice.push((i ?? []).map((r) => ({ ...r, stranica: n })));
+        continue;
+      }
       // Skenirana stranica s prepoznatim tekstom ima sav tekst bez prikaza, sto je uredno.
       if (!(p.slika && p.bezPrikaza === p.znakova)) bezPrikaza += p.bezPrikaza;
       stranice.push(r);
@@ -191,12 +207,12 @@ export async function procitajPdf(b: Uint8Array): Promise<Citanje> {
     }
     return { ok: true, rad: {
       format: "pdf", tekst: s.gotovo(), dijelovi: s.dijelovi, tijeloDo: s.tijeloDo, blokCitati: s.blokCitati,
-      biljeskeSIzvorom: s.biljeskeSIzvorom, stranica: dok.numPages, ...(skripta && { skripta }), neprocitaneStranice: neprocitane,
+      biljeskeSIzvorom: s.biljeskeSIzvorom, stranica: dok.numPages, ...(skripta && { skripta }), neprocitaneStranice: neprocitane, ...(prepoznate.length > 0 && { prepoznateStranice: prepoznate }),
       zapazanja: bezPrikaza > 0 ? [{ vrsta: "tekst-bez-prikaza", broj: bezPrikaza, mjesta: [] }] : [],
     } };
   } catch (g) {
     return { ok: false, razlog: g instanceof PasswordException ? "zasticena-datoteka" : "ostecena-datoteka" };
   } finally {
-    await zadatak.destroy();
+    await zadatak.destroy(); await saSlikama?.destroy();
   }
 }

@@ -209,3 +209,14 @@ test("zaglavlje se prepoznaje po polozaju, i kad je u datoteci zapisano usred te
   const g = await rad(procitajRad(pdf([...[0, 1, 2, 3].map(stranica), [[790, "Zakljucak na vrhu stranice"], [700, "Posljednji odlomak rada s dovoljno teksta."]]])));
   assert.match(g.tekst, /Zakljucak na vrhu/);
 });
+
+test("skenirana stranica cita se sa slike, s mjestom na stranici, i nalazi iste izvore", async () => {
+  const r = await rad(primjer("sken-tekst.pdf")), recenica = "Čamci u luci stoje vezani od listopada do travnja jer vlasnici nemaju gdje popraviti motore prije prvih proljetnih izleta.";
+  assert.deepEqual([r.prepoznateStranice, r.neprocitaneStranice], [[1], []]);
+  assert.ok(r.tekst.replace(/\s+/g, " ").includes(recenica), r.tekst);
+  assert.equal(r.tekst.split("\n\n").length, 2);
+  const m = r.dijelovi[0].mjesto;
+  assert.ok(m.vrsta === "stranica" && Math.abs(m.x - 53) < 4 && m.y > 360 && m.y < 390 && m.sirina > 400, JSON.stringify(m));
+  const i = provjeriRad(r, new ZbirkaUMemoriji([{ id: "1", vrsta: "izvor", tekst: recenica }]));
+  assert.deepEqual([i.stanje, i.podudaranja.length, i.prepoznateStranice], ["provjeren", 1, [1]]);
+});

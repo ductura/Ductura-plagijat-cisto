@@ -51,6 +51,17 @@ w.add_blank_page(595, 842)
 w.write(str(M / "djelomicno.pdf"))
 w = PdfWriter(clone_from=str(M / "sken.pdf")); w.encrypt("tajna"); w.write(str(M / "lozinka.pdf"))
 
+# Sken koji se moze procitati: slova su slika, bez tekstnog sloja.
+import textwrap
+from PIL import Image, ImageDraw, ImageFont
+slova = ImageFont.truetype("/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf", 34)
+slika = Image.new("1", (1240, 900), 1); y = 90
+for o in ["Pčelari s otoka bilježe datume cvatnje kadulje u male bilježnice koje se nasljeđuju s koljena na koljeno i čuvaju u kuhinjskim ladicama. Svaka bilježnica ima svoj redoslijed, a prvi zapis nastao je u godini velike suše.",
+          "Čamci u luci stoje vezani od listopada do travnja jer vlasnici nemaju gdje popraviti motore prije prvih proljetnih izleta. Žene s rive prodaju med, sušene smokve i lavandu, a djeca nakon škole pomažu slagati staklenke na drvene police."]:
+    for red in textwrap.wrap(o, 68): ImageDraw.Draw(slika).text((110, y), red, font=slova, fill=0); y += 50
+    y += 40
+slika.save(M / "sken-tekst.pdf", resolution=150)
+
 # PDF izvora iz demoa kojem je dodana bezopasna skripta.
 w = PdfWriter(clone_from=str(Path(__file__).parents[2] / "demo/izvori/promet-1.pdf"))
 w.add_js("app.beep(0);")

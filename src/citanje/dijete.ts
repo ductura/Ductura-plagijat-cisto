@@ -5,6 +5,6 @@ import { oznaciPdf } from "./oznake.ts";
 import type { Posao } from "./proces.ts";
 
 process.once("message", async (p: Posao) => {
-  process.send!("oznake" in p ? await oznaciPdf(p.b, p.oznake) : p.format === "docx" ? procitajDocx(p.b) : await procitajPdf(p.b));
+  process.send!("oznake" in p ? await oznaciPdf(p.b, p.oznake) : p.format === "docx" ? procitajDocx(p.b) : await procitajPdf(p.b, p.slika));
 });
 process.once("disconnect", () => process.exit());

@@ -339,6 +339,7 @@ export function prikaziIzvjestaj(korijen, x, radnje, original, postavke = ZADANO
       x.web?.traje && el("p", { class: "obavijest", role: "status" }, T.prviRezultat),
       x.prijePredaje && el("p", { class: "obavijest" }, T.prijePredaje),
       djelomicno && el("p", { class: "obavijest" }, `Djelomično provjeren. Stranice bez čitljivog teksta: ${r.neprocitaneStranice.join(", ")}. Postotak ih ne obuhvaća.`),
+      r.prepoznateStranice?.length > 0 && el("p", { class: "napomena" }, `${T.prepoznato}: ${r.prepoznateStranice.join(", ")}.`),
       ima ? el("div", { class: "zbroj" }, el("p", { class: "postotak" }, r.postotak === null ? "Nema teksta za usporedbu" : postotak(r.postotak)),
         el("p", {}, `Podudarne riječi: ${r.podudarneRijeci} od ${r.brojeneRijeci}.`),
         x.izvori.some((i) => i.iskljucen) && el("p", {}, `Prije isključenja izvora: ${postotak(x.postotakPrijeIskljucenja)}.`))

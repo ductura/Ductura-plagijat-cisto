@@ -28,6 +28,8 @@ export interface ProcitanRad {
   /** PDF sadrzi skriptu, pa se kao izvornik ne izdaje. */
   skripta?: boolean;
   neprocitaneStranice: number[];
+  /** Skenirane stranice s prepoznatim tekstom; u njemu su moguce pogreske. */
+  prepoznateStranice?: number[];
 }
 export interface Izvornik { datoteka: Uint8Array; stranice: number[] }
 export type Citanje = { ok: true; rad: ProcitanRad } | { ok: false; razlog: RazlogNecitanja };
@@ -37,6 +39,8 @@ export const GRANICE = { bajtova: 60_000_000, dioDatoteke: 80_000_000, stranica:
   dioPdfa: 30_000_000, pdfUkupno: 200_000_000,
   /** Citanje jedne datoteke, u zasebnom procesu. */
   vrijemeMs: 60_000, hrpaMb: 1024, memorijaMb: 1536 } as const;
+/** Skenirane stranice traju nekoliko sekunda po stranici, pa imaju svoj broj i rok. */
+export const SLIKE = { stranica: 40, vrijemeMs: 360_000 } as const;
 
 /** Slaze tekst iz dijelova i pamti gdje je koji. */
 export class Slagac {
