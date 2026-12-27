@@ -5,9 +5,9 @@
 @font-face { font-family: Literata; src: url("./pisma/Literata-latin-ext.woff2") format("woff2"); font-weight: 200 900; font-display: swap; unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+20A0-20AB; }
 
 :root {
-  --ground: #242422; --chrome: #292a28; --card: #33332f; --hover: #3a3a36; --field: #2a2a27; --field-rule: #a6a196;
+  --ground: #191a1a; --chrome: #191a1a; --card: #222323; --hover: #2c2d2c; --field: #222323; --field-rule: #a6a196;
   --ink: #faf9f5; --ink-2: #dedbd3; --ink-3: #c9c5bb; --rule-2: #5a5853; --error: #f0a08f;
-  --accent: #c8aa6e; --accent-hover: #dcc28a; --accent-ink: #242422;
+  --accent: #c8aa6e; --accent-hover: #dcc28a; --accent-ink: #191a1a;
   --sheet: #fcfbf8; --sheet-ink: #242422; --sheet-ink-3: #5c5a54; --sheet-accent: #806529; --sheet-soft: #8065291a; --sheet-pick: #80652926; --sheet-red: #a8231b; --sheet-red-soft: #a8231b14; --red: #ff9a8f;
   color-scheme: dark;
 }
