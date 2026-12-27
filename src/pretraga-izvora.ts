@@ -63,10 +63,20 @@ export function openAire(dohvati: Dohvat): Trazilica {
 
 /** Upit koji pogadja vise radova od ovoga nije o ovom odlomku, pa se stranice ne otvaraju. */
 const NAJVISE_POGODAKA = 25;
+/** OpenAlex upit s vise od pet operatora prima jednom u sekundi po kljucu, za sve radove u procesu zajedno. */
+const NAJVISE_IZRAZA = 6, RAZMAK_TESKIH_MS = 1_100;
+let teskiOd = 0;
+export async function mjestoZaUpit(izraza: number): Promise<void> {
+  if (izraza <= NAJVISE_IZRAZA) return;
+  const sada = Date.now(), moje = Math.max(sada, teskiOd);
+  teskiOd = moje + RAZMAK_TESKIH_MS;
+  if (moje > sada) await new Promise((r) => setTimeout(r, moje - sada));
+}
 /** OpenAlex: puni tekst dijela radova u otvorenom pristupu. Vraca samo adrese, a clanak se otvara na izvoru, najvise dvije adrese po radu. Upit se broji u dnevnu kvotu (0,001 USD), pa su najvise tri po odlomku. */
 export function openAlex(dohvati: Dohvat): Trazilica {
   const trazi = async (nizovi: readonly string[]): Promise<Kandidat[]> => {
     const poUpitu = nizovi.length > 1 ? 25 : 3;
+    await mjestoZaUpit(nizovi.length);
     const j = await json(dohvati, `https://api.openalex.org/works?${new URLSearchParams({ search: nizovi.length > 1 ? nizovi.map((x) => `(${x})`).join(" OR ") : nizovi[0], "per-page": String(poUpitu), select: "id,locations,abstract_inverted_index" })}`);
     if (j.meta.count > NAJVISE_POGODAKA) {
       if (nizovi.length === 1) return [];

@@ -76,6 +76,8 @@ export class PristojnaMreza {
     }
     if ([401, 403, 418, 429, 503].includes(r.status)) { h.odbio = true; h.status = r.status; throw new HostOdbio(`${u.host}: ${r.status}`, r.status); }
     if (!r.ok) throw new OdgovorGreska(r.status);
+    // Sucelje je opet odgovorilo, pa se sljedece cekanje broji ispocetka.
+    if (sucelje) h.cekanja = 0;
     return tijelo(r);
   }
 

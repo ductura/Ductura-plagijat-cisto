@@ -102,3 +102,10 @@ test("stranica zapisa ne otvara se ako je njezin sazetak vec u odgovoru", async 
   const s = openAlex(async () => Buffer.from(JSON.stringify({ meta: { count: 3 }, results: [rad("https://www.croris.hr/crosbi/publikacija/1"), rad("https://urn.nsk.hr/urn:nbn:hr:1:2"), rad("https://hrcak.srce.hr/12")] })));
   assert.deepEqual(await s.trazi("x"), [{ url: "https://www.croris.hr/crosbi/publikacija/1", tekst: "Stara luka" }, { url: "https://urn.nsk.hr/urn:nbn:hr:1:2", tekst: "Stara luka" }, { url: "https://hrcak.srce.hr/12" }]);
 });
+
+test("velik skupni upit ide najvise jednom u sekundi", async () => {
+  const kad: number[] = [], s = openAlex(async () => { kad.push(Date.now()); return Buffer.from(JSON.stringify({ meta: { count: 0 }, results: [] })); }), n = Array.from({ length: 7 }, (_, i) => `"a${i} b c"~25`);
+  await Promise.all([s.skupno!.trazi(n), s.skupno!.trazi(n), s.skupno!.trazi(n.slice(0, 6))]);
+  kad.sort((a, b) => a - b);
+  assert.ok(kad[1] - kad[0] < 200 && kad[2] - kad[0] >= 1000, JSON.stringify(kad));
+});

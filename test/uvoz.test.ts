@@ -185,4 +185,9 @@ test("mreza: sucelju koje kaze previse zahtjeva daje se sve dulja pauza, najvise
   assert.deepEqual(v.slice(1).map((t, i) => Math.floor(t - v[i])), [10, 20, 40]);
   await assert.rejects(mreza.dohvati("https://api.openalex.org/works"), HostOdbio);
   assert.equal(zahtjevi.filter(([, u]) => u.endsWith("/works")).length, 4);
+  // Povremeno odbijanje izmedju uspjesnih odgovora ne zatvara sucelje.
+  let n = 0;
+  const m = new PristojnaMreza({ sada: () => 0, cekaj: async () => {}, fetch: async (u) => u.endsWith("robots.txt") ? new Response("", { status: 404 }) : n++ % 2 ? new Response("ok") : new Response("", { status: 429, headers: { "retry-after": "1" } }) });
+  for (let i = 0; i < 6; i++) await m.dohvati("https://api.openalex.org/works");
+  assert.equal(n, 12);
 });

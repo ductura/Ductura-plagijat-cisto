@@ -3,7 +3,7 @@
 // a datoteke iz Dabra se ne preuzimaju (docs/27): za takav rad ostaje poveznica.
 import { doiStavke, mogucRad } from "../crossref.ts";
 import { kljuc, mogucNaslov, pronadji, stavkeLiterature, type NadenRad, type ProvjeraLiterature, type RadPopisa } from "../popis-radova.ts";
-import type { Dohvat } from "../pretraga-izvora.ts";
+import { mjestoZaUpit, type Dohvat } from "../pretraga-izvora.ts";
 import { javnaAdresa } from "./citac.ts";
 import { adresaTeksta, izDabra, sazetak, type Djelo } from "./otvoreni.ts";
 import type { Pamcenje } from "./pamcenje.ts";
@@ -120,7 +120,9 @@ export async function dohvatiLiteraturu(tekst: string, o: OpcijeLiterature): Pro
   for (let i = 0; i < sDoi.length; i += PO_DOI) { const skup = sDoi.slice(i, i + PO_DOI), d = await pitaj({ filter: `doi:${skup.map((s) => doiStavke(s.tekst)).join("|")}` }); if (d) potvrdi(skup, d); }
   const sNaslovom = posao.filter((s) => !djela.has(s) && zaUpit(s.tekst).length > 0);
   for (let i = 0; i < sNaslovom.length; i += PO_NASLOVU) {
-    const skup = sNaslovom.slice(i, i + PO_NASLOVU), d = await pitaj({ filter: `title.search:(${skup.flatMap((s) => zaUpit(s.tekst)).map((n) => `"${n}"`).join(" OR ")})` });
+    const skup = sNaslovom.slice(i, i + PO_NASLOVU), naslovi = skup.flatMap((s) => zaUpit(s.tekst));
+    await mjestoZaUpit(naslovi.length);
+    const d = await pitaj({ filter: `title.search:(${naslovi.map((n) => `"${n}"`).join(" OR ")})` });
     if (d) { potvrdi(skup, d); for (const s of skup) pitano.add(s); }
   }
   for (const s of posao) if (!sNaslovom.includes(s)) pitano.add(s);
