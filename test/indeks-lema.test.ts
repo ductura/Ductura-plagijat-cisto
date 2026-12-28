@@ -159,3 +159,20 @@ test("80 % pojavnosti, razne duljine i proširenje indeksa daju isto rangiranje,
   i.dodaj(zapis("ponavljanje", ["često", "često", "x"]));
   assert.deepEqual(i.trazi("A", q, 160), i.trazi("A", q, 1000).slice(0, 160));
 });
+
+test("pakiranje čuva granice, ponavljanja i prijelaze uskih i širokih blokova", () => {
+  const indeks = new IndeksLema("A");
+  for (let i=0; i<1540; ++i) {
+    const pocetak = i === 520 ? 0x1000000 : i === 1537 ? 2**40 : 0xffffff;
+    const kraj = pocetak + (i === 1536 ? 256 : 255);
+    indeks.dodaj({ustanova:"A", dokument:String(i), odlomak:0,
+      tokeni:[{lema:"ista",pocetak,kraj}]});
+  }
+  const svi = indeks.trazi("A", ["ista"], 1540);
+  assert.equal(svi.length,1540);
+  for (const x of svi) {
+    const i = Number(x.dokument);
+    const pocetak = i === 520 ? 0x1000000 : i === 1537 ? 2**40 : 0xffffff;
+    assert.deepEqual(x.mjesta,[{id:1,pocetak,kraj:pocetak+(i === 1536 ? 256 : 255)}]);
+  }
+});

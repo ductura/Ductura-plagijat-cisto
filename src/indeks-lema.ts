@@ -25,8 +25,10 @@ function oblik(lema: string): string {
 
 // Odlomci stižu uzlaznim redom pa su sve pojave iste leme u odlomku
 // uzastopne. Za rijetke leme blok počinje s 8 mjesta i raste do 512.
-// U uobičajenom rasponu položaja treba 12 bajtova po pojavi.
+// U uobičajenom rasponu položaja treba 8 bajtova po pojavi. U drugoj riječi su početak (24 bita) i
+// duljina (8 bita). Veći raspon proširuje samo svoj blok na tri broja.
 const BLOK = 512;
+class Pakirani extends Uint32Array {}
 class Popis {
   id: number;
   blokovi: (Uint32Array | Float64Array)[] = [];
@@ -37,18 +39,37 @@ class Popis {
   constructor(id: number) { this.id = id; }
 
   dodaj(z: number, pocetak: number, kraj: number) {
-    const b = Math.floor(this.broj / BLOK), i = (this.broj % BLOK) * 3;
+    const b = Math.floor(this.broj / BLOK), n = this.broj % BLOK;
     let a = this.blokovi[b];
-    const siroko = kraj > 0xffffffff;
-    if (!a || i === a.length || (siroko && a instanceof Uint32Array)) {
-      const Tip = siroko || a instanceof Float64Array ? Float64Array : Uint32Array;
-      const novi = new Tip(!a ? 24 : i === a.length ? 2 * a.length : a.length);
-      if (a) novi.set(a);
-      this.blokovi[b] = a = novi;
+    const duljina = kraj - pocetak;
+    if (!a) a = this.blokovi[b] = new Pakirani(16);
+    if (a instanceof Pakirani && (pocetak > 0xffffff || duljina > 255)) {
+      const Tip = kraj > 0xffffffff ? Float64Array : Uint32Array;
+      const siri = new Tip(3 * (n * 2 === a.length ? a.length : a.length / 2));
+      for (let j = 0; j < n; j++) {
+        const kod = a[2*j + 1];
+        siri[3*j] = a[2*j];
+        siri[3*j + 1] = kod >>> 8;
+        siri[3*j + 2] = (kod >>> 8) + (kod & 255);
+      }
+      a = this.blokovi[b] = siri;
+    }
+    if (kraj > 0xffffffff && !(a instanceof Float64Array)) {
+      a = this.blokovi[b] = new Float64Array(a);
+    }
+    const i = n * (a instanceof Pakirani ? 2 : 3);
+    if (i === a.length) {
+      const Tip = a instanceof Pakirani ? Pakirani : a instanceof Float64Array ? Float64Array : Uint32Array;
+      const novi = new Tip(2 * a.length);
+      novi.set(a);
+      a = this.blokovi[b] = novi;
     }
     a[i] = z;
-    a[i+1] = pocetak;
-    a[i+2] = kraj;
+    if (a instanceof Pakirani) a[i+1] = (pocetak << 8) | duljina;
+    else {
+      a[i+1] = pocetak;
+      a[i+2] = kraj;
+    }
     this.broj++;
     if (this.zadnji !== z) { this.df++; this.zadnji = z; }
   }
@@ -61,8 +82,9 @@ class Popis {
     const bitovi = new Uint32Array((this.zadnji >>> 5) + 1);
     let ostalo = this.broj;
     for (const a of this.blokovi) {
-      const kraj = 3 * Math.min(ostalo, BLOK);
-      for (let i = 0; i < kraj; i += 3) {
+      const korak = a instanceof Pakirani ? 2 : 3;
+      const kraj = korak * Math.min(ostalo, BLOK);
+      for (let i = 0; i < kraj; i += korak) {
         const z = a[i];
         bitovi[z >>> 5] |= 1 << (z & 31);
       }
@@ -77,13 +99,17 @@ class Popis {
     let od = 0, doKraja = this.broj;
     while (od < doKraja) {
       const m = Math.floor((od + doKraja) / 2);
-      if (this.blokovi[Math.floor(m / BLOK)][(m % BLOK) * 3] < z) od = m + 1;
+      const a = this.blokovi[Math.floor(m / BLOK)];
+      if (a[(m % BLOK) * (a instanceof Pakirani ? 2 : 3)] < z) od = m + 1;
       else doKraja = m;
     }
     for (let p = od; p < this.broj; p++) {
-      const a = this.blokovi[Math.floor(p / BLOK)], i = (p % BLOK) * 3;
+      const a = this.blokovi[Math.floor(p / BLOK)], i = (p % BLOK) * (a instanceof Pakirani ? 2 : 3);
       if (a[i] !== z) break;
-      izlaz.push({ id: this.id, pocetak: a[i+1], kraj: a[i+2] });
+      if (a instanceof Pakirani) {
+        const kod = a[i+1], pocetak = kod >>> 8;
+        izlaz.push({ id: this.id, pocetak, kraj: pocetak + (kod & 255) });
+      } else izlaz.push({ id: this.id, pocetak: a[i+1], kraj: a[i+2] });
     }
   }
 }
@@ -195,9 +221,10 @@ export class IndeksLema {
         bodovi[z] += idf * tf * (k1 + 1) / (tf + k1 * (1 - b + b * zapisi[z].duljina / prosjek));
       };
       for (const a of p.blokovi) {
-        const kraj = 3 * Math.min(preostalo, BLOK);
+        const korak = a instanceof Pakirani ? 2 : 3;
+        const kraj = korak * Math.min(preostalo, BLOK);
         preostalo -= BLOK;
-        for (let i = 0; i < kraj; i += 3) {
+        for (let i = 0; i < kraj; i += korak) {
           if (a[i] !== z) {
             if (tf) zbroji();
             z = a[i];
