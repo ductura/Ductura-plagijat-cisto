@@ -571,3 +571,51 @@ test("editor: povrat tijekom dohvaćanja izvornika zaustavlja isporuku označeno
     assert.deepEqual(await r.json(), { greska: "nije-pronadeno" });
   } finally { d.izvornik = izvorno; }
 });
+
+test("editor: puni nastavnikov red ne blokira autora, a povrat na doradu štiti i zahtjeve koji čekaju", async () => {
+  const { radId, id } = await provjeren(true);
+  const citaj = d.rad, usao = Promise.withResolvers<void>(), pusti = Promise.withResolvers<void>();
+  let citanja = 0;
+  d.rad = async (u, r) => {
+    if (r === radId && ++citanja === 1) {
+      usao.resolve();
+      await pusti.promise;
+    }
+    return citaj.call(d, u, r);
+  };
+  const otvori = (osoba: string) => api(new Request(`http://demo/api/v1/podudarnost/provjere${id}`, {
+    headers: { "x-demo-osoba": osoba },
+  }));
+  const odbijen = async (r: Response) => {
+    assert.equal(r.status, 404);
+    assert.equal(r.headers.get("cache-control"), "no-store");
+    assert.deepEqual(await r.json(), { greska: "nije-pronadeno" });
+  };
+  // Rok samo prekida zastoj u slučaju regresije. Redoslijed osigurava brana.
+  const rok = Promise.withResolvers<never>();
+  const alarm = setTimeout(() => rok.reject(Error("Zastoj pri otvaranju izvještaja")), 15000);
+  const zahtjevi = [otvori("nastavnik")];
+  try {
+    await Promise.race([usao.promise, rok.promise]);
+    for (let i = 0; i < 3; i++) zahtjevi.push(otvori("nastavnik"));
+    // Peti odgovor potvrđuje da su tri zahtjeva već u redu prije opoziva.
+    const peti = await Promise.race([otvori("nastavnik"), rok.promise]);
+    assert.equal(peti.status, 429);
+    assert.deepEqual(await peti.json(), { greska: "previse-otvaranja", cekaj: 2 });
+    const [autor, drugi] = await Promise.race([Promise.all([otvori("student"), otvori("drugi")]), rok.promise]);
+    assert.equal(autor.status, 200);
+    assert.equal((await autor.json()).tekst, PRIMJER);
+    await odbijen(drugi);
+    assert.equal(citanja, 2);
+    d.radovi.get(radId)!.predano = null;
+    pusti.resolve();
+    for (const odgovor of await Promise.race([Promise.all(zahtjevi), rok.promise])) await odbijen(odgovor);
+    assert.equal(citanja, 2, "zahtjevi iz reda ne smiju ni učitati povučeni rad");
+    assert.equal((await otvori("student")).status, 200);
+  } finally {
+    clearTimeout(alarm);
+    pusti.resolve();
+    await Promise.allSettled(zahtjevi);
+    d.rad = citaj;
+  }
+});

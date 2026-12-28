@@ -1,3 +1,4 @@
+import { obrati } from "./hr-obrati.ts";
 // Izoliran pokus za par rečenica. Ocjene su kosinusne sličnosti iz istog modela.
 // Razlika u tvrdnjama ne isključuje moguće preuzimanje. Čuva se za ručni pregled.
 import { korijenRijeci, STOP_RIJECI } from "./parafraza.ts";
@@ -169,6 +170,10 @@ export function kandidatParafraze(upit: string, izvor: string, prvi: number, dru
   if (prvi < prag && !dodatni) return "bez-kandidata";
   if (brojke && !istiBrojevi) return "pregled-brojeva";
   if (a.negacija !== b.negacija) return "pregled-negacije";
+  const obrat = obrati(upit, izvor).pregled;
+  if (obrat === "uloge") return "pregled-uloga";
+  if (obrat === "uvjet") return "pregled-uvjeta";
+  if (obrat === "uzrok") return "pregled-uzroka";
   if (suprotnoVrijeme(a.vrijeme,b.vrijeme)) return "pregled-vremena";
   if (a.smjer * b.smjer === -1 || a.ucestalost * b.ucestalost === -1) return "pregled-smjera";
   if (razliciti(a.uzrok,b.uzrok)) return "pregled-uzroka";
