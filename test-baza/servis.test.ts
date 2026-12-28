@@ -462,3 +462,41 @@ test("znacenje: uz kvar modela rad ipak ulazi u zbirku, bez vektora; brisanje ra
   await obrisiRad(pool, USTANOVA, "predani-rad", radId);
   assert.equal((await pool.query("select count(*)::int n from podudarnost.vektori")).rows[0].n, prije - 1);
 });
+
+test("editor: povrat na doradu ukida nastavniku pristup starom izvještaju i novoj provjeri nacrta", async () => {
+  const { radId, id } = await provjeren(true);
+  assert.equal((await zovi("nastavnik", "GET", id)).status, 200);
+  const rad = d.radovi.get(radId)!;
+  rad.predano = null;
+  rad.datoteka = Buffer.from(PRIMJER + "\nDodatak studenta tijekom dorade.");
+  assert.equal((await zovi("nastavnik", "GET", id)).status, 404);
+  assert.equal((await zovi("nastavnik", "POST", "", { radId })).status, 404);
+  const vlastiti = await zovi("student", "GET", id);
+  assert.equal(vlastiti.status, 200);
+  assert.equal(vlastiti.x.promijenjen, true);
+  assert.equal(vlastiti.x.tekst, undefined);
+  assert.equal(vlastiti.x.izvjestaj, undefined);
+});
+
+test("editor: nakon dorade nastavnik dobiva novu predaju, a ne privatan izvještaj s dorade", async () => {
+  const { radId, id } = await provjeren(true);
+  const prvi = (await zovi("nastavnik", "GET", id)).x;
+  const izvor = prvi.izvori.find((x: { vrsta: string }) => x.vrsta === "javni-izvor").id;
+  d.radovi.get(radId)!.predano = null;
+  assert.equal((await zovi("nastavnik", "POST", id + "/iskljucenja", { izvor, razlog: "Pregled" })).status, 404);
+  assert.equal((await zovi("nastavnik", "DELETE", id + "/iskljucenja/" + izvor)).status, 404);
+  const nova = PRIMJER + "\nDodatno obrazloženje putnika nakon pregleda ankete.";
+  const dorada = await provjeren(false, nova, [radId]);
+  assert.equal((await zovi("nastavnik", "GET", dorada.id)).status, 404);
+  d.radovi.get(dorada.radId)!.predano = new Date();
+  const zahtjev = await zovi("nastavnik", "POST", "", { radId: dorada.radId });
+  assert.equal(zahtjev.status, 202);
+  const noviId = "/" + zahtjev.x.id;
+  assert.notEqual(noviId, dorada.id);
+  await obradiSve();
+  const odgovor = await zovi("nastavnik", "GET", noviId);
+  assert.equal(odgovor.status, 200);
+  assert.equal(odgovor.x.tekst, nova);
+  assert.deepEqual(odgovor, await zovi("student", "GET", noviId));
+  for (const stari of [id, dorada.id]) assert.equal((await zovi("nastavnik", "GET", stari)).status, 404);
+});
