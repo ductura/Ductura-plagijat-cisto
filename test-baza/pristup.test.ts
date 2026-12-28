@@ -1,3 +1,4 @@
+import { postaviPretraguVektora } from "../src/baza/pretraga-vektora.ts";
 import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
 import type pg from "pg";
@@ -235,4 +236,27 @@ test("vektore radova vidi i upisuje samo njihova ustanova, a javne svi", async (
   }
   await odbijeno("podudarnost_uvoz", null, javni.replace("javni-1", "rad-A1"));
   assert.equal((await kao("podudarnost_uvoz", null, javni)).rowCount, 1);
+});
+
+test("HNSW postavke ostaju unutar transakcije i ne mijenjaju ustanovu", async () => {
+  const c = await pool.connect();
+  try {
+    const {extversion} = (await c.query("select extversion from pg_extension where extname='vector'")).rows[0];
+    const [glavna, sporedna] = extversion.split(".").map(Number);
+    const podrzano = glavna > 0 || sporedna >= 8;
+    await c.query("select '[1,2]'::vector");
+    const stanje = async () => (await c.query(`select current_setting('hnsw.ef_search',true) as ef,
+      current_setting('hnsw.iterative_scan',true) as nacin`)).rows[0];
+    const prije = await stanje();
+    await c.query("begin");
+    try {
+      await c.query("set local role podudarnost_api");
+      await c.query("select set_config('app.ustanova_id',$1,true)", [A]);
+      assert.equal(await postaviPretraguVektora(c), podrzano);
+      assert.equal((await stanje()).ef, "200");
+      if (podrzano) assert.equal((await stanje()).nacin, "strict_order");
+      assert.equal((await c.query("select current_setting('app.ustanova_id') as id")).rows[0].id, A);
+    } finally { await c.query("rollback"); }
+    assert.deepEqual(await stanje(), prije);
+  } finally { c.release(); }
 });

@@ -500,3 +500,22 @@ test("editor: nakon dorade nastavnik dobiva novu predaju, a ne privatan izvješt
   assert.deepEqual(odgovor, await zovi("student", "GET", noviId));
   for (const stari of [id, dorada.id]) assert.equal((await zovi("nastavnik", "GET", stari)).status, 404);
 });
+
+test("editor: izravna poveznica na PDF prestaje vrijediti za nastavnika nakon povratka na doradu", async () => {
+  const { radId, id } = await provjeren(true);
+  const x = (await zovi("nastavnik", "GET", id)).x;
+  const pdf = x.izvori.find((i: {naslov?: string}) => i.naslov?.startsWith("Javni prijevoz"));
+  assert.ok(pdf);
+  const dohvati = (osoba: string) => api(new Request(
+    `http://demo/api/v1/podudarnost/provjere${id}/original/${pdf.id}?osoba=${osoba}`));
+  const prije = await dohvati("nastavnik");
+  assert.equal(prije.status, 200);
+  assert.equal(prije.headers.get("cache-control"), "no-store");
+  d.radovi.get(radId)!.predano = null;
+  for (const osoba of ["nastavnik", "drugi"]) {
+    const nakon = await dohvati(osoba);
+    assert.equal(nakon.status, 404);
+    assert.equal(nakon.headers.get("cache-control"), "no-store");
+  }
+  assert.equal((await dohvati("student")).status, 200);
+});
