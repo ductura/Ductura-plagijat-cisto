@@ -1,3 +1,4 @@
+import { postaviPretraguVektora } from "./pretraga-vektora.ts";
 // Slicnost po znacenju nad bazom: vektori izvora i radova i trazenje najblizih.
 import type { ClientBase, Pool } from "pg";
 import type { ProcitanRad } from "../citanje/index.ts";
@@ -46,7 +47,7 @@ export async function traziPoZnacenju(
     const izvora = (await c.query(`select count(*)::integer as n from podudarnost.dokumenti d where d.id <> all($2::bigint[])
       and exists (select from podudarnost.vektori v where v.dokument_id = d.id and v.model = $1)`, [model.oznaka, isti])).rows[0].n;
     if (izvora === 0) return null;
-    await c.query("set local hnsw.ef_search = 200");
+    await postaviPretraguVektora(c);
     const van: string[] = [];
     for (;;) {
       const nadeno = (await c.query(

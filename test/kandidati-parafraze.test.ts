@@ -62,3 +62,32 @@ test("stotinu jedinica nije udio i broj veći od stotinu ne gubi početak", () =
   assert.equal(odluka(x+"dvjesto dvadeset posto.", x+"20 %.", .90,.55,.8), "pregled-brojeva");
   assert.equal(pregledUdjela(x+"jednu četvrtinu.", x+"25 %.", .72,.55), true);
 });
+
+test("suprotan vremenski odnos zahtijeva zajednički događaj", () => {
+  const x = "Novac je primljen prije potpisivanja ugovora.";
+  assert.equal(odluka(x,"Novac je primljen tek nakon potpisivanja ugovora.",.93,.7,.8),"pregled-vremena");
+  assert.equal(odluka(x,"Novac je primljen nakon isporuke i prije potpisivanja ugovora.",.93,.7,.8),"kandidat");
+  assert.equal(odluka("The sample arrived before the meeting.", "The sample arrived after the meeting.",.9,.7,.8),"pregled-vremena");
+  assert.equal(pregledUdjela("Broj prijava porastao je za 5 % prije utrke.", "Broj prijava porastao je za 5 % nakon utrke.",.77,.6),false);
+});
+
+test("učestalost se razlikuje od smjera druge promjene", () => {
+  assert.equal(odluka("Prihod je češće rastao.", "Prihod je rjeđe rastao.",.97,.55,.8),"pregled-smjera");
+  assert.equal(odluka("Expenses increased more frequently.", "Expenses increased less frequently.",.97,.55,.8),"pregled-smjera");
+});
+
+test("jednaki iznosi s veličinama ne traže ručni pregled", () => {
+  for (const [a,b] of [["2 km","2000 m"],["1,25 kg","1250 g"],["2000 mWh","2 Wh"],["2 milijuna eura","2000000 EUR"],
+    ["dvjesto četrdeset tisuća litara","240000 l"],["milijardu dolara","1000000000 USD"]])
+    assert.equal(odluka("Iznos je "+a,"Iznos je "+b,.95,.6,.8),"kandidat",a);
+  for (const [a,b] of [["2 kg","2 km"],["1 MW","1 mW"],["3 kW","3 kWh"],["5 m/s","5 m"],["5 eura","5 dolara"],
+    ["9007199254740993","9007199254740992"],["tri milijuna","tri milijarde"]])
+    assert.equal(odluka("Iznos je "+a,"Iznos je "+b,.95,.6,.8),"pregled-brojeva",a);
+});
+
+test("valuta ispred iznosa i dvosmislen razdjelnik", () => {
+  for (const [a,b] of [["€100","100 EUR"],["USD 12,25","12.25 dolara"]])
+    assert.equal(odluka(a,b,.95,.6,.8), "kandidat");
+  for (const [a,b] of [["€100","$100"],["1.000 EUR","1 EUR"],["$5 EUR","5 EUR"]])
+    assert.equal(odluka(a,b,.95,.6,.8), "pregled-brojeva");
+});
