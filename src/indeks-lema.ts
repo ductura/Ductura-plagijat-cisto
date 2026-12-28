@@ -140,7 +140,7 @@ export class IndeksLema {
     this.#provjeri(ustanova);
     if (!dokument?.trim() || !Number.isSafeInteger(odlomak) || odlomak < 0 || !tokeni.length)
       throw new Error("Neispravan odlomak");
-    const kljuc = JSON.stringify([dokument, odlomak]);
+    const kljuc = odlomak + ":" + dokument;
     if (this.#odlomci.has(kljuc)) throw new Error("Odlomak već postoji");
     // Validacija cijelog odlomka prije promjene rječnika i statistike.
     let doSada = 0;
@@ -148,7 +148,9 @@ export class IndeksLema {
       if (!Number.isSafeInteger(pocetak) || !Number.isSafeInteger(kraj) || pocetak < doSada || kraj <= pocetak)
         throw new Error("Neispravan položaj");
       doSada = kraj;
-      return { lema: oblik(lema), pocetak, kraj };
+      // Ključ rječnika već je normaliziran. Dovoljno je provjeriti
+      // postoji li zadani oblik prije obrade novih ili drukčije pisanih riječi.
+      return { lema: this.#rjecnik.get(lema) ?? oblik(lema), pocetak, kraj };
     });
     const z = this.#zapisi.length;
     this.#zapisi.push({ dokument, odlomak, duljina: stavke.length });
@@ -157,6 +159,7 @@ export class IndeksLema {
     this.#najkraci = Math.min(this.#najkraci, stavke.length);
     this.#najduzi = Math.max(this.#najduzi, stavke.length);
     for (const { lema, pocetak, kraj } of stavke) {
+      if (typeof lema !== "string") { lema.dodaj(z, pocetak, kraj); continue; }
       let popis = this.#rjecnik.get(lema);
       if (!popis) {
         popis = new Popis(this.#rjecnik.size + 1);
@@ -198,25 +201,50 @@ export class IndeksLema {
     for (const p of popisi) if (opci(p)) gornja += jednom(tezina(p.df), this.#najkraci);
     const preskoci = gornja > 0 && popisi.some(p => !opci(p) && p.df >= limit &&
       jednom(tezina(p.df), this.#najduzi) > gornja * (1 + 1e-12));
-    const prethodni: { idf: number; maska?: Uint32Array }[] = [];
-    const dodajOpci = (z: number, idf: number, maska?: Uint32Array) => {
-      if (!maska || (maska[z >>> 5] & (1 << (z & 31)))) bodovi[z] += jednom(idf, zapisi[z].duljina);
+    const isteDuljine = this.#najkraci === this.#najduzi;
+    type Opci = { idf: number; bod: number; maska: Uint32Array | undefined };
+    const prethodni: Opci[] = [];
+    const dodajOpci = (z: number, { idf, bod, maska }: Opci) => {
+      if (!maska || (maska[z >>> 5] & (1 << (z & 31))))
+        bodovi[z] += isteDuljine ? bod : jednom(idf, zapisi[z].duljina);
     };
     for (const p of popisi) {
       if (preskoci && opci(p)) {
         const idf = tezina(p.df), maska = p.df === n ? undefined : p.maska();
-        for (let j = 0; j < broj; j++) dodajOpci(pogoci[j], idf, maska);
-        prethodni.push({ idf, maska });
+        const pojam = { idf, maska, bod: jednom(idf, this.#najkraci) };
+        for (let j = 0; j < broj; j++) dodajOpci(pogoci[j], pojam);
+        prethodni.push(pojam);
         continue;
       }
       const idf = tezina(p.df);
-      let z = -1, tf = 0, preostalo = p.broj;
+      // Ako nema ponavljanja u odlomku, svaki redak ima tf=1.
+      // Kod jednakih duljina jednom izračunaj doprinos cijelog popisa.
+      // I dalje zbrajamo svaki pojam u izvornom redoslijedu.
+      let preostalo = p.broj;
+      if (p.df === p.broj) {
+        const bod = jednom(idf, this.#najkraci);
+        for (const a of p.blokovi) {
+          const korak = a instanceof Pakirani ? 2 : 3;
+          const kraj = korak * Math.min(preostalo, BLOK);
+          preostalo -= BLOK;
+          for (let i = 0; i < kraj; i += korak) {
+            const z = a[i];
+            if (!bodovi[z]) {
+              pogoci[broj++] = z;
+              for (let j = 0; j < prethodni.length; j++) dodajOpci(z, prethodni[j]);
+            }
+            bodovi[z] += isteDuljine ? bod : jednom(idf, zapisi[z].duljina);
+          }
+        }
+        continue;
+      }
+      let z = -1, tf = 0;
       const zbroji = () => {
         if (!bodovi[z]) {
           pogoci[broj++] = z;
           // Naknadno viđenom odlomku dodaj ranije opće pojmove zasebno,
           // istim redoslijedom i bez promjene zaokruživanja.
-          for (const raniji of prethodni) dodajOpci(z, raniji.idf, raniji.maska);
+          for (const raniji of prethodni) dodajOpci(z, raniji);
         }
         bodovi[z] += idf * tf * (k1 + 1) / (tf + k1 * (1 - b + b * zapisi[z].duljina / prosjek));
       };

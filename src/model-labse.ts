@@ -21,11 +21,19 @@ const PO_SKUPINI = 16;
 export const MAPA_MODELA = process.env.MODEL_ZNACENJA ?? resolve(import.meta.dirname, "../model");
 export const imaModel = (mapa = MAPA_MODELA): boolean => existsSync(join(mapa, LABSE.ime, "onnx/model.onnx"));
 
-export async function ucitajLabse(mapa = MAPA_MODELA): Promise<ModelZnacenja> {
+export async function ucitajLabse(mapa = MAPA_MODELA, opcije: { manjaMemorija?: boolean } = {}): Promise<ModelZnacenja> {
   const { pipeline, env } = await import("@huggingface/transformers");
   env.allowRemoteModels = false;
   env.localModelPath = mapa;
-  const f = await pipeline("feature-extraction", LABSE.ime, { dtype: "fp32" });
+  // Za izolirana mjerenja na računalu s ograničenim RAM-om.
+  // Zadani način rada servisa, model i prag ostaju isti.
+  const skupina = opcije.manjaMemorija ? 2 : PO_SKUPINI;
+  const postavke = opcije.manjaMemorija ? { session_options: {
+    graphOptimizationLevel: "disabled" as const,
+    intraOpNumThreads: 1, interOpNumThreads: 1, enableCpuMemArena: false,
+    extra: { session: { disable_prepacking: "1" } },
+  } } : {};
+  const f = await pipeline("feature-extraction", LABSE.ime, { dtype: "fp32", ...postavke });
   return {
     oznaka: `LaBSE@${LABSE.verzija.slice(0, 12)}`,
     prag: PRAG_LABSE,
@@ -33,8 +41,8 @@ export async function ucitajLabse(mapa = MAPA_MODELA): Promise<ModelZnacenja> {
       // Slicne duljine idu zajedno: manje popune, brzi rad.
       const red = t.map((_, i) => i).sort((a, b) => t[a].length - t[b].length);
       const out: number[][] = new Array(t.length);
-      for (let i = 0; i < red.length; i += PO_SKUPINI) {
-        const dio = red.slice(i, i + PO_SKUPINI);
+      for (let i = 0; i < red.length; i += skupina) {
+        const dio = red.slice(i, i + skupina);
         const v = (await f(dio.map((j) => t[j]), { pooling: "cls", normalize: true })).tolist() as number[][];
         dio.forEach((j, k) => { out[j] = v[k]; });
       }

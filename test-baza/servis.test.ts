@@ -535,3 +535,39 @@ test("editor: povrat dok je posao u redu skriva provjeru i nakon završetka radn
   }
   assert.equal((await zovi("student", "GET", put)).status, 200);
 });
+
+test("editor: povrat tijekom učitavanja izvora prekida već otvoreni zahtjev za izvještaj", async () => {
+  const { radId, id } = await provjeren(true);
+  const izvorno = d.tekstIzvora;
+  try {
+    d.tekstIzvora = async (u, i) => {
+      d.radovi.get(radId)!.predano = null;
+      return izvorno.call(d, u, i);
+    };
+    const r = await zovi("nastavnik", "GET", id);
+    assert.equal(d.radovi.get(radId)!.predano, null);
+    assert.equal(r.status, 404);
+    assert.deepEqual(r.x, { greska: "nije-pronadeno" });
+  } finally { d.tekstIzvora = izvorno; }
+  assert.equal((await zovi("student", "GET", id)).status, 200);
+});
+
+test("editor: povrat tijekom dohvaćanja izvornika zaustavlja isporuku označenog PDF-a", async () => {
+  const { radId, id } = await provjeren(true);
+  const x = (await zovi("nastavnik", "GET", id)).x;
+  const pdf = x.izvori.find((i: {naslov?: string}) => i.naslov?.startsWith("Javni prijevoz"));
+  assert.ok(pdf);
+  const izvorno = d.izvornik;
+  try {
+    d.izvornik = async (u, i) => {
+      d.radovi.get(radId)!.predano = null;
+      return izvorno.call(d, u, i);
+    };
+    const r = await api(new Request(
+      `http://demo/api/v1/podudarnost/provjere${id}/original/${pdf.id}?osoba=nastavnik`));
+    assert.equal(d.radovi.get(radId)!.predano, null);
+    assert.equal(r.status, 404);
+    assert.equal(r.headers.get("cache-control"), "no-store");
+    assert.deepEqual(await r.json(), { greska: "nije-pronadeno" });
+  } finally { d.izvornik = izvorno; }
+});
