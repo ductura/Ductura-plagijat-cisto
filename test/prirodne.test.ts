@@ -50,3 +50,36 @@ test("prag maksimizira broj pogodaka uz najviše dvije pogreške i ne razdvaja i
   assert.throws(() => odrediPrag(parovi,[]),/ocjene/);
   assert.throws(() => odrediPrag(parovi,ocjene.map(() => NaN)),/ocjene/);
 });
+
+import { auc, nauci, svojstva } from "../bench/rangiranje-prirodnih.ts";
+test("rangiranje obrađuje izjednačenja bez prednosti redoslijeda", () => {
+  const x = ["2","4","2","4"].map(par);
+  assert.equal(auc(x,[0,1,0,1]),1);
+  assert.equal(auc(x,[1,0,1,0]),0);
+  assert.equal(auc(x,[1,1,1,1]),0.5);
+  assert.equal(auc(x,[0,1,1,2]),0.875);
+  assert.throws(() => auc(x,[0,1,2]));
+  assert.throws(() => nauci(x,[0,NaN,1,1]));
+  assert.throws(() => nauci([x[0]],[1]));
+});
+
+test("svojstva su simetrična i razlikuju brojke od negacije", () => {
+  const a = {txt1:"Juna ei ollut 5,2 minuuttia myöhässä.",txt2:"Juna oli 5.2 minuuttia myöhässä."};
+  const b = {txt1:a.txt2, txt2:a.txt1};
+  assert.deepEqual(svojstva(a,.9),svojstva(b,.9));
+  assert.deepEqual(svojstva(a,.9).slice(-2),[0,1]);
+  assert.deepEqual(svojstva({...a,txt2:a.txt1.replace("5,2","7")},.9).slice(-2),[1,0]);
+});
+
+test("zamrznuti model ne koristi oznake druge serije ni kasnije promjene podataka za učenje", () => {
+  const x = ["2","4","2","4"].map(par), s=[.4,.8,.5,.9];
+  const ocijeni = nauci(x,s);
+  const p = par("4",42);
+  const prije = ocijeni(p,.85);
+  assert.ok(prije > ocijeni(p,.45));
+  assert.equal(nauci(x,s)(p,.85),prije);
+  p.label = "2";
+  x.reverse();
+  s.fill(0);
+  assert.equal(ocijeni(p,.85),prije);
+});

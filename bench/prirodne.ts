@@ -3,6 +3,8 @@
 // https://github.com/TurkuNLP/Turku-paraphrase-corpus (CC BY-SA 4.0).
 // node bench/prirodne.ts --preuzmi [--labse]
 // node bench/prirodne.ts /put/izvan/repozitorija/dev.json [--labse]
+import { auc, jaccard, nauci } from "./rangiranje-prirodnih.ts";
+export { jaccard };
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
@@ -80,14 +82,6 @@ export function odrediPrag(prvi: Par[], ocjene: number[], granica = 2) {
   return prag;
 }
 
-// Neovisna leksička mjera bez hrvatskih pravila za korijene.
-export function jaccard(a: string, b: string) {
-  const tokeni = (s:string) => new Set(s.normalize("NFC").toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []);
-  const x = tokeni(a), y = tokeni(b);
-  const zajednicki = [...x].filter(t => y.has(t)).length;
-  return zajednicki / Math.max(1, x.size + y.size - zajednicki);
-}
-
 async function pokreni() {
   const { values, positionals } = parseArgs({options: { preuzmi:{type:"boolean"}, labse:{type:"boolean"} }, allowPositionals:true});
   if (positionals.length !== (values.preuzmi ? 0 : 1)) throw Error("Odaberite --preuzmi ili jednu datoteku");
@@ -121,13 +115,23 @@ async function pokreni() {
     }));
     // Prag se definira prije izdvajanja drugog skupa. Samo razvojni dev.json.
     const prag = odrediPrag(parovi,s);
+    const ocijeni = nauci(parovi,s);
+    const h = parovi.map((p,i) => ocijeni(p,s[i]));
+    const pragModela = odrediPrag(parovi,h);
     const izmjeri = (p:Par[], ocjene:number[], t:number) => sazmi(p,ocjene.map(x => x >= t ? "da" : "ne"));
     // U ostatku je nedovoljno grupa oznake 2 s osam ili više riječi.
     const drugi = odaberi(JSON.parse(podaci.toString("utf8")),40,parovi,3);
     const v2 = await model.vektori(drugi.flatMap(p => [p.txt1,p.txt2]));
     const s2 = drugi.map((_,i) => v2[2*i].reduce((z,x,k) => z+x*v2[2*i+1][k],0));
     if (!s2.every(Number.isFinite)) throw Error("Neispravna ocjena druge serije");
+    const h2 = drugi.map((p,i) => ocijeni(p,s2[i]));
+    const poredak = (p:Par[], osnovne:number[], kombinirane:number[]) => ({
+      aucKosinus:auc(p,osnovne),aucKombinacija:auc(p,kombinirane),
+      kombinacija:izmjeri(p,kombinirane,pragModela),
+    });
     semantika = { model:model.oznaka, prag:model.prag, osnovni, pokus,
+      rangiranje: { pragModela, prvi:poredak(parovi,s,h), drugi:poredak(drugi,s2,h2),
+        postupak:"Logistička regresija na prvoj seriji, uz kosinus, preklapanje riječi i četvorki znakova te razlike u brojkama i negaciji. Druga serija već se koristila za procjenu samog kosinusa." },
       kalibracija: { prag, najviseLaznih:2, prvi:izmjeri(parovi,s,prag),
         drugi:{ parovi:drugi.length, osnovni:izmjeri(drugi,s2,model.prag), zamrznuti:izmjeri(drugi,s2,prag) },
         napomena:"Samo osnovni kosinus. Prva serija 8–45 riječi, druga 3–45. Nema zajedničkih grupa ni normaliziranih rečenica. Nije korišten službeni test." } };
