@@ -176,3 +176,42 @@ test("pakiranje čuva granice, ponavljanja i prijelaze uskih i širokih blokova"
     assert.deepEqual(x.mjesta,[{id:1,pocetak,kraj:pocetak+(i === 1536 ? 256 : 255)}]);
   }
 });
+
+test("već poznate leme i drugačije napisani oblici čuvaju ID i provjeru cijelog zapisa", () => {
+  const i = new IndeksLema("A");
+  i.dodaj(zapis("a:b", ["žito", "ŽITO"]));
+  assert.throws(() => i.dodaj(zapis("b", ["žito", "_"])));
+  assert.equal(i.trazi("A", ["žito"]).length, 1);
+  i.dodaj(zapis("b", ["žito", " ŽITO ", "žito".normalize("NFD")]));
+  const x = i.trazi("A", ["ŽITO"]);
+  assert.deepEqual(x.map(k => k.mjesta.map(m => m.id)), [[1,1,1],[1,1]]);
+  assert.throws(() => i.dodaj(zapis("a:b", ["drugo"])), /već postoji/);
+});
+
+test("jednaka duljina i tf=1, dva česta pojma uz masku i prijelaz na razne duljine", () => {
+  const i = new IndeksLema("A");
+  const n = 1200;
+  for (let d = 0; d < n; d++) i.dodaj(zapis(String(d), [
+    d % 5 ? "često" : "drugo", d % 11 ? "obično" : "rijetko", d % 7 ? "a" : "x", d % 13 ? "b" : "y",
+  ]));
+  const upiti = [["često","x","obično","y"], ["x","y","često","obično"], ["često","obično","x","y"]];
+  for (const q of upiti) {
+    const puni = i.trazi("A", q, n + 1);
+    assert.deepEqual(i.trazi("A", q, 20), puni.slice(0,20));
+    const df = new Map([["često",960],["obično",1090],["x",172],["y",93]]);
+    const m = puni.find(x => x.dokument === "91")!;
+    let ocekivano = 0;
+    for (const t of q) {
+      const broj = df.get(t)!;
+      ocekivano += Math.log1p((n - broj + 0.5) / (broj + 0.5)) * 2.2 / 2.2;
+    }
+    assert.equal(m.bodovi, ocekivano);
+    assert.equal(m.mjesta.length, 4);
+  }
+  i.dodaj(zapis("novi", ["x", "y", "x"]));
+  for (const q of upiti) {
+    const puni = i.trazi("A", q, n + 2);
+    assert.deepEqual(i.trazi("A", q, 20), puni.slice(0,20));
+    assert.equal(puni[0].dokument, "novi");
+  }
+});

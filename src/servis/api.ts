@@ -53,21 +53,36 @@ export function napraviApi(pool: Pool, kljucevi: Kljucevi, domacin: Domacin): (z
     return json({ id }, 202);
   }
 
+  async function potvrdiOdnos(a: Akter, p: { rad_id: string; prije_predaje: boolean } | undefined) {
+    if (!p) throw new Odbijeno(404, "nije-pronadeno");
+    const o = await domacin.odnos(a, p.rad_id);
+    if (!o || (o.odnos === "nastavnik" && (p.prije_predaje || !o.predan))) throw new Odbijeno(404, "nije-pronadeno");
+    return o;
+  }
+
   async function dostupna(a: Akter, id: string) {
     const [p] = await kao<{ id: string; rad_id: string; prije_predaje: boolean; stanje: string; izvjestaj: SpremljenIzvjestaj | null; zavrseno: Date | null }>(
       a, "select id, rad_id, prije_predaje, stanje, izvjestaj, zavrseno from podudarnost.provjere where id = $1", [id]);
-    const o = p && await domacin.odnos(a, p.rad_id);
-    if (!o || (o.odnos === "nastavnik" && (p.prije_predaje || !o.predan))) throw new Odbijeno(404, "nije-pronadeno");
-    return { p, o };
+    return { p, o: await potvrdiOdnos(a, p) };
   }
+
+  // Čitanje rada i označavanje PDF-a mogu trajati. Dok zahtjev čeka,
+  // ustanova može vratiti rad na doradu ili ukinuti pristup osobi.
+  async function otvori(a: Akter, id: string, izvor?: string): Promise<Response> {
+    const { p } = await dostupna(a, id);
+    const odgovor = izvor ? await original(a, id, izvor, p) : await prikazi(a, id, p);
+    await potvrdiOdnos(a, p);
+    return odgovor;
+  }
+
+  type Provjera = Awaited<ReturnType<typeof dostupna>>["p"];
 
   /** Zadnji gotov izracun bez polozaja, jer oni vrijede samo uz tekst koji je tada provjeren. */
   function raniji({ izvjestaj: s, zavrseno }: { izvjestaj: SpremljenIzvjestaj | null; zavrseno: Date | null }) {
     return s?.izvjestaj ? { inacica: s.otisakTeksta, postotak: s.izvjestaj.postotak, zavrseno, izvori: s.izvori.map(({ dokument: _, ...i }) => i) } : null;
   }
 
-  async function prikazi(a: Akter, id: string): Promise<Response> {
-    const { p } = await dostupna(a, id);
+  async function prikazi(a: Akter, id: string, p: Provjera): Promise<Response> {
     const osnovno = { id: p.id, stanje: p.stanje, prijePredaje: p.prije_predaje, zavrseno: p.zavrseno };
     if (p.stanje !== "gotovo" || !p.izvjestaj) return json({ ...osnovno, raniji: raniji(p) });
     const { otisakTeksta: otisak, izvjestaj, izvori: spremljeni, znacenje, ...bez } = p.izvjestaj;
@@ -100,8 +115,8 @@ export function napraviApi(pool: Pool, kljucevi: Kljucevi, domacin: Domacin): (z
   }
 
   /** PDF javnog izvora u kojem su zuto oznaceni svi dijelovi koji se podudaraju s radom. */
-  async function original(a: Akter, id: string, izvor: string): Promise<Response> {
-    const { p } = await dostupna(a, id), s = p.izvjestaj;
+  async function original(a: Akter, id: string, izvor: string, p: Provjera): Promise<Response> {
+    const s = p.izvjestaj;
     const i = p.stanje === "gotovo" && s?.izvjestaj ? s.izvori.find((x) => x.id === izvor && !x.iskljucen && x.vrsta === "javni-izvor") : undefined;
     const [d] = i ? await dokumenti(a, id, [i]) : [];
     const b = d?.vrsta === "javni-izvor" ? await domacin.izvornik(a.ustanovaId, d.vanjski_id) : null, c = b && await procitajRad(b);
@@ -166,9 +181,9 @@ export function napraviApi(pool: Pool, kljucevi: Kljucevi, domacin: Domacin): (z
       const put = new URL(z.url).pathname;
       if (z.method === "POST" && put === `${OSNOVA}/provjere`) return await zatrazi(a, z);
       const m = new RegExp(`^${OSNOVA}/provjere/(${UUID})(/iskljucenja(?:/([0-9a-f]{16}))?)?$`).exec(put);
-      if (m && !m[2] && z.method === "GET") return await naRedu(a, z, () => prikazi(a, m[1]));
+      if (m && !m[2] && z.method === "GET") return await naRedu(a, z, () => otvori(a, m[1]));
       const n = new RegExp(`^${OSNOVA}/provjere/(${UUID})/original/([0-9a-f]{16})$`).exec(put);
-      if (n && z.method === "GET") return await naRedu(a, z, () => original(a, n[1], n[2]));
+      if (n && z.method === "GET") return await naRedu(a, z, () => otvori(a, n[1], n[2]));
       if (m?.[2] && !m[3] && z.method === "POST") return await iskljuci(a, m[1], z);
       if (m?.[3] && z.method === "DELETE") return await vrati(a, m[1], m[3]);
       throw new Odbijeno(404, "nije-pronadeno");

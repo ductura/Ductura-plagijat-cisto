@@ -1,4 +1,4 @@
-// node bench/opterecenje-lema.ts [broj-dokumenata] [--razliciti] [--mjesoviti]
+// node bench/opterecenje-lema.ts [broj-dokumenata] [--razliciti] [--mjesoviti] [--dugo]
 // Jedan sintetički odlomak po dokumentu, 50 već dobivenih lema. Bez diska,
 // lematizacije, API-ja i neuronskog modela. Svi dokumenti pripadaju istoj ustanovi.
 import { IndeksLema } from "../src/indeks-lema.ts";
@@ -13,7 +13,8 @@ const mjesoviti = process.argv.includes("--mjesoviti");
 const razliciti = mjesoviti || process.argv.includes("--razliciti");
 const par = (d: number) => ["gr" + Math.floor(d / 1000), "broj" + (d % 1000)];
 const indeks = new IndeksLema("A");
-const brojLema = 50, topK = 20, zagrijavanje = 10, ponavljanja = 100;
+const dugo = process.argv.includes("--dugo");
+const brojLema = 50, topK = 20, zagrijavanje = dugo ? 100 : 10, ponavljanja = dugo ? 1000 : 100;
 function memorija() {
   const { heapUsed, rss } = process.memoryUsage();
   return { heapUsedMiB: +(heapUsed / 1048576).toFixed(2), rssMiB: +(rss / 1048576).toFixed(2) };
