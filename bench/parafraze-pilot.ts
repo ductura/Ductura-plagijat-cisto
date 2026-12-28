@@ -6,6 +6,7 @@ import { receniceZaUsporedbu, vektoriRecenica, type Vektor } from "../src/znacen
 import { kandidatParafraze, pregledUdjela } from "../src/kandidati-parafraze.ts";
 
 import * as provjera from "./parafraze-provjera.ts";
+import { prikazPregleda } from "../src/razlike-tvrdnji.ts";
 import * as kontrola from "./parafraze-kontrola.ts";
 const razvojniIzvori = [
   ["vlak", "Uvođenje noćne linije vlakom između dvaju gradova smanjilo je broj putnika na jutarnjim autobusima za petinu."],
@@ -76,7 +77,9 @@ function izmjeri(vektori: Vektor[]) {
     })).sort((x,y) => y.s-x.s);
     const odluka = kandidatParafraze(tekst, a.izvor, a.s, b.s, model.prag);
     const dodatniPregledUdjela = odluka === "bez-kandidata" && pregledUdjela(tekst, a.izvor, a.s, b.s);
-    return { tip, ocekuje, dodatniPregledUdjela, prvi: a.id, osnovni: a.s >= model.prag, odluka,
+    const prikaz = odluka.startsWith("pregled-") || dodatniPregledUdjela
+      ? prikazPregleda(tekst, a.izvor, odluka).nacin : null;
+    return { tip, ocekuje, prikaz, dodatniPregledUdjela, prvi: a.id, osnovni: a.s >= model.prag, odluka,
       pokus: odluka === "kandidat" || odluka === "dodatni-kandidat" };
   });
   const sazmi = (metoda: "osnovni" | "pokus") => ({
@@ -84,9 +87,13 @@ function izmjeri(vektori: Vektor[]) {
     pogresniIzvori: redci.filter(r => r[metoda] && r.ocekuje && r.ocekuje !== r.prvi).length,
     lazneOznake: redci.filter(r => r[metoda] && !r.ocekuje).length,
     dodatniPreglediUdjela: metoda === "pokus" ? redci.filter(r => r.dodatniPregledUdjela).length : 0,
+    puneUsporedbe: metoda === "pokus" ? redci.filter(r => r.prikaz === "usporedba").length : 0,
+    istaknuteRazlike: metoda === "pokus" ? redci.filter(r => r.prikaz === "istaknuta-razlika").length : 0,
     zaPregled: metoda === "pokus" ? redci.filter(r => r.odluka.startsWith("pregled-")).length : 0,
   });
-  return { osnovni: sazmi("osnovni"), pokus: sazmi("pokus"), redci };
+  const pokus = sazmi("pokus");
+  assert.equal(pokus.istaknuteRazlike + pokus.puneUsporedbe, pokus.zaPregled + pokus.dodatniPreglediUdjela);
+  return { osnovni: sazmi("osnovni"), pokus, redci };
 }
 const puni = izmjeri(fp), sazet = izmjeri(fp.map(int8));
 console.log(JSON.stringify({
@@ -94,5 +101,5 @@ console.log(JSON.stringify({
   pozitivni: upiti.filter(x => x[1]).length, negativni: upiti.filter(x => !x[1]).length,
   fp32: puni, int8: { osnovni: sazet.osnovni, pokus: sazet.pokus,
     promjene: puni.redci.filter((r,i) => JSON.stringify(r) !== JSON.stringify(sazet.redci[i])).length },
-  granice: "Mali razvojni skup. Mjeri se prvi izvor uz iscrpnu pretragu. Ručni pregled je zaseban ishod, a ne potvrda da su tvrdnje različite. Ne mjeri leksičku provjeru ni plagijat.",
+  granice: "Mali razvojni skup. Mjeri se prvi izvor uz iscrpnu pretragu. Ručni pregled je zaseban ishod, a ne potvrda da su tvrdnje različite. Istaknuta razlika i dalje traži ljudski pregled. Ne mjeri vrijeme pregleda, leksičku provjeru ni plagijat.",
 }, null, 2));

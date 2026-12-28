@@ -519,3 +519,19 @@ test("editor: izravna poveznica na PDF prestaje vrijediti za nastavnika nakon po
   }
   assert.equal((await dohvati("student")).status, 200);
 });
+
+test("editor: povrat dok je posao u redu skriva provjeru i nakon završetka radnika", async () => {
+  const radId = d.dodaj("student", Buffer.from(PRIMJER));
+  const rad = d.radovi.get(radId)!;
+  rad.predano = new Date();
+  const zahtjev = await zovi("nastavnik", "POST", "", { radId });
+  assert.equal(zahtjev.status, 202);
+  const put = "/" + zahtjev.x.id;
+  rad.predano = null;
+  assert.equal((await zovi("nastavnik", "GET", put)).status, 404);
+  await obradiSve();
+  for (const osoba of ["nastavnik", "drugi"]) {
+    assert.equal((await zovi(osoba, "GET", put)).status, 404);
+  }
+  assert.equal((await zovi("student", "GET", put)).status, 200);
+});
