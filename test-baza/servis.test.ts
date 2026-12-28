@@ -462,3 +462,18 @@ test("znacenje: uz kvar modela rad ipak ulazi u zbirku, bez vektora; brisanje ra
   await obrisiRad(pool, USTANOVA, "predani-rad", radId);
   assert.equal((await pool.query("select count(*)::int n from podudarnost.vektori")).rows[0].n, prije - 1);
 });
+
+test("editor: povrat na doradu ukida nastavniku pristup starom izvještaju i novoj provjeri nacrta", async () => {
+  const { radId, id } = await provjeren(true);
+  assert.equal((await zovi("nastavnik", "GET", id)).status, 200);
+  const rad = d.radovi.get(radId)!;
+  rad.predano = null;
+  rad.datoteka = Buffer.from(PRIMJER + "\nDodatak studenta tijekom dorade.");
+  assert.equal((await zovi("nastavnik", "GET", id)).status, 404);
+  assert.equal((await zovi("nastavnik", "POST", "", { radId })).status, 404);
+  const vlastiti = await zovi("student", "GET", id);
+  assert.equal(vlastiti.status, 200);
+  assert.equal(vlastiti.x.promijenjen, true);
+  assert.equal(vlastiti.x.tekst, undefined);
+  assert.equal(vlastiti.x.izvjestaj, undefined);
+});
