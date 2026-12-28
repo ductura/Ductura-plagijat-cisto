@@ -34,3 +34,31 @@ test("ekvivalentni udjeli uz isti smjer otvaraju samo dodatni pregled", () => {
     "Potrošnja energije nije pala za 25 %.", "Potrošnja energije pala je za 25 % i 10 %."])
     assert.equal(pregledUdjela(a,b,.72,.55), false);
 });
+
+test("hrvatske količine, složeni brojevi i omjer od svakih N", () => {
+  const x = "Broj posjeta povećao se za dvadeset i tri posto.";
+  assert.equal(odluka(x, "Broj posjeta povećao se za 23 %.", .91, .50, .8), "kandidat");
+  assert.equal(odluka(x, "Broj posjeta povećao se za trideset dva posto.", .91, .50, .8), "pregled-brojeva");
+  const y = "Od svakih dvadeset posjetitelja muzeja četiri su kupila katalog.";
+  assert.equal(odluka(y, "Dvadeset posto posjetitelja muzeja kupilo je katalog.", .9,.51,.8), "kandidat");
+  assert.equal(odluka(y, "Katalog je kupilo pet od svakih dvadeset posjetitelja muzeja.", .9,.51,.8), "pregled-brojeva");
+  assert.equal(odluka("Na ispitu su bila dva kandidata.", "Na ispitu su bila četiri kandidata.", .9,.51,.8), "pregled-brojeva");
+});
+
+test("dva eksplicitna obrazloženja i dvije radnje uz zajedničku temu", () => {
+  const x = "Let je otkazan zbog tehničkog kvara.";
+  assert.equal(odluka(x, "Let je otkazan jer se pojavila gusta magla.", .9,.60,.8), "pregled-uzroka");
+  assert.equal(odluka(x, "Let je otkazan zbog kvara motora.", .9,.60,.8), "kandidat");
+  const y = "The workers painted metal cabinets in the central office.";
+  assert.equal(odluka(y,"The workers moved metal cabinets in the central office.",.74,.34,.8),"pregled-radnje");
+  assert.equal(odluka(y,"The workers painted metal cabinets at the office.",.74,.34,.8),"dodatni-kandidat");
+});
+
+test("stotinu jedinica nije udio i broj veći od stotinu ne gubi početak", () => {
+  const x = "Trošak prijevoza povećao se za ";
+  assert.equal(pregledUdjela(x+"stotinu jedinica.", x+"1 %.", .72,.55), false);
+  for (const n of ["sto dvadeset", "dvjesto dvadeset", "tisuću dvadeset"])
+    assert.equal(pregledUdjela(x+n+" posto.", x+"20 %.", .72,.55), false);
+  assert.equal(odluka(x+"dvjesto dvadeset posto.", x+"20 %.", .90,.55,.8), "pregled-brojeva");
+  assert.equal(pregledUdjela(x+"jednu četvrtinu.", x+"25 %.", .72,.55), true);
+});

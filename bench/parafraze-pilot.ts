@@ -1,10 +1,11 @@
-// node bench/parafraze-pilot.ts [--kontrola]. Zahtijeva već instalirani LaBSE. Bez mreže.
+// node bench/parafraze-pilot.ts [--kontrola | --provjera]. Zahtijeva već instalirani LaBSE. Bez mreže.
 // Izmišljeni primjeri za razvoj. Ne mijenjaju ni prag ni izvještaj aplikacije.
 import assert from "node:assert/strict";
 import { imaModel, ucitajLabse } from "../src/model-labse.ts";
 import { receniceZaUsporedbu, vektoriRecenica, type Vektor } from "../src/znacenje.ts";
 import { kandidatParafraze, pregledUdjela } from "../src/kandidati-parafraze.ts";
 
+import * as provjera from "./parafraze-provjera.ts";
 import * as kontrola from "./parafraze-kontrola.ts";
 const razvojniIzvori = [
   ["vlak", "Uvođenje noćne linije vlakom između dvaju gradova smanjilo je broj putnika na jutarnjim autobusima za petinu."],
@@ -41,9 +42,12 @@ const razvojniUpiti: [string, string | null, string][] = [
   ["smjer",null,"Produženje radnog vremena knjižnice smanjilo je broj posudbi među zaposlenim studentima."],
 ];
 
-const dodatni = process.argv.includes("--kontrola");
-const zbirka = dodatni ? kontrola.zbirka : razvojniIzvori;
-const upiti = dodatni ? kontrola.upiti : razvojniUpiti;
+const modovi = process.argv.slice(2);
+if (modovi.length > 1 || modovi.some(m => !["--kontrola", "--provjera"].includes(m)))
+  throw Error("Odaberite jedan skup: bez argumenta, --kontrola ili --provjera.");
+const skup = modovi[0] === "--provjera" ? "provjera" : modovi[0] === "--kontrola" ? "kontrola" : "razvoj";
+const {zbirka, upiti} = skup === "provjera" ? provjera : skup === "kontrola" ? kontrola :
+  {zbirka: razvojniIzvori, upiti: razvojniUpiti};
 if (!imaModel()) throw Error("Potreban je lokalni LaBSE. Mjerenje nije provedeno.");
 const model = await ucitajLabse();
 const recenice = [...zbirka.map(x => x[1]), ...upiti.map(x => x[2])].map(t => {
@@ -86,7 +90,7 @@ function izmjeri(vektori: Vektor[]) {
 }
 const puni = izmjeri(fp), sazet = izmjeri(fp.map(int8));
 console.log(JSON.stringify({
-  skup: dodatni ? "kontrola" : "razvoj", model: model.oznaka, prag: model.prag, izvori: zbirka.length,
+  skup, model: model.oznaka, prag: model.prag, izvori: zbirka.length,
   pozitivni: upiti.filter(x => x[1]).length, negativni: upiti.filter(x => !x[1]).length,
   fp32: puni, int8: { osnovni: sazet.osnovni, pokus: sazet.pokus,
     promjene: puni.redci.filter((r,i) => JSON.stringify(r) !== JSON.stringify(sazet.redci[i])).length },
