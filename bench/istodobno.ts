@@ -8,8 +8,11 @@ import { once } from "node:events";
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
 import { IndeksLema, type KandidatLema } from "../src/indeks-lema.ts";
 
-type Postavke = { radnika: number; dokumenata: number; upita: number; zagrijavanje: number };
-type Posao = Postavke & { brana: Int32Array; redni: number; zbirka?: string[][] };
+import { DijeljeniIndeks, type SnimkaIndeksa } from "../src/dijeljeni-indeks.ts";
+import type { OdlomakLema } from "../src/indeks-lema.ts";
+
+export type Postavke = { radnika: number; dokumenata: number; upita: number; zagrijavanje: number };
+type Posao = Postavke & { snimka?: SnimkaIndeksa; brana: Int32Array; redni: number; zbirka?: string[][] };
 type Mjerenje = { pocetak: number; kraj: number; vremena: number[]; referenca: string | null; otisak: string };
 const topK = 20;
 const par = (d: number) => ["gr" + Math.floor(d / 1000), "broj" + (d % 1000)];
@@ -20,15 +23,14 @@ const otisak = (nalazi: KandidatLema[][]) => {
   return h.digest("hex");
 };
 
-function radi({ brana, redni, dokumenata, upita, zagrijavanje, zbirka }: Posao) {
-  const indeks = new IndeksLema("A");
+export function* odlomci(dokumenata: number, zbirka?: string[][]): Generator<OdlomakLema> {
   for (let d = 0; d < dokumenata; d++) {
     if (zbirka) {
-      zbirka[d].forEach((tekst,odlomak) => {
+      for (const [odlomak,tekst] of zbirka[d].entries()) {
         const tokeni = Array.from(tekst.matchAll(/\p{L}+/gu), m =>
           ({lema:m[0],pocetak:m.index,kraj:m.index+m[0].length}));
-        if (tokeni.length) indeks.dodaj({ustanova:"A",dokument:String(d),odlomak,tokeni});
-      });
+        if (tokeni.length) yield {ustanova:"A",dokument:String(d),odlomak,tokeni};
+      }
       continue;
     }
     const kraj = par(d);
@@ -36,8 +38,14 @@ function radi({ brana, redni, dokumenata, upita, zagrijavanje, zbirka }: Posao) 
       const lema = j >= 48 ? kraj[j-48] : j === 0 ? (d % 5 ? "često" : "drugo") : rijec(d,j);
       return { lema, pocetak: 10 * j, kraj: 10 * j + lema.length };
     });
-    indeks.dodaj({ustanova: "A", dokument: String(d), odlomak: 0, tokeni});
+    yield {ustanova: "A", dokument: String(d), odlomak: 0, tokeni};
   }
+}
+
+function radi({ brana, redni, dokumenata, upita, zagrijavanje, zbirka, snimka }: Posao) {
+  const indeks = snimka ? new DijeljeniIndeks(snimka) : new IndeksLema("A");
+  if (indeks instanceof IndeksLema)
+    for (const r of odlomci(dokumenata, zbirka)) indeks.dodaj(r);
   const upiti = Array.from({ length: upita }, (_,i) => {
     const d = (i * 7919) % dokumenata;
     if (zbirka) {
@@ -74,7 +82,7 @@ function radi({ brana, redni, dokumenata, upita, zagrijavanje, zbirka }: Posao) 
   parentPort!.postMessage({ pocetak, kraj, vremena, referenca, otisak: otisak(odgovori) });
 }
 
-export async function izmjeriIstodobno(p: Postavke, zbirka?: string[][]) {
+export async function izmjeriIstodobno(p: Postavke, zbirka?: string[][], snimka?: SnimkaIndeksa) {
   if (zbirka && (zbirka.length !== p.dokumenata || zbirka.some(r=>!r.length)))
     throw Error("Neispravna zbirka");
   for (const [k,v,max] of [["radnika",p.radnika,4],["dokumenata",p.dokumenata,50000],
@@ -85,7 +93,7 @@ export async function izmjeriIstodobno(p: Postavke, zbirka?: string[][]) {
   const radnici: Worker[] = [];
   try {
     for (let redni = 0; redni < p.radnika; redni++) {
-      radnici.push(new Worker(new URL(import.meta.url), {workerData: {...p, brana, redni, zbirka}}));
+      radnici.push(new Worker(new URL(import.meta.url), {workerData: {...p, brana, redni, zbirka, snimka}}));
     }
     function poruke<T>() {
       return Promise.all(radnici.map(async w => (await once(w,"message"))[0] as T));
