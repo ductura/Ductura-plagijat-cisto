@@ -66,3 +66,96 @@ test("prazno mjesto u nizu ne ostavlja djelomičan upis", () => {
   i.dodaj(zapis("d", ["student"]));
   assert.equal(i.trazi("A", ["student"]).length, 1);
 });
+
+test("kompaktni indeks i izbor K najboljih daju isti BM25 kao izravni izračun nad svim odlomcima", () => {
+  const i = new IndeksLema("A");
+  const podaci = Array.from({ length: 720 }, (_, d) => zapis(String(Math.floor(d / 3)),
+    ["svi", ...Array.from({ length: 1 + d % 11 }, (_, j) => "x" + ((d + j) % 7))], d % 3));
+  const ids = new Map<string, number>();
+  for (const x of podaci) {
+    for (const t of x.tokeni) if (!ids.has(t.lema)) ids.set(t.lema, ids.size + 1);
+    i.dodaj(x);
+  }
+  const n = podaci.length, prosjek = podaci.reduce((s, x) => s + x.tokeni.length, 0) / n;
+  for (const upit of [["svi"], ["x2", "x2"], ["svi", "x1", "x4", "x6", "nema"]]) {
+    const pojmovi = [...new Set(upit)];
+    const df = pojmovi.map(l => podaci.filter(x => x.tokeni.some(t => t.lema === l)).length);
+    const svi = podaci.map(({ dokument, odlomak, tokeni }) => {
+      const mjesta = tokeni.filter(t => pojmovi.includes(t.lema))
+        .map(({ lema, pocetak, kraj }) => ({ id: ids.get(lema)!, pocetak, kraj }));
+      let bodovi = 0;
+      pojmovi.forEach((l, j) => {
+        const tf = tokeni.filter(t => t.lema === l).length;
+        const idf = Math.log1p((n - df[j] + 0.5) / (df[j] + 0.5));
+        bodovi += idf * tf * 2.2 / (tf + 1.2 * (0.25 + 0.75 * tokeni.length / prosjek));
+      });
+      return { dokument, odlomak, bodovi, mjesta };
+    }).filter(x => x.bodovi > 0).sort((a, b) => b.bodovi - a.bodovi ||
+      (a.dokument === b.dokument ? a.odlomak - b.odlomak : a.dokument < b.dokument ? -1 : 1));
+    for (const k of [1, 2, 19, 20, 2000]) assert.deepEqual(i.trazi("A", upit, k), svi.slice(0, k));
+  }
+});
+
+test("učestalost i položaji preko granica bloka i iznad 32 bita", () => {
+  const i = new IndeksLema("A");
+  const x = zapis("d", Array(1030).fill("a"));
+  x.tokeni[1027].pocetak = 2 ** 32;
+  x.tokeni[1027].kraj = 2 ** 32 + 3;
+  x.tokeni.length = 1028;
+  i.dodaj(x);
+  const [nalaz] = i.trazi("A", ["a"]);
+  assert.equal(nalaz.mjesta.length, 1028);
+  assert.deepEqual(nalaz.mjesta.at(-1), { id: 1, pocetak: 2 ** 32, kraj: 2 ** 32 + 3 });
+  assert.equal(nalaz.bodovi, Math.log1p(0.5 / 1.5) * 1028 * 2.2 / (1028 + 1.2));
+});
+
+test("dva opća pojma zadržavaju redoslijed zbrajanja i položaje neovisno o redu upita", () => {
+  const i = new IndeksLema("A");
+  for (let d = 0; d < 200; d++) i.dodaj(zapis(String(d), [
+    "prvi", "drugi", d % 10 === 1 ? "x" : "a", d % 7 === 0 ? "y" : "b",
+    ...Array(d % 5).fill("a"),
+  ]));
+  for (const q of [["prvi", "drugi", "x", "y"], ["x", "prvi", "y", "drugi"], ["y", "x", "drugi", "prvi"]]) {
+    // Limit veći od broja odlomaka prisiljava puni obilazak svih popisa.
+    const svi = i.trazi("A", q, 201);
+    assert.equal(svi.length, 200);
+    for (const k of [1, 10, 20, 29, 30, 60]) assert.deepEqual(i.trazi("A", q, k), svi.slice(0, k));
+  }
+});
+
+test("kratak odlomak sa samo općim pojmom može nadmašiti dugi s dva pojma", () => {
+  const i = new IndeksLema("A");
+  i.dodaj(zapis("kratak", ["svi"]));
+  for (let d = 0; d < 6; d++) i.dodaj(zapis(String(d), ["svi", "x"]));
+  i.dodaj(zapis("dugi", ["svi", "x", ...Array(10000).fill("a")]));
+  const x = i.trazi("A", ["svi", "x"], 7);
+  assert.equal(x[6].dokument, "kratak");
+  assert.deepEqual(x, i.trazi("A", ["svi", "x"], 8).slice(0, 7));
+});
+
+test("80 % pojavnosti, razne duljine i proširenje indeksa daju isto rangiranje, bodove i mjesta kao puni prolaz", () => {
+  const i = new IndeksLema("A");
+  // Na svakih 10 redaka x se nalazi u dva, od kojih samo jedan ima i često.
+  for (let d = 0; d < 800; d++) i.dodaj(zapis(String(d), [
+    d % 5 === 0 ? "drugo" : "često", "svi", d % 10 < 2 ? "x" : "a",
+    d % 13 === 1 ? "y" : "b", ...Array(d % 5).fill("a"),
+  ]));
+  for (const q of [["često", "x"], ["x", "često", "y"], ["svi", "često", "x", "y"], ["y", "x", "često"]]) {
+    const svi = i.trazi("A", q, 801);
+    for (const k of [1, 20, 100, 160, 161]) assert.deepEqual(i.trazi("A", q, k), svi.slice(0, k));
+  }
+  const q = ["često", "x"];
+  const x = i.trazi("A", q, 160);
+  assert.equal(x.filter(k => k.mjesta.length === 2).length, 80);
+  assert.equal(x.filter(k => k.mjesta.length === 1).length, 80);
+
+  // Granica između riječi maske, nova pojava i dopuna bez nove pojave.
+  for (const prvi of ["drugo", "često"]) {
+    i.dodaj(zapis(prvi, [prvi, "x"]));
+    const svi = i.trazi("A", q, 1000);
+    assert.deepEqual(i.trazi("A", q, 160), svi.slice(0, 160));
+  }
+  // S tf > 1 gornja granica za jednu pojavu više se ne primjenjuje.
+  i.dodaj(zapis("ponavljanje", ["često", "često", "x"]));
+  assert.deepEqual(i.trazi("A", q, 160), i.trazi("A", q, 1000).slice(0, 160));
+});

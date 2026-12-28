@@ -477,3 +477,26 @@ test("editor: povrat na doradu ukida nastavniku pristup starom izvještaju i nov
   assert.equal(vlastiti.x.tekst, undefined);
   assert.equal(vlastiti.x.izvjestaj, undefined);
 });
+
+test("editor: nakon dorade nastavnik dobiva novu predaju, a ne privatan izvještaj s dorade", async () => {
+  const { radId, id } = await provjeren(true);
+  const prvi = (await zovi("nastavnik", "GET", id)).x;
+  const izvor = prvi.izvori.find((x: { vrsta: string }) => x.vrsta === "javni-izvor").id;
+  d.radovi.get(radId)!.predano = null;
+  assert.equal((await zovi("nastavnik", "POST", id + "/iskljucenja", { izvor, razlog: "Pregled" })).status, 404);
+  assert.equal((await zovi("nastavnik", "DELETE", id + "/iskljucenja/" + izvor)).status, 404);
+  const nova = PRIMJER + "\nDodatno obrazloženje putnika nakon pregleda ankete.";
+  const dorada = await provjeren(false, nova, [radId]);
+  assert.equal((await zovi("nastavnik", "GET", dorada.id)).status, 404);
+  d.radovi.get(dorada.radId)!.predano = new Date();
+  const zahtjev = await zovi("nastavnik", "POST", "", { radId: dorada.radId });
+  assert.equal(zahtjev.status, 202);
+  const noviId = "/" + zahtjev.x.id;
+  assert.notEqual(noviId, dorada.id);
+  await obradiSve();
+  const odgovor = await zovi("nastavnik", "GET", noviId);
+  assert.equal(odgovor.status, 200);
+  assert.equal(odgovor.x.tekst, nova);
+  assert.deepEqual(odgovor, await zovi("student", "GET", noviId));
+  for (const stari of [id, dorada.id]) assert.equal((await zovi("nastavnik", "GET", stari)).status, 404);
+});
