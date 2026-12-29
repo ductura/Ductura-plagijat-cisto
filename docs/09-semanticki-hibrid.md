@@ -1,4 +1,4 @@
-# Bolji algoritam provjere plagijata: semantički hibrid
+# Semantički hibrid: mjerenje na sintetičkom skupu
 
 Datum: 16.12.2026. Izvan produkcije, bez novih ovisnosti u produkciji.
 Prototip: prototip-provjera-plagijata/src/semantika.ts, testovi
@@ -7,7 +7,7 @@ Svi testovi prototipa: 71 od 71 prolazi.
 
 ## Nalaz ukratko
 
-Da, bolji algoritam postoji i izmjeren je: hibrid od tri sloja.
+Na sintetičkom mjernom skupu ovog kruga hibrid od tri sloja bio je bolji od samih otisaka. To nije dokaz točnosti na pravim radovima ustanove; pragovi nisu validirani na takvom skupu.
 1. Otisci i korijeni (postojeći): doslovno i blisko prepisivanje,
    dokazivi odlomci za izvještaj.
 2. Semantički embeddingi rečenica: parafraza i prijevod, i kad se

@@ -91,8 +91,9 @@ function pregled(l: Lista, OPS: Record<string, number>): { slika: boolean; bezPr
 /** Raspakirava li se koji dio, ili svi zajedno, preko granice. Slike se ne citaju, pa se ne broje. */
 function previseRaspakirano(b: Uint8Array): boolean {
   const x = Buffer.from(b.buffer, b.byteOffset, b.byteLength);
-  let ukupno = 0;
+  let ukupno = 0, tokova = 0;
   for (let i = x.indexOf("stream"); i >= 0; i = x.indexOf("stream", i + 6)) {
+    if (++tokova > GRANICE.tokovaPdf) return true;
     if (x.toString("latin1", i - 3, i) === "end") continue;
     const opis = x.toString("latin1", Math.max(0, i - 400), i);
     if (/\/Subtype\s*\/Image\b/.test(opis.slice(opis.lastIndexOf(" obj") + 1))) continue;

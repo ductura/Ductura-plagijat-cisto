@@ -209,3 +209,34 @@ test("zaglavlje se prepoznaje po polozaju, i kad je u datoteci zapisano usred te
   const g = await rad(procitajRad(pdf([...[0, 1, 2, 3].map(stranica), [[790, "Zakljucak na vrhu stranice"], [700, "Posljednji odlomak rada s dovoljno teksta."]]])));
   assert.match(g.tekst, /Zakljucak na vrhu/);
 });
+
+test("DOCX zip bomba kroz vise dijelova odbija se na ukupnoj granici", async () => {
+  // Svaki dio je ispod granice od 80 MB, zajedno su preko ukupnih 120 MB.
+  const c = await procitajRad(zip({
+    "word/document.xml": " ".repeat(61_000_000),
+    "word/styles.xml": " ".repeat(61_000_000),
+  }));
+  assert.deepEqual(c, { ok: false, razlog: "prevelika-datoteka" });
+});
+
+test("DOCX s previse dijelova u ZIP-u odbija se", async () => {
+  const dijelovi: Record<string, string> = { "word/document.xml": "<w:document/>" };
+  for (let i = 0; i < 4096; i++) dijelovi[`word/dio-${i}.xml`] = "<x/>";
+  assert.deepEqual(await procitajRad(zip(dijelovi)), { ok: false, razlog: "preslozena-datoteka" });
+});
+
+test("PDF s previse tokova i PDF s previse stranica odbijaju se", async () => {
+  const tokovi = Buffer.from("%PDF-1.4\n" + "stream\nx\nendstream\n".repeat(50_001));
+  assert.deepEqual(await procitajRad(tokovi), { ok: false, razlog: "preslozena-datoteka" });
+  const stranice = pdf(Array.from({ length: 1501 }, () => [[700, "Tekst stranice rada ovdje."]] as [number, string][]));
+  assert.deepEqual(await procitajRad(stranice), { ok: false, razlog: "prevelika-datoteka" });
+});
+
+test("red cekanja za citanje nije beskonacan", async () => {
+  const b = zip({ "word/document.xml": `<?xml version="1.0"?><w:document xmlns:w="w"><w:body>${p("Ovo je odlomak rada s dovoljno rijeci za citanje.")}</w:body></w:document>` });
+  // Dva citaju, 32 cekaju, ostatak se odbija odmah.
+  const ishodi = await Promise.all(Array.from({ length: 40 }, () => procitajRad(b)));
+  const odbijeni = ishodi.filter((c) => !c.ok && c.razlog === "preslozena-datoteka").length;
+  assert.ok(odbijeni >= 1, `odbijeno ${odbijeni}`);
+  assert.ok(ishodi.some((c) => c.ok), "vecina i dalje prolazi");
+});

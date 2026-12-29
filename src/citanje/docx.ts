@@ -16,25 +16,42 @@ function otvoriZip(b: Uint8Array): (ime: string) => string | null {
   let kraj = b.length - 22;
   while (kraj >= 0 && kraj > b.length - 65_558 && v.getUint32(kraj, true) !== 0x06054b50) kraj--;
   if (kraj < 0 || v.getUint32(kraj, true) !== 0x06054b50) throw new Neuspjeh("ostecena-datoteka");
-  const mapa = new Map<string, { nacin: number; velicina: number; od: number }>();
+  const mapa = new Map<string, { nacin: number; velicina: number; raspakirano: number; od: number }>();
+  const ukupno = v.getUint16(kraj + 10, true);
+  if (ukupno > GRANICE.dijelovaZip) throw new Neuspjeh("preslozena-datoteka");
   let p = v.getUint32(kraj + 16, true);
-  for (let n = v.getUint16(kraj + 10, true); n > 0; n--) {
-    if (v.getUint32(p, true) !== 0x02014b50) throw new Neuspjeh("ostecena-datoteka");
+  for (let n = ukupno; n > 0; n--) {
+    if (p + 46 > b.length || v.getUint32(p, true) !== 0x02014b50) throw new Neuspjeh("ostecena-datoteka");
     if (v.getUint16(p + 8, true) & 1) throw new Neuspjeh("zasticena-datoteka");
-    const ime = new TextDecoder().decode(b.subarray(p + 46, p + 46 + v.getUint16(p + 28, true)));
+    const duljinaImena = v.getUint16(p + 28, true);
+    if (p + 46 + duljinaImena > b.length) throw new Neuspjeh("ostecena-datoteka");
+    const ime = new TextDecoder().decode(b.subarray(p + 46, p + 46 + duljinaImena));
     if (mapa.has(ime)) throw new Neuspjeh("ostecena-datoteka");
-    mapa.set(ime, { nacin: v.getUint16(p + 10, true), velicina: v.getUint32(p + 20, true), od: v.getUint32(p + 42, true) });
-    p += 46 + v.getUint16(p + 28, true) + v.getUint16(p + 30, true) + v.getUint16(p + 32, true);
+    mapa.set(ime, { nacin: v.getUint16(p + 10, true), velicina: v.getUint32(p + 20, true),
+      raspakirano: v.getUint32(p + 24, true), od: v.getUint32(p + 42, true) });
+    p += 46 + duljinaImena + v.getUint16(p + 30, true) + v.getUint16(p + 32, true);
   }
+  // Zajednicka granica za sve dijelove koji se citaju, ne samo jedan po jedan:
+  // vise dijelova ispod pojedinacne granice ne smije zajedno biti zip bomba.
+  let preostalo = GRANICE.docxUkupno;
   return (ime) => {
     const d = mapa.get(ime);
     if (!d) return null;
+    // Deklarirana raspakirana velicina provjerava se prije raspakiravanja.
+    // 0xffffffff je ZIP64 zapis, koji ovaj citac ne podrzava.
+    if (d.raspakirano === 0xffffffff || d.velicina === 0xffffffff || d.od === 0xffffffff)
+      throw new Neuspjeh("ostecena-datoteka");
+    if (d.raspakirano > GRANICE.dioDatoteke || d.raspakirano > preostalo) throw new Neuspjeh("prevelika-datoteka");
+    if (d.od + 30 > b.length || v.getUint32(d.od, true) !== 0x04034b50) throw new Neuspjeh("ostecena-datoteka");
     const od = d.od + 30 + v.getUint16(d.od + 26, true) + v.getUint16(d.od + 28, true);
+    if (od > b.length || d.velicina > b.length - od) throw new Neuspjeh("ostecena-datoteka");
     const sirovo = b.subarray(od, od + d.velicina);
     if (d.nacin !== 0 && d.nacin !== 8) throw new Neuspjeh("ostecena-datoteka");
     let x: Uint8Array;
-    try { x = d.nacin === 0 ? sirovo : inflateRawSync(sirovo, { maxOutputLength: GRANICE.dioDatoteke }); }
+    try { x = d.nacin === 0 ? sirovo : inflateRawSync(sirovo, { maxOutputLength: Math.min(GRANICE.dioDatoteke, preostalo) }); }
     catch (g) { throw new Neuspjeh((g as { code?: string }).code === "ERR_BUFFER_TOO_LARGE" ? "prevelika-datoteka" : "ostecena-datoteka"); }
+    if (x.length > preostalo) throw new Neuspjeh("prevelika-datoteka");
+    preostalo -= x.length;
     return new TextDecoder(x[0] === 0xff || x[0] === 0xfe ? "utf-16" : "utf-8").decode(x);
   };
 }

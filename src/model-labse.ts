@@ -1,5 +1,12 @@
-// LaBSE (Apache-2.0) na ovom racunalu. Mreza se u radu ne koristi: datoteke
-// unaprijed preuzima `npm run model` i provjerava im otisak.
+// LaBSE na ovom racunalu. Mreza se u radu ne koristi: datoteke unaprijed
+// preuzima `npm run model` i provjerava im otisak.
+//
+// Licenca: kartica modela sentence-transformers/LaBSE navodi Apache-2.0.
+// Prije komercijalne uporabe jos treba provjeriti, za tocnu reviziju ispod:
+// tekst licence i obavijesti uz model, licence ovisnosti (@huggingface/
+// transformers, onnxruntime) i smije li se model isporucivati uz proizvod.
+// Zato je usporedba po znacenju zadano iskljucena i ukljucuje se izricito
+// varijablom ZNACENJE=1; sama prisutnost datoteka modela nije ukljucenje.
 import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { ModelZnacenja } from "./znacenje.ts";
@@ -20,6 +27,9 @@ const PO_SKUPINI = 16;
 
 export const MAPA_MODELA = process.env.MODEL_ZNACENJA ?? resolve(import.meta.dirname, "../model");
 export const imaModel = (mapa = MAPA_MODELA): boolean => existsSync(join(mapa, LABSE.ime, "onnx/model.onnx"));
+/** Izricito ukljucenje usporedbe po znacenju; zadano je iskljucena. */
+export const znacenjeUkljuceno = (okolina: Record<string, string | undefined> = process.env): boolean =>
+  okolina.ZNACENJE === "1";
 
 export async function ucitajLabse(mapa = MAPA_MODELA, opcije: { manjaMemorija?: boolean } = {}): Promise<ModelZnacenja> {
   const { pipeline, env } = await import("@huggingface/transformers");
