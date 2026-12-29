@@ -1,6 +1,6 @@
 # Servis i lokalni demo (korak 9)
 
-Pokretanje: `npm ci`, zatim `npm run demo` i http://127.0.0.1:4173. Potreban je instaliran Postgres s proširenjem `pgvector`. Za sličnost po značenju prije toga jednom pokrenite `npm run model`; bez toga ostatak radi, a izvještaj kaže da taj dio nije proveden. Demo stvara privremenu bazu i briše je pri gašenju. Učitani rad ostaje u memoriji računala.
+Pokretanje: `npm ci`, zatim `npm run demo` i http://127.0.0.1:4173. Potreban je instaliran Postgres s proširenjem `pgvector`. Sličnost po značenju zadano je isključena: uključuje se izričito s `ZNACENJE=1 npm run demo`, nakon što se model jednom preuzme s `npm run model` (licenca i komercijalna provjera: docs/30-znacenje.md). Bez toga ostatak radi, a izvještaj kaže da taj dio nije proveden. Demo stvara privremenu bazu i briše je pri gašenju. Učitani rad ostaje u memoriji računala, najviše 50 radova i 200 MB ukupno, najviše 20 učitavanja u minuti po osobi.
 
 ## API
 
@@ -29,6 +29,13 @@ Nepostojeća provjera i provjera bez prava pristupa daju isti odgovor 404.
 - **Red čekanja je u Postgresu.** Više radnika može raditi usporedno, zastali posao preuzima drugi, a nakon trećeg neuspjeha posao staje.
 - **Predani rad ulazi u zbirku** nakon provjere, samo ako je ustanova to uključila i odredila rok čuvanja.
 - **Brisanje rada** briše i njegove izvještaje, i kad rad nije u zbirci. Ako se rad obriše dok provjera traje, ne vraća se u zbirku.
+
+## Granice zahtjeva
+
+- Tijelo API zahtjeva najviše 4.096 bajtova; čita se do granice, ne cijelo u memoriju prije provjere. Preko granice odgovor je 413.
+- Isključenje i vraćanje izvora najviše 30 puta u minuti po osobi (svako pokreće novi izračun); preko toga 429 s `retry-after`. Granica vrijedi po procesu servisa, kao i granica otvaranja.
+- Sva otvaranja izvještaja zajedno najviše 64 istodobno i u redu; preko toga 429.
+- Odgovori nose `cache-control: no-store`, `x-content-type-options: nosniff` i `referrer-policy: no-referrer`. Prijavu, TLS i zaštitu na razini cijelog sustava daje aplikacija u koju se servis ugrađuje; ovdje ih nema.
 
 ## Otvoreno
 

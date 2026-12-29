@@ -1,9 +1,41 @@
-# Prototip provjere plagijata
+# Prototip provjere podudarnosti (Ductura-plagijat-cisto)
 
-Izvan produkcije. Bez novih tablica, migracija i deploya, to traži vlasničku odluku.
-Dnevnik: docs/DNEVNIK.md
+Ovo je **aktivni repozitorij** provjere podudarnosti za Ducturu. Stariji
+`Ductura-plagijat` je osnova iz koje je ovaj nastao i ne razvija se dalje;
+novi rad ide ovdje. Prototip je izvan produkcije: bez ugovora s ustanovom,
+DPIA-e, kalibracije na njezinim radovima i vlasničke odluke nema deploya,
+novih tablica ni migracija u proizvod.
 
-TypeScript moduli bez novih ovisnosti, samo ugrađeni crypto:
+## Za novog čovjeka
+
+1. Počni od [issuea 2](https://github.com/ductura/Ductura-plagijat-cisto/issues/2):
+   glavni plan po fazama, dokazi i preostale stavke.
+2. Zatim [docs/DNEVNIK.md](docs/DNEVNIK.md): što je napravljeno, redom.
+3. [docs/za-nastavnika.md](docs/za-nastavnika.md): što nastavnik i student vide.
+4. Pokretanje: Node 24, `npm ci`, `npm test`. Lokalni demo: `npm run demo`
+   (treba Postgres s pgvectorom, vidi docs/28-servis-i-demo.md).
+   Testovi baze: `npm run test:baza`.
+
+## Što postotak znači, a što ne znači
+
+Postotak u izvještaju je **udio riječi rada koje se podudaraju s izvorima u
+zbirci**, nakon izuzimanja urednih citata, literature i predloška kolegija.
+To **nije postotak plagijata i nije postotak AI teksta**. Sličnost nije
+plagijat: nalaz je razlog za razgovor, nastavnik odlučuje, student vidi isti
+izvještaj. Rad koji se ne može pročitati je „nije provjeren” i nema postotak;
+nepoznato se ne prikazuje kao 0 %.
+
+Pragovi i mjerenja u ovom repozitoriju dobiveni su na sintetičkim, oglednim i
+javnim skupovima. **Nisu validirani na pravim radovima konkretne ustanove** i
+ne smiju se prodavati kao dokazana točnost. Prije pilota treba mjerenje na
+poštenim radovima istog kolegija te ustanove i prag iz te raspodjele.
+
+Popis modula niže je karta koda, ne prodajni opis. Brojke uz module vrijede
+samo za skup na kojem su izmjerene, kako piše u pripadajućem dokumentu.
+
+## Karta koda
+
+Jezgra je TypeScript; ovisnosti su `pg` i `unpdf`, a model značenja je opcionalan i zadano isključen (docs/30-znacenje.md):
 - src/plagijat.ts, faza 1: normalizacija, n-gram otisci od 8 riječi, winnowing, indeks u memoriji, izvještaj sličnosti, brisanje iz indeksa
 - src/provjera.ts: jedna funkcija za cijelu provjeru, provjeriPodudarnost(tekst, zbirka, opcije): kandidati, poravnanje, kategorija kao na serveru, postotak bez urednih citata
 - src/poravnanje.ts: poravnanje rada i izvora iz zajedničkih otisaka, jednaki nizovi i odlomci s manjim izmjenama
@@ -36,7 +68,7 @@ TypeScript moduli bez novih ovisnosti, samo ugrađeni crypto:
 - src/kod-formule.ts: kod i formule s razinom, normalizirani tokeni po ulozi unutar funkcije uz ekvivalentne konstrukcije i Python prema JavaScriptu, otisci shinglea, kostur upravljanja po funkciji, konstante i stringovi kao potvrdni signal, formule polinomskim kanonskim zapisom uz preimenovanje neovisno o abecedi oznaka, slijed i kostur izvodjenja, rijetke konstante formula, predlozak zadatka i zadane formule iskljuceni, kohorta daje tezinu rijetkosti, visoka razina trazi dva neovisna jaka signala od toga jedan sadrzajni, konstante same ne dizu razinu; bench/mjerenje-kod-formule.mjs, posteni istog zadatka 8 parova niska 8, razliciti zadaci 56 parova niska 56, prepisan kod pet nacina visoka 8 od 8 svaki, isti predlozak s predloskom niska 8 bez njega srednja 8, formule postene niska 6 od 6 prepisane visoka 6 od 6; docs/20-kod-formule.md
 - src/ocr.ts: čišćenje OCR teksta, razredi zbunjivih znakova, pokrivenost uz fuzzy korijene, pouzdanost po riječi, aHash i dHash slike iz sivih piksela
 - src/brzi-indeks.ts: kotrljajući hash 8-grama, winnowing dequeom, sortirani indeks u tipiziranim poljima (8 bajtova po otisku), centroidi dokumenata za semantički predfilter
-- bench/performanse.ts: mjerenje indeksa od milijun otisaka, provjera oko 7 ms
+- bench/performanse.ts: sintetičko mjerenje indeksa od milijun otisaka, provjera oko 7 ms na tom skupu (docs/06-performanse.md)
 - bench/kalibracija.mjs: kalibracija praga na 110 parova, bench/skup-100.mjs
 - bench/poboljsanje3.mjs: 230 parova, MiniLM prema mpnet i ansambl, kalibracija po vrsti, citati, tablice, miješanje izvora; bench/skup-veliki.mjs
 - bench/poboljsanje4.mjs: 350 parova, popravljena kazna za suprotnost, kalibracija ponovno; bench/skup-negacija.mjs
@@ -67,7 +99,7 @@ TypeScript moduli bez novih ovisnosti, samo ugrađeni crypto:
 - docs/21-pravila-fakulteta-i-turnitin.md: pravila hrvatskih ustanova i Turnitinov izvještaj, s izvorima
 
 Pokretanje testova, Node 24:
-node --test test/*.test.ts
+npm test
 
 Sličnost nije plagijat. Nastavnik odlučuje, student vidi isti izvještaj.
 

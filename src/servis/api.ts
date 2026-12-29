@@ -6,6 +6,7 @@ import { mjestaRaspona, oznaciUProcesu, procitajRad } from "../citanje/index.ts"
 import { odlomakIzvora, rasponIzvora } from "../provjera.ts";
 import { opisZapazanja } from "../tekst.ts";
 import type { Akter, Domacin } from "./domacin.ts";
+import { OgranicenjeZahtjeva, procitajTijelo } from "./granice.ts";
 import { otisakTeksta, type SpremljenIzvjestaj, type SpremljenIzvor } from "./radnik.ts";
 
 const OSNOVA = "/api/v1/podudarnost";
@@ -13,6 +14,10 @@ const UUID = "[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}";
 const NAJVISE_TIJELA = 4096;
 /** Otvaranje izvjestaja cita rad i izvore, a procesa za citanje su samo dva na cijelom servisu. */
 const NAJVISE_OTVARANJA = 4;
+/** Sva otvaranja zajedno, da mnogo osoba ne napuni red citanja bez granice. */
+const NAJVISE_OTVARANJA_UKUPNO = 64;
+/** Iskljucenje i vracanje izvora po osobi; svako pokrece novi izracun. */
+const NAJVISE_IZMJENA_U_MINUTI = 30;
 
 class Odbijeno extends Error {
   readonly status: number;
@@ -20,7 +25,7 @@ class Odbijeno extends Error {
   readonly cekaj?: number;
   constructor(status: number, kod: string, cekaj?: number) { super(kod); this.status = status; this.cekaj = cekaj; }
 }
-const json = (x: unknown, status = 200) => Response.json(x, { status, headers: { "cache-control": "no-store" } });
+const json = (x: unknown, status = 200) => Response.json(x, { status, headers: { "cache-control": "no-store", "x-content-type-options": "nosniff", "referrer-policy": "no-referrer", "content-security-policy": "default-src 'none'" } });
 
 export function napraviApi(pool: Pool, kljucevi: Kljucevi, domacin: Domacin): (z: Request) => Promise<Response> {
   const kao = <T>(a: Akter, sql: string, p: unknown[]) =>
@@ -31,15 +36,21 @@ export function napraviApi(pool: Pool, kljucevi: Kljucevi, domacin: Domacin): (z
    * Preko granice dobiva 429. Pristup se provjerava tek kad dodje na red.
    */
   const otvaranja = new Map<string, { broj: number; zadnje: Promise<unknown> }>();
+  let otvaranjaUkupno = 0;
+  const izmjene = new OgranicenjeZahtjeva(NAJVISE_IZMJENA_U_MINUTI, 60_000);
+  const provjeriIzmjenu = (a: Akter) => {
+    const cekaj = izmjene.provjeri(`${a.ustanovaId}/${a.osobaId}`);
+    if (cekaj > 0) throw new Odbijeno(429, "previse-izmjena", cekaj);
+  };
   async function naRedu<T>(a: Akter, z: Request, posao: () => Promise<T>): Promise<T> {
     const tko = `${a.ustanovaId}/${a.osobaId}`, o = otvaranja.get(tko) ?? { broj: 0, zadnje: Promise.resolve() };
-    if (o.broj >= NAJVISE_OTVARANJA) throw new Odbijeno(429, "previse-otvaranja", 2);
+    if (o.broj >= NAJVISE_OTVARANJA || otvaranjaUkupno >= NAJVISE_OTVARANJA_UKUPNO) throw new Odbijeno(429, "previse-otvaranja", 2);
     otvaranja.set(tko, o);
-    o.broj++;
+    o.broj++; otvaranjaUkupno++;
     // Tko je u medjuvremenu zatvorio stranicu, vise ne trosi citanje.
     const moj = o.zadnje.then(() => { z.signal.throwIfAborted(); return posao(); });
     o.zadnje = moj.catch(() => {});
-    try { return await moj; } finally { if (--o.broj === 0) otvaranja.delete(tko); }
+    try { return await moj; } finally { otvaranjaUkupno--; if (--o.broj === 0) otvaranja.delete(tko); }
   }
 
   async function zatrazi(a: Akter, z: Request): Promise<Response> {
@@ -127,7 +138,7 @@ export function napraviApi(pool: Pool, kljucevi: Kljucevi, domacin: Domacin): (z
     const rasponi = [...moji(s!.izvjestaj!.podudaranja).map((x) => rasponIzvora(tekst, x.uIzvoru)), ...moji(s!.znacenje?.nalazi ?? []).map((x): [number, number] => [x.uIzvoru.pocetak, x.uIzvoru.kraj])];
     const oznaceno = await oznaciUProcesu(b, spoji(rasponi).flatMap((r) => mjestaRaspona(c.rad, r)));
     if (!oznaceno) throw new Odbijeno(404, "nije-pronadeno");
-    return new Response(Buffer.from(oznaceno), { headers: { "content-type": "application/pdf", "content-disposition": 'inline; filename="izvor.pdf"', "cache-control": "no-store", "x-content-type-options": "nosniff" } });
+    return new Response(Buffer.from(oznaceno), { headers: { "content-type": "application/pdf", "content-disposition": 'inline; filename="izvor.pdf"', "cache-control": "no-store", "x-content-type-options": "nosniff", "referrer-policy": "no-referrer" } });
   }
 
   /** Zamijenjen tekst nema odlomka ni izvornika: polozaji bi pali na krivo mjesto. */
@@ -157,6 +168,7 @@ export function napraviApi(pool: Pool, kljucevi: Kljucevi, domacin: Domacin): (z
   }
 
   async function iskljuci(a: Akter, id: string, z: Request): Promise<Response> {
+    provjeriIzmjenu(a);
     const { o } = await dostupna(a, id);
     if (o.odnos !== "nastavnik") throw new Odbijeno(403, "samo-nastavnik");
     const { izvor, razlog } = await tijelo(z);
@@ -167,6 +179,7 @@ export function napraviApi(pool: Pool, kljucevi: Kljucevi, domacin: Domacin): (z
   }
 
   async function vrati(a: Akter, id: string, izvor: string): Promise<Response> {
+    provjeriIzmjenu(a);
     const { o } = await dostupna(a, id);
     if (o.odnos !== "nastavnik") throw new Odbijeno(403, "samo-nastavnik");
     const [{ x }] = await kao<{ x: boolean }>(a, "select podudarnost.vrati_izvor($1,$2,$3) as x", [id, izvor, a.osobaId]);
@@ -210,8 +223,8 @@ function spoji(rasponi: [number, number][]): [number, number][] {
 
 async function tijelo(z: Request): Promise<Record<string, unknown>> {
   if (!z.headers.get("content-type")?.startsWith("application/json")) throw new Odbijeno(415, "potreban-json");
-  const t = await z.text();
-  if (t.length > NAJVISE_TIJELA) throw new Odbijeno(413, "prevelik-zahtjev");
+  const t = await procitajTijelo(z, NAJVISE_TIJELA);
+  if (t === null) throw new Odbijeno(413, "prevelik-zahtjev");
   try {
     const x: unknown = JSON.parse(t);
     if (typeof x === "object" && x !== null && !Array.isArray(x)) return x as Record<string, unknown>;

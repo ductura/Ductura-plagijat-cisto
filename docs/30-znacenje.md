@@ -12,12 +12,25 @@ Vlasnik je uvođenje odobrio 24. 12. 2026. Istraživanje koje je prethodilo je u
 
 ## Pokretanje
 
-Model je LaBSE (Apache-2.0). Radi na istom računalu, bez plaćene usluge, a tekst nikamo ne odlazi.
+Model je LaBSE. Radi na istom računalu, bez plaćene usluge, a tekst nikamo ne odlazi.
+
+**Zadano je isključen.** Sama prisutnost datoteka modela ne uključuje ga;
+uključuje se izričito varijablom `ZNACENJE=1`.
 
 ```
-npm run model   # jednom, 1,9 GB, uz provjeru otiska datoteka
-npm run demo
+npm run model          # jednom, 1,9 GB, uz provjeru otiska datoteka
+ZNACENJE=1 npm run demo
 ```
+
+**Licenca, otvorena stavka prije komercijalne uporabe.** Kartica modela
+`sentence-transformers/LaBSE` navodi Apache-2.0. Prije prodaje treba
+provjeriti i zapisati, za točnu reviziju koja se isporučuje
+(`src/model-labse.ts`): tekst licence i obavijesti uz model, licence
+ovisnosti (`@huggingface/transformers`, onnxruntime i njihove ovisnosti),
+smije li se model isporučivati uz proizvod ili ga korisnik mora preuzeti
+sam, i treba li uz proizvod ići tekst licence. Dok to nije zapisano,
+usporedba po značenju ne ide u komercijalnu ponudu. Prag 0,80 izmjeren je na
+malom dev skupu niže i nije validiran na pravim radovima ustanove.
 
 Postgres treba proširenje `pgvector` (paket `postgresql-16-pgvector`).
 

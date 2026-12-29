@@ -33,8 +33,10 @@ export interface Izvornik { datoteka: Uint8Array; stranice: number[] }
 export type Citanje = { ok: true; rad: ProcitanRad } | { ok: false; razlog: RazlogNecitanja };
 
 export const GRANICE = { bajtova: 60_000_000, dioDatoteke: 80_000_000, stranica: 1500, znakova: 6_000_000,
-  /** Raspakirano iz PDF-a, bez slika: jedan dio i ukupno. */
-  dioPdfa: 30_000_000, pdfUkupno: 200_000_000,
+  /** DOCX (ZIP): broj dijelova i ukupno raspakirano svih čitanih dijelova (zip bomba). */
+  dijelovaZip: 4096, docxUkupno: 120_000_000,
+  /** Raspakirano iz PDF-a, bez slika: jedan dio i ukupno, te broj tokova. */
+  dioPdfa: 30_000_000, pdfUkupno: 200_000_000, tokovaPdf: 50_000,
   /** Citanje jedne datoteke, u zasebnom procesu. */
   vrijemeMs: 60_000, hrpaMb: 1024, memorijaMb: 1536 } as const;
 

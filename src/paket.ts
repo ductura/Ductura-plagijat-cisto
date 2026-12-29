@@ -67,8 +67,8 @@ export type {
 
 // Slojevi paketa i što svaki hvata, za dokumentaciju i izvještaj.
 export const SLOJEVI_PAKETA = [
-  { naziv: "otisci", hvata: "doslovno prepisivanje, unutar ustanove i javni izvori" },
-  { naziv: "semantika", hvata: "AI parafraza i prevedeni plagijat, lokalni model" },
+  { naziv: "otisci", hvata: "doslovna podudaranja s izvorima u zbirci ustanove i dopustenim javnim izvorima" },
+  { naziv: "semantika", hvata: "moguca slicnost po znacenju (parafraza i prijevod) kao signal za pregled, lokalni model, izvan postotka" },
   { naziv: "domenska sidra", hvata: "stručni tekst: pravo, medicina, statistika, ekonomija, tehnika, biologija, kemija, fizika, informatika i ostale domene" },
   { naziv: "kod formule ocr", hvata: "prepisani kod, formule i tekst sa slike" },
   { naziv: "vise izvora", hvata: "rad sastavljen od više izvora, udio po izvoru" },

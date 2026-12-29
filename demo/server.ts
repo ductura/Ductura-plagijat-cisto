@@ -6,7 +6,8 @@ import { createServer } from "node:http";
 import { parseArgs } from "node:util";
 import { Kljucevi } from "../src/baza/kljuc.ts";
 import { GRANICE } from "../src/citanje/rad.ts";
-import { imaModel, ucitajLabse } from "../src/model-labse.ts";
+import { imaModel, ucitajLabse, znacenjeUkljuceno } from "../src/model-labse.ts";
+import { OgranicenjeZahtjeva } from "../src/servis/granice.ts";
 import { napraviApi } from "../src/servis/api.ts";
 import { pokreniRadnika } from "../src/servis/radnik.ts";
 import { lokalniPostgres } from "../test-baza/lokalni-postgres.ts";
@@ -21,11 +22,15 @@ const VRSTE: Record<string, string> = { html: "text/html; charset=utf-8", css: "
 const { radovi } = parseArgs({ options: { radovi: { type: "string" } } }).values;
 const { pool, ugasi } = await lokalniPostgres();
 const kljucevi = new Kljucevi(randomBytes(32), 1), domacin = new DemoDomacin();
-const model = imaModel() ? await ucitajLabse() : null;
-if (!model) console.log("Usporedba po značenju je isključena. Model se preuzima naredbom: npm run model");
+const model = znacenjeUkljuceno() && imaModel() ? await ucitajLabse() : null;
+if (!model) console.log("Usporedba po značenju je isključena (zadano). Uključuje se s ZNACENJE=1 nakon preuzimanja modela: npm run model");
 await napuni(pool, kljucevi, domacin, model);
 const api = napraviApi(pool, kljucevi, domacin);
 const ucitani: string[] = [];
+/** Demo drzi ucitane radove u memoriji, pa broj i ukupna velicina imaju granicu. */
+const NAJVISE_UCITANIH = 50, NAJVISE_UCITANIH_BAJTOVA = 200_000_000;
+let ucitanihBajtova = 0;
+const ucitavanja = new OgranicenjeZahtjeva(20, 60_000);
 const zaustavi = pokreniRadnika(pool, kljucevi, domacin, (g) => console.error(g.message), 200, model);
 
 async function obradi(z: Request): Promise<Response> {
@@ -33,11 +38,16 @@ async function obradi(z: Request): Promise<Response> {
   if (put.startsWith("/api/")) return api(z);
   const datoteka = DATOTEKE.get(put);
   if (z.method === "GET" && datoteka) {
-    return new Response(readFileSync(new URL(datoteka, import.meta.url)), { headers: { "content-type": VRSTE[datoteka.split(".").at(-1)!] } });
+    return new Response(readFileSync(new URL(datoteka, import.meta.url)), { headers: { "content-type": VRSTE[datoteka.split(".").at(-1)!], "x-content-type-options": "nosniff", "referrer-policy": "no-referrer", "cache-control": "no-store" } });
   }
   const akter = await domacin.akter(z);
   if (akter && z.method === "POST" && put === "/demo/radovi") {
+    const cekaj = ucitavanja.provjeri(akter.osobaId);
+    if (cekaj > 0) return Response.json({ greska: "previse-ucitavanja", cekaj }, { status: 429, headers: { "retry-after": String(cekaj) } });
     const b = new Uint8Array(await z.arrayBuffer());
+    if (ucitani.length >= NAJVISE_UCITANIH || ucitanihBajtova + b.length > NAJVISE_UCITANIH_BAJTOVA)
+      return Response.json({ greska: "demo-je-pun" }, { status: 413 });
+    ucitanihBajtova += b.length;
     const radId = domacin.dodaj("student", b.length > 0 ? b : Buffer.from(PRIMJER));
     // U demou je svako ucitavanje nova verzija istog rada.
     domacin.radovi.get(radId)!.ostaleVerzije = [...ucitani];
@@ -54,7 +64,7 @@ async function obradi(z: Request): Promise<Response> {
 }
 
 let gasi = false;
-const server = createServer(async (q, r) => {
+const server = createServer({ headersTimeout: 10_000, requestTimeout: 120_000 }, async (q, r) => {
   try {
     // Samo ovaj stroj: zahtjev s drugim imenom hosta ne prolazi.
     if (q.headers.host !== `127.0.0.1:${VRATA}` && q.headers.host !== `localhost:${VRATA}`) { r.writeHead(403).end(); return; }
@@ -78,6 +88,7 @@ const server = createServer(async (q, r) => {
     r.end();
   }
 }).listen(VRATA, "127.0.0.1", () => console.log(`Demo radi na http://127.0.0.1:${VRATA}`));
+server.maxConnections = 64;
 
 // Uz model dug rad traje i do pola minute, pa demo radi vec tijekom uvoza.
 if (radovi) napuniIzMape(radovi, pool, kljucevi, domacin, model, (n) => console.log(`U zbirci: ${n}`)).then(

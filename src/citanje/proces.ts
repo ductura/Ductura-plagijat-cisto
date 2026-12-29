@@ -9,6 +9,8 @@ export type Format = "docx" | "pdf";
 export type Posao = { format: Format; b: Uint8Array } | { b: Uint8Array; oznake: readonly Dio[] };
 export interface GraniceProcesa { vrijemeMs: number; hrpaMb: number; memorijaMb: number }
 const ISTODOBNO = 2;
+/** Red cekanja nije beskonacan: preko ovoga citanje odmah pada kao preslozeno. */
+const NAJVISE_U_REDU = 32;
 let slobodno = ISTODOBNO;
 const cekaju: (() => void)[] = [];
 
@@ -22,7 +24,9 @@ export const uProcesu = async (format: Format, b: Uint8Array, g: GraniceProcesa 
 export const oznaciUProcesu = (b: Uint8Array, oznake: readonly Dio[], g: GraniceProcesa = GRANICE): Promise<Uint8Array | null> => pokreni<Uint8Array>({ b, oznake }, g);
 
 async function pokreni<T>(posao: Posao, g: GraniceProcesa): Promise<T | null> {
-  if (slobodno > 0) slobodno--; else await new Promise<void>((r) => cekaju.push(r));
+  if (slobodno > 0) slobodno--;
+  else if (cekaju.length >= NAJVISE_U_REDU) return null;
+  else await new Promise<void>((r) => cekaju.push(r));
   try {
     return await new Promise((gotovo) => {
       // Bez varijabli okoline: citac ne treba ni kljuceve ni pristup bazi.
